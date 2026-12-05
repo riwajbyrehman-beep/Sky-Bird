@@ -3,46 +3,66 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>SkyWing Crash — Multiplayer Arcade Game</title>
+    <title>Sky Bird Official — Arcade, Aviator &amp; Crash Lobby</title>
     <meta
       name="description"
-      content="Real-time multiplayer Crash Game with an animated cyber-golden bird, dual betting panels, Fun Credits & PKR wallets, and provably fair verification."
+      content="Sky Bird Official — Modern mobile-first crash &amp; arcade lobby featuring Aviator multiplier flight, Chicken Road, GTX Neon Turbo, Daily Check-In rewards, and dual Fun Credits &amp; PKR wallets."
     />
-    <meta name="theme-color" content="#060913" />
+    <meta property="og:title" content="Sky Bird Official — Arcade, Aviator &amp; Crash Lobby" />
+    <meta
+      property="og:description"
+      content="Play live Aviator rounds, Chicken Road, GTX Neon Turbo, Plinko, Mines, and 17+ instant arcades on Sky Bird Official."
+    />
+    <meta name="theme-color" content="#0D0F12" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="SkyWing" />
+    <meta name="apple-mobile-web-app-title" content="Sky Bird Official" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <!-- Top Bar -->
+    <!-- Top Navigation Bar -->
     <header class="topbar">
-      <a href="/" class="brand-mark">
-        <span class="brand-icon" aria-hidden="true">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M16 7h.01" />
-            <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
-            <path d="m20 7 2 .5-2 .5" />
-            <path d="M10 18v3" />
-            <path d="M14 17.75V21" />
-            <path d="M7 18a6 6 0 0 0 3.84-10.61" />
+      <div class="topbar-left-group">
+        <button
+          type="button"
+          class="hamburger-btn home-only-ctrl"
+          id="menuDrawerBtn"
+          aria-label="Open Navigation Menu"
+          aria-expanded="false"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
-        </span>
-        <span>SkyWing</span>
-      </a>
+        </button>
+
+        <a href="/" class="brand-mark" id="brandHomeLink">
+          <span class="brand-icon" aria-hidden="true">
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M16 7h.01" />
+              <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
+              <path d="m20 7 2 .5-2 .5" />
+            </svg>
+          </span>
+          <span class="brand-text-wrap">
+            <span class="brand-title">SKY BIRD</span>
+          </span>
+        </a>
+      </div>
 
       <div class="header-actions">
         <div id="headerGameControls" class="header-game-controls hidden">
@@ -55,9 +75,39 @@
             ← Back
           </button>
 
-          <div class="wallet-box" title="Active Wallet Balance">
+          <div class="wallet-box" id="headerBalancePill" title="Active Wallet Balance (Click caret to switch FC / PKR)">
+            <button
+              type="button"
+              class="wallet-eye-btn home-only-ctrl"
+              id="toggleBalanceVisBtn"
+              title="Show / Hide Balance"
+              aria-label="Show or hide balance"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
             <span class="wallet-balance tabular-nums" id="walletBalanceDisplay">0.00 FC</span>
             <span class="wallet-label" id="walletModeLabel">Fun Credits</span>
+            <button
+              type="button"
+              class="wallet-mode-caret home-only-ctrl"
+              id="balanceModeCaretBtn"
+              title="Switch Fun Credits (FC) / Real (PKR)"
+              aria-label="Switch currency mode"
+            >
+              ▾
+            </button>
+            <button
+              type="button"
+              class="btn-emerald header-plus-circle home-only-ctrl"
+              id="headerDepositBtn"
+              title="Deposit Real Money (PKR)"
+              aria-label="Quick Deposit PKR"
+            >
+              +
+            </button>
           </div>
 
           <button
@@ -76,32 +126,23 @@
             <span id="fullscreenBtnLabel">Fullscreen</span>
           </button>
 
-          <button
-            type="button"
-            class="btn btn-emerald header-compact-btn home-only-ctrl"
-            id="headerDepositBtn"
-            title="Deposit Real Money (PKR)"
-          >
-            + Deposit
-          </button>
-
           <a
             href="https://wa.me/"
             target="_blank"
             rel="noopener noreferrer"
-            class="btn btn-whatsapp-header header-compact-btn home-only-ctrl"
+            class="btn-whatsapp-header header-compact-btn home-only-ctrl"
             id="shareHeaderBtn"
             title="Share on WhatsApp &amp; Earn 15% Commission"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.21-4.96-4.4-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.01.89 2.16.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.44.54-.15.15-.3.32-.13.62.18.29.78 1.29 1.67 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.47.12.64-.08.18-.2.74-.86.94-1.15.2-.29.39-.24.66-.14.27.1 1.71.81 2 .95.3.15.49.22.56.34.07.12.07.7-.17 1.38Z" />
             </svg>
-            <span>Share</span>
+            <span class="share-text-label">Share</span>
           </a>
 
           <button
             type="button"
-            class="btn btn-secondary header-compact-btn home-only-ctrl"
+            class="btn btn-secondary header-compact-btn home-only-ctrl hidden-mobile-xs"
             id="headerHelpBtn"
             title="Help, Rules &amp; Live Support"
           >
@@ -109,13 +150,51 @@
           </button>
         </div>
 
-        <button type="button" class="btn btn-primary header-user-btn home-only-ctrl" id="authTriggerBtn" title="Account Profile &amp; Settings">
-          Log In / Join
+        <!-- Logged-Out Dual Action Buttons (Gold Login + Emerald Sign Up) -->
+        <div id="guestAuthActions" class="guest-auth-actions home-only-ctrl">
+          <button type="button" class="btn btn-gold header-compact-btn" id="headerLoginBtn">Login</button>
+          <button type="button" class="btn btn-emerald header-compact-btn" id="headerSignupBtn">Sign Up</button>
+        </div>
+
+        <button
+          type="button"
+          class="header-icon-badge-btn home-only-ctrl"
+          id="headerRewardsBtn"
+          title="Daily Rewards &amp; Lucky Wheel"
+          aria-label="Open Promotions &amp; Rewards"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B731" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 12 20 22 4 22 4 12" />
+            <rect x="2" y="7" width="20" height="5" />
+            <line x1="12" y1="22" x2="12" y2="7" />
+            <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+            <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+          </svg>
+          <span class="header-mini-badge tabular-nums">1</span>
         </button>
 
         <button
           type="button"
-          class="btn btn-logout-ghost hidden home-only-ctrl"
+          class="header-icon-badge-btn home-only-ctrl"
+          id="headerNotifBtn"
+          title="Notifications &amp; Announcements"
+          aria-label="Open Notifications"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="header-mini-badge tabular-nums" id="notifBadgeCount">3</span>
+        </button>
+
+        <button type="button" class="btn btn-emerald header-user-btn home-only-ctrl hidden-mobile-xs hidden" id="authTriggerBtn" title="Account Profile &amp; Settings">
+          <span class="header-acc-dot" aria-hidden="true">👤</span>
+          <span id="headerAccountName">Account</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-logout-ghost hidden home-only-ctrl hidden-mobile-xs"
           id="headerLogoutBtn"
           title="Log Out"
           aria-label="Log Out"
@@ -130,6 +209,62 @@
       </div>
     </header>
 
+    <!-- Slide-Out Left Navigation Drawer -->
+    <div id="navDrawerBackdrop" class="nav-drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Main Menu">
+      <aside class="nav-drawer-panel" id="navDrawerPanel">
+        <div class="nav-drawer-head">
+          <div class="brand-mark" style="font-size: 1.05rem;">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 7h.01" />
+                <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
+                <path d="m20 7 2 .5-2 .5" />
+              </svg>
+            </span>
+            <span>Sky Bird Official</span>
+          </div>
+          <button type="button" class="modal-close" id="closeNavDrawerBtn" aria-label="Close Menu">×</button>
+        </div>
+        <nav class="nav-drawer-links" aria-label="Drawer Links">
+          <button type="button" class="nav-drawer-item active" data-drawer-nav="home">
+            <span>🏠</span><span>Home</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="lobby">
+            <span>🎮</span><span>Lobby (All Games)</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="bonuses">
+            <span>🎁</span><span>Bonuses &amp; Daily Check-In</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="crash">
+            <span>✈️</span><span>Aviator &amp; Crash Games</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="affiliate">
+            <span>🤝</span><span>Affiliate (15% Commission)</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="deposit">
+            <span>💳</span><span>Wallet / Deposit PKR</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="withdraw">
+            <span>🏧</span><span>Withdraw PKR</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="transactions">
+            <span>🧾</span><span>Transaction History</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="support">
+            <span>💬</span><span>Support Desk</span>
+          </button>
+          <button type="button" class="nav-drawer-item" data-drawer-nav="settings">
+            <span>⚙️</span><span>Account &amp; Settings</span>
+          </button>
+        </nav>
+        <div class="nav-drawer-foot">
+          <button type="button" class="btn btn-gold" id="drawerDemoLoginBtn" style="width: 100%; justify-content: center;">
+            ⚡ Instant Demo Login (5,000 FC)
+          </button>
+        </div>
+      </aside>
+    </div>
+
     <!-- Full-Screen Non-Dismissible Maintenance / Disabled Overlay -->
     <div id="maintenanceOverlay" class="maintenance-overlay hidden" role="alertdialog" aria-modal="true">
       <div class="maintenance-card">
@@ -140,7 +275,7 @@
         </div>
         <span class="maintenance-pill" id="maintenanceStatusPill">PLATFORM MAINTENANCE</span>
         <h2 style="margin: 0; font-size: 1.35rem; color: var(--text-primary);" id="maintenanceTitle">
-          SkyWing Servers Under Maintenance
+          Sky Bird Official Servers Under Maintenance
         </h2>
         <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;" id="maintenanceMessage">
           Platform is undergoing scheduled maintenance. Please check back shortly.
@@ -151,39 +286,12 @@
       </div>
     </div>
 
-    <!-- Clean Unauthenticated Landing Gate (Zero Background Canvases & Zero Audio Until Login) -->
-    <section id="authEntryGate" class="auth-entry-gate hidden" aria-label="Player Authentication Entry">
-      <div class="auth-gate-card">
-        <div class="auth-gate-brand-emblem" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 7h.01" />
-            <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
-            <path d="m20 7 2 .5-2 .5" />
-            <path d="M10 18v3" />
-            <path d="M14 17.75V21" />
-            <path d="M7 18a6 6 0 0 0 3.84-10.61" />
-          </svg>
-        </div>
-        <div class="auth-gate-badge">SKYWING CRASH</div>
-        <h1 class="auth-gate-title">Welcome to SkyWing Arena</h1>
-        <p class="auth-gate-sub">
-          Log in or create an account to access the Game Lobby, dual Fun &amp; Real wallets, and provably fair live rounds.
-        </p>
+    <!-- Optional Quick Prompt Banner Hook (Lobby stays visible for guests & logged-in players) -->
+    <section id="authEntryGate" class="auth-entry-gate hidden" aria-hidden="true"></section>
 
-        <div class="auth-gate-actions">
-          <button type="button" class="btn btn-primary auth-gate-btn" id="gateLoginBtn">
-            Log In to Play
-          </button>
-          <button type="button" class="btn btn-emerald auth-gate-btn" id="gateRegisterBtn">
-            Create Account (18+)
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <main id="mainGameShell" class="app-shell hidden">
-      <!-- Compact Top Utility Strip (Wallet Switcher + Withdraw + Live Account Status) -->
-      <div class="compact-utility-bar">
+    <main id="mainGameShell" class="app-shell">
+      <!-- Compact Top Utility Strip (Visible strictly inside Active Game Mode for switching FC <-> PKR) -->
+      <div class="compact-utility-bar in-game-only-ctrl hidden">
         <div class="utility-left">
           <div class="mode-switcher" role="group" aria-label="Currency Mode Switcher">
             <button type="button" class="mode-btn active-fun" id="modeFunBtn">Fun (FC)</button>
@@ -202,315 +310,675 @@
         </div>
       </div>
 
-      <!-- Top-of-Screen Sticky Navigation Pane (Shown ONLY on Home Screen, hidden during active gameplay) -->
-      <nav class="top-feature-pane" id="topFeaturePane" aria-label="Quick Feature Navigation">
+      <!-- Legacy Top Feature Pane (Hidden cleanly to match reference video layout) -->
+      <nav class="top-feature-pane hidden" id="topFeaturePane" aria-label="Quick Feature Navigation">
         <button type="button" class="feature-pane-tab active" data-feature-tab="lobby">Home Games</button>
-        <span class="feature-pane-divider" aria-hidden="true"></span>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="deposit">Deposit / QR</button>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="withdraw">Withdraw</button>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="wallet">Wallet History</button>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="rewards">VIP &amp; Streak</button>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="profile">Profile</button>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="support">Live Support</button>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="fairness">Fairness</button>
-        <button type="button" class="feature-pane-tab is-utility" data-feature-tab="help">Help &amp; Rules</button>
       </nav>
 
-      <!-- Post-Login Professional Home Screen (All 15 Games + Hero Wallet Summary + WhatsApp Share) -->
-      <section class="game-lobby-section" id="gameLobbySection" aria-label="Game Lobby">
-        <div class="lobby-hero-banner">
-          <div class="lobby-hero-left">
-            <span class="lobby-hero-eyebrow">15 PROVABLY FAIR ARCADES · INSTANT PKR &amp; FUN CREDITS</span>
-            <h1 class="lobby-heading">SkyWing Arena Lobby</h1>
-            <p class="lobby-subheading">Choose Fun Mode (FC) to practice free or switch to Real Money (PKR) for instant cashouts.</p>
-            <div class="lobby-hero-actions">
-              <button type="button" class="btn btn-emerald btn-xs" id="homeQuickDepositBtn">+ Deposit PKR (QR)</button>
-              <button type="button" class="btn btn-primary btn-xs" id="homeQuickRewardsBtn">Daily Streak &amp; VIP</button>
-              <a
-                href="https://wa.me/"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-whatsapp-header btn-xs"
-                id="homeWhatsappShareBtn"
-                title="Share Invite Link on WhatsApp &amp; Earn 15% Commission"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.21-4.96-4.4-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.01.89 2.16.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.44.54-.15.15-.3.32-.13.62.18.29.78 1.29 1.67 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.47.12.64-.08.18-.2.74-.86.94-1.15.2-.29.39-.24.66-.14.27.1 1.71.81 2 .95.3.15.49.22.56.34.07.12.07.7-.17 1.38Z" />
-                </svg>
-                <span>Invite on WhatsApp (15%)</span>
-              </a>
-            </div>
-          </div>
-          <div class="lobby-hero-stats tabular-nums">
-            <div class="lobby-stat-tile">
-              <span class="lobby-stat-label">Fun Credits</span>
-              <strong class="lobby-stat-val" style="color: #fde047;" id="homeFunBalStat">0.00 FC</strong>
-            </div>
-            <div class="lobby-stat-tile">
-              <span class="lobby-stat-label">Real Money</span>
-              <strong class="lobby-stat-val" style="color: #34d399;" id="homeRealBalStat">0.00 PKR</strong>
-            </div>
-            <div class="lobby-stat-tile">
-              <span class="lobby-stat-label">VIP Status</span>
-              <strong class="lobby-stat-val" style="color: #7dd3fc;" id="homeVipStat">Bronze VIP</strong>
-            </div>
-            <div class="lobby-stat-tile">
-              <span class="lobby-stat-label">Live Arenas</span>
-              <strong class="lobby-stat-val" style="color: #f8fafc;">15 / 15 Online</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="lobby-section-head">
-          <div class="lobby-category-bar" id="lobbyCategoryFilters" role="tablist" aria-label="Game Categories">
-            <button type="button" class="lobby-cat-btn active" data-lobby-cat="all">All Games (15)</button>
-            <button type="button" class="lobby-cat-btn" data-lobby-cat="crash">Crash &amp; Instant</button>
-            <button type="button" class="lobby-cat-btn" data-lobby-cat="cards">Cards &amp; Table</button>
-            <button type="button" class="lobby-cat-btn" data-lobby-cat="fortune">Fortune &amp; Slots</button>
-          </div>
-        </div>
-
-        <div class="game-lobby-grid" id="gameLobbyBar">
-          <button type="button" class="game-lobby-card" data-game="skywing-crash" data-category="crash">
-            <div class="lobby-art-wrap">
-              <img src="/images/crash-cover.jpg" class="lobby-card-art" alt="SkyWing Crash Artwork" />
-              <span class="game-lobby-badge" data-game-badge="skywing-crash">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Crash &amp; Live</span>
-                <span class="lobby-card-max tabular-nums">Up to 1000x</span>
+      <!-- Home Lobby Screen -->
+      <section class="game-lobby-section" id="gameLobbySection" aria-label="Sky Bird Official Lobby">
+        <!-- 5-Slide Interactive Promotional Carousel (Top of Home Screen like reference video) -->
+        <div class="promo-carousel-card" id="promoCarousel" aria-label="Promotions Carousel">
+          <div class="promo-slides-viewport">
+            <div class="promo-slides-track" id="promoSlidesTrack">
+              <div class="promo-slide slide-rain active" data-promo-action="wheel">
+                <div class="promo-slide-body">
+                  <div class="promo-time-badges">
+                    <span>13:00</span><span>21:00</span><span>23:00</span>
+                  </div>
+                  <h3>BONUS RAIN</h3>
+                  <p class="promo-sub-big">3 TIMES A DAY <strong class="promo-gold-amt">up to Rs 10,000</strong></p>
+                </div>
+                <div class="promo-art-badge" aria-hidden="true">🧧💰🪙</div>
+                <button type="button" class="btn btn-gold btn-xs promo-slide-cta" data-promo-cta="wheel">Spin Rain</button>
               </div>
-              <div class="game-lobby-title">SkyWing Crash</div>
-              <div class="game-lobby-sub">Multiplayer multiplier flight with dual cashout panels.</div>
-              <span class="lobby-play-cta">Play Now →</span>
+              <div class="promo-slide slide-wa" data-promo-action="whatsapp">
+                <div class="promo-slide-body">
+                  <span class="promo-pill-emerald">OFFICIAL CHANNEL</span>
+                  <h3>FOLLOW WHATSAPP</h3>
+                  <p>Latest updates, promotions and promo codes</p>
+                </div>
+                <div class="promo-art-badge wa-orb" aria-hidden="true">💬</div>
+                <button type="button" class="btn btn-emerald btn-xs promo-slide-cta" data-promo-cta="promo">Promo Code</button>
+              </div>
+              <div class="promo-slide slide-cashback" data-promo-action="rewards">
+                <div class="promo-slide-body">
+                  <span class="promo-pill-sky">LOSS PROTECTION</span>
+                  <h3>CASHBACK BONUS</h3>
+                  <p>Game Loss Recovery <strong class="promo-gold-amt">up to 20%</strong></p>
+                </div>
+                <div class="promo-art-badge" aria-hidden="true">🛡️🪙</div>
+                <button type="button" class="btn btn-gold btn-xs promo-slide-cta" data-promo-cta="rewards">View Cashback</button>
+              </div>
+              <div class="promo-slide slide-agent" data-promo-action="affiliate">
+                <div class="promo-slide-body">
+                  <span class="promo-pill-gold">AFFILIATE PROGRAM</span>
+                  <h3>BECOME AGENT</h3>
+                  <p>Earn Lifetime Commission <strong class="promo-gold-amt">up to 12.00%</strong></p>
+                </div>
+                <div class="promo-art-badge" aria-hidden="true">🤝💵</div>
+                <button type="button" class="btn btn-gold btn-xs promo-slide-cta" data-promo-cta="affiliate">Invite Link</button>
+              </div>
+              <div class="promo-slide slide-vip" data-promo-action="rewards">
+                <div class="promo-slide-body">
+                  <span class="promo-pill-emerald">VIP CLUB</span>
+                  <h3>VIP REWARDS</h3>
+                  <p>Exclusive Bonuses Higher Level, Bigger Reward</p>
+                </div>
+                <div class="promo-art-badge" aria-hidden="true">👑🏆</div>
+                <button type="button" class="btn btn-emerald btn-xs promo-slide-cta" data-promo-cta="rewards">VIP Club</button>
+              </div>
+            </div>
+          </div>
+          <div class="promo-carousel-controls">
+            <button type="button" class="promo-nav-arrow" id="promoPrevBtn" aria-label="Previous Banner">‹</button>
+            <div class="promo-dots" id="promoDots" role="tablist" aria-label="Banner Slides">
+              <button type="button" class="promo-dot active" data-slide-idx="0" aria-label="Slide 1"></button>
+              <button type="button" class="promo-dot" data-slide-idx="1" aria-label="Slide 2"></button>
+              <button type="button" class="promo-dot" data-slide-idx="2" aria-label="Slide 3"></button>
+              <button type="button" class="promo-dot" data-slide-idx="3" aria-label="Slide 4"></button>
+              <button type="button" class="promo-dot" data-slide-idx="4" aria-label="Slide 5"></button>
+            </div>
+            <button type="button" class="promo-nav-arrow" id="promoNextBtn" aria-label="Next Banner">›</button>
+          </div>
+        </div>
+
+        <!-- Compact Notification Ticker Bar right below Carousel -->
+        <div class="announcement-bar home-only-ctrl" id="announcementBar" role="region" aria-label="Live Announcements">
+          <span class="announcement-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+          </span>
+          <div class="announcement-marquee-wrap">
+            <span class="announcement-text" id="announcementText">
+              Deposit and Withdraw are fully restored now! Thank you for your trust in Sky Bird Official!
+            </span>
+          </div>
+          <button type="button" class="ticker-cashback-pill" id="tickerCashbackBtn">Cashback 20%</button>
+          <button type="button" class="announcement-close" id="dismissAnnouncementBtn" aria-label="Dismiss Notice">×</button>
+        </div>
+
+        <!-- Hidden Legacy Quick-Stat Hooks (Preserved for JS updates without Home visual clutter) -->
+        <div class="hidden" aria-hidden="true">
+          <button type="button" id="homeQuickRewardsBtn">Claim</button>
+          <button type="button" id="homeQuickDepositBtn">Deposit</button>
+          <a href="https://wa.me/" id="homeWhatsappShareBtn">Share</a>
+          <strong id="homeFunBalStat">5,000.00 FC</strong>
+          <strong id="homeRealBalStat">0.00 PKR</strong>
+          <strong id="homeVipStat">Bronze VIP</strong>
+        </div>
+
+        <!-- Search Input (Right-aligned Magnifier) & Horizontal Icon Category Tabs -->
+        <div class="lobby-search-toolbar">
+          <div class="lobby-search-input-wrap">
+            <input
+              type="search"
+              class="lobby-search-input"
+              id="lobbySearchInput"
+              placeholder="Game name or provider"
+              autocomplete="off"
+            />
+            <svg class="lobby-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </div>
+
+          <div class="lobby-category-bar" id="lobbyCategoryFilters" role="tablist" aria-label="Game Categories">
+            <button type="button" class="lobby-cat-btn active" data-lobby-cat="all">
+              <span class="cat-icon-box" aria-hidden="true">☷</span>
+              <span>LOBBY</span>
+            </button>
+            <button type="button" class="lobby-cat-btn" data-lobby-cat="bonus">
+              <span class="cat-icon-box" aria-hidden="true">💰</span>
+              <span>BONUS</span>
+            </button>
+            <button type="button" class="lobby-cat-btn" data-lobby-cat="cards">
+              <span class="cat-icon-box" aria-hidden="true">🃏</span>
+              <span>TABLE</span>
+            </button>
+            <button type="button" class="lobby-cat-btn" data-lobby-cat="fortune">
+              <span class="cat-icon-box" aria-hidden="true">🎰</span>
+              <span>CASINO</span>
+            </button>
+            <button type="button" class="lobby-cat-btn" data-lobby-cat="crash">
+              <span class="cat-icon-box" aria-hidden="true">🚀</span>
+              <span>ARCADE</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="popular-games-header">
+          <h2 class="popular-games-heading" id="popularGamesHeading">🔥 Popular Games</h2>
+          <button type="button" class="popular-more-btn" id="toggleMoreGamesBtn">More ›</button>
+        </div>
+
+        <!-- Popular & All Arcade Games Grid (Compact 3-Col Vertical Artwork Tiles Matching Reference Video) -->
+        <div class="game-lobby-grid" id="gameLobbyBar">
+          <!-- 1. AVIATOR (Scribe) -->
+          <button type="button" class="game-lobby-card" data-game="skywing-crash" data-variant="aviator" data-category="crash" data-provider="spribe scribe aviator">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gAv" x1="0" y1="280" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#3B0814" /><stop offset="55%" stop-color="#7F1D1D" /><stop offset="100%" stop-color="#DC2626" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gAv)" />
+                <circle cx="170" cy="70" r="95" fill="#F97316" fill-opacity="0.22" />
+                <path d="M18 185 Q110 155 215 62" stroke="#FACC15" stroke-width="5" stroke-linecap="round" />
+                <path d="M55 96 L208 60 L158 130 L122 106 Z" fill="#EF4444" stroke="#FEF08A" stroke-width="3" />
+                <ellipse cx="145" cy="94" rx="22" ry="8" fill="#1E293B" transform="rotate(-14 145 94)" />
+              </svg>
+              <span class="hot-badge">HOT</span>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="skywing-crash">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">AVIATOR</div>
+                <div class="lobby-provider-tag">SPRIBE</div>
+              </div>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="cyber-plinko" data-category="crash">
+          <!-- 2. ZOO ROULETTE -->
+          <button type="button" class="game-lobby-card" data-game="triple-roulette" data-variant="zoo" data-category="cards" data-tags="fortune bonus" data-provider="original zoo roulette">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gZoo" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#F59E0B" /><stop offset="55%" stop-color="#15803D" /><stop offset="100%" stop-color="#052E16" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gZoo)" />
+                <circle cx="120" cy="112" r="72" fill="#78350F" stroke="#FACC15" stroke-width="5" />
+                <circle cx="120" cy="112" r="54" fill="#92400E" />
+                <text x="86" y="132" font-size="68">🦁</text>
+              </svg>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="triple-roulette">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">ZOO ROULETTE</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 3. FATHER KIM -->
+          <button type="button" class="game-lobby-card" data-game="emerald-slots" data-variant="fatherkim" data-category="fortune" data-tags="bonus" data-provider="original father kim">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gKim" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#312E81" /><stop offset="60%" stop-color="#1E1B4B" /><stop offset="100%" stop-color="#0F172A" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gKim)" />
+                <circle cx="120" cy="95" r="70" fill="#FACC15" fill-opacity="0.2" />
+                <text x="72" y="132" font-size="78">🎩</text>
+                <text x="42" y="80" font-size="28">💎</text>
+                <text x="168" y="84" font-size="28">🪙</text>
+              </svg>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="emerald-slots">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">FATHER KIM</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 4. CRASH II (Rocket Multiplier) -->
+          <button type="button" class="game-lobby-card" data-game="skywing-crash" data-variant="rocket" data-category="crash" data-provider="original crash rocket">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gCrash2" x1="0" y1="280" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0C4A6E" /><stop offset="55%" stop-color="#0284C7" /><stop offset="100%" stop-color="#38BDF8" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gCrash2)" />
+                <path d="M20 205 Q105 160 190 48" stroke="#FDE047" stroke-width="5" stroke-dasharray="8 5" />
+                <text x="86" y="136" font-size="76">🚀</text>
+              </svg>
+              <span class="hot-badge">HOT</span>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="skywing-crash">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">CRASH II</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 5. MONEY MANIA -->
+          <button type="button" class="game-lobby-card" data-game="emerald-slots" data-variant="mania" data-category="fortune" data-tags="bonus" data-provider="original money mania">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gMoney" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#14532D" /><stop offset="60%" stop-color="#16A34A" /><stop offset="100%" stop-color="#064E3B" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gMoney)" />
+                <text x="72" y="134" font-size="82">💵</text>
+                <text x="40" y="76" font-size="30">🪙</text>
+                <text x="166" y="78" font-size="30">🪙</text>
+              </svg>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="emerald-slots">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">MONEY MANIA</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 6. FORTUNE GEMS -->
+          <button type="button" class="game-lobby-card" data-game="crystal-keno" data-variant="gems" data-category="fortune" data-tags="bonus" data-provider="original fortune gems">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gGems" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#78350F" /><stop offset="50%" stop-color="#D97706" /><stop offset="100%" stop-color="#451A03" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gGems)" />
+                <polygon points="120,42 184,108 120,174 56,108" fill="#FACC15" stroke="#FEF08A" stroke-width="5" />
+                <text x="86" y="128" font-size="56">👑</text>
+              </svg>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="crystal-keno">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">FORTUNE GEMS</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 7. CHICKEN ROAD -->
+          <button type="button" class="game-lobby-card" data-game="chicken-road" data-category="crash" data-tags="bonus arcade" data-provider="inout chicken road">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gChk" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#1E293B" /><stop offset="60%" stop-color="#0F172A" /><stop offset="100%" stop-color="#052E16" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gChk)" />
+                <line x1="80" y1="20" x2="80" y2="210" stroke="#475569" stroke-dasharray="8 8" stroke-width="3" />
+                <line x1="160" y1="20" x2="160" y2="210" stroke="#475569" stroke-dasharray="8 8" stroke-width="3" />
+                <text x="72" y="138" font-size="78">🐔</text>
+                <text x="156" y="88" font-size="34">🔥</text>
+                <rect x="28" y="42" width="52" height="24" rx="12" fill="#22C55E" />
+                <text x="36" y="59" fill="#052E16" font-family="Outfit, sans-serif" font-weight="900" font-size="13">12.8x</text>
+              </svg>
+              <span class="hot-badge">HOT</span>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="chicken-road">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">CHICKEN ROAD</div>
+                <div class="lobby-provider-tag">INOUT</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 8. 7 UP 7 DOWN -->
+          <button type="button" class="game-lobby-card" data-game="dragon-hilo" data-variant="7up" data-category="cards" data-tags="fortune" data-provider="jili 7up 7down">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="g7up" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#065F46" /><stop offset="100%" stop-color="#064E3B" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#g7up)" />
+                <rect x="44" y="64" width="68" height="68" rx="14" fill="#F8FAFC" />
+                <rect x="128" y="82" width="68" height="68" rx="14" fill="#F8FAFC" />
+                <circle cx="64" cy="84" r="7" fill="#DC2626" /><circle cx="92" cy="112" r="7" fill="#DC2626" />
+                <circle cx="148" cy="102" r="7" fill="#0F172A" /><circle cx="162" cy="116" r="7" fill="#0F172A" /><circle cx="176" cy="130" r="7" fill="#0F172A" />
+              </svg>
+              <span class="hot-badge">HOT</span>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="dragon-hilo">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">7 UP 7 DOWN</div>
+                <div class="lobby-provider-tag">JILI</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 9. TOSS A COIN -->
+          <button type="button" class="game-lobby-card" data-game="neon-flip" data-variant="toss" data-category="fortune" data-tags="cards" data-provider="original toss coin">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gCoin" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#475569" /><stop offset="55%" stop-color="#1E293B" /><stop offset="100%" stop-color="#0F172A" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gCoin)" />
+                <circle cx="95" cy="110" r="52" fill="#E2E8F0" stroke="#94A3B8" stroke-width="6" />
+                <circle cx="152" cy="128" r="46" fill="#FACC15" stroke="#FEF08A" stroke-width="5" />
+                <text x="135" y="142" fill="#78350F" font-family="Outfit, sans-serif" font-weight="900" font-size="36">$</text>
+              </svg>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="neon-flip">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">TOSS A COIN</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 10. GTX NEON TURBO -->
+          <button type="button" class="game-lobby-card" data-game="gtx-turbo" data-category="crash" data-tags="bonus arcade" data-provider="gtx turbo supercar">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gGtx" x1="0" y1="0" x2="240" y2="280" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#7C2D12" /><stop offset="55%" stop-color="#0F172A" /><stop offset="100%" stop-color="#064E3B" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gGtx)" />
+                <text x="72" y="138" font-size="80">🏎️</text>
+                <rect x="64" y="46" width="112" height="24" rx="12" fill="#F5B731" />
+                <text x="78" y="63" fill="#0D0F12" font-family="Outfit, sans-serif" font-weight="900" font-size="13">GTX 50.0x</text>
+              </svg>
+              <span class="hot-badge">HOT</span>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="gtx-turbo">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">GTX NEON TURBO</div>
+                <div class="lobby-provider-tag">GTX ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 11. LUCKY JET -->
+          <button type="button" class="game-lobby-card" data-game="skywing-crash" data-variant="luckyjet" data-category="crash" data-tags="bonus" data-provider="original lucky jet">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gLjet" x1="0" y1="280" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#3B0764" /><stop offset="60%" stop-color="#7E22CE" /><stop offset="100%" stop-color="#4C1D95" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="280" fill="url(#gLjet)" />
+                <path d="M22 190 Q115 155 205 56" stroke="#FACC15" stroke-width="5" />
+                <text x="80" y="138" font-size="76">🛸</text>
+              </svg>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="skywing-crash">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">LUCKY JET</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 12. WHEEL OUT -->
+          <button type="button" class="game-lobby-card" data-game="lucky-wheel" data-variant="wheelout" data-category="fortune" data-tags="bonus" data-provider="inout wheel out">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#134E4A" />
+                <circle cx="120" cy="112" r="68" fill="#0F172A" stroke="#FACC15" stroke-width="6" />
+                <circle cx="120" cy="112" r="46" fill="#10B981" stroke="#34D399" stroke-width="4" />
+                <text x="86" y="122" fill="#0D0F12" font-family="Outfit, sans-serif" font-weight="900" font-size="22">SPIN</text>
+              </svg>
+              <span class="new-badge">NEW</span>
+              <span class="game-lobby-badge" data-game-badge="lucky-wheel">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">WHEEL OUT</div>
+                <div class="lobby-provider-tag">INOUT</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 13. LUCKY DUCKY -->
+          <button type="button" class="game-lobby-card" data-game="lucky-scratch" data-variant="ducky" data-category="bonus" data-tags="fortune arcade" data-provider="inout lucky ducky">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#0E7490" />
+                <text x="72" y="140" font-size="82">🦆</text>
+                <text x="36" y="72" font-size="28">🪙</text>
+                <text x="172" y="74" font-size="28">✨</text>
+              </svg>
+              <span class="new-badge">NEW</span>
+              <span class="game-lobby-badge" data-game-badge="lucky-scratch">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">LUCKY DUCKY</div>
+                <div class="lobby-provider-tag">INOUT</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 14. FRUIT LOVE FEVER -->
+          <button type="button" class="game-lobby-card" data-game="emerald-slots" data-variant="fruit" data-category="fortune" data-tags="bonus" data-provider="inout fruit love fever">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#9D174D" />
+                <text x="42" y="136" font-size="60">🍒</text>
+                <text x="118" y="136" font-size="60">🍉</text>
+              </svg>
+              <span class="new-badge">NEW</span>
+              <span class="game-lobby-badge" data-game-badge="emerald-slots">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">FRUIT LOVE FEVER</div>
+                <div class="lobby-provider-tag">INOUT</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 15. ICE FISH -->
+          <button type="button" class="game-lobby-card" data-game="cyber-plinko" data-variant="icefish" data-category="crash" data-tags="bonus" data-provider="inout ice fish">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#075985" />
+                <text x="72" y="142" font-size="80">🐟</text>
+                <text x="42" y="76" font-size="26">❄️</text>
+                <text x="168" y="76" font-size="26">❄️</text>
+              </svg>
+              <span class="new-badge">NEW</span>
+              <span class="game-lobby-badge" data-game-badge="cyber-plinko">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">ICE FISH</div>
+                <div class="lobby-provider-tag">INOUT</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 16. TRI BALL LIGHTNING -->
+          <button type="button" class="game-lobby-card" data-game="cyber-plinko" data-variant="triball" data-category="crash" data-tags="bonus" data-provider="inout tri ball lightning">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#1E1B4B" />
+                <circle cx="84" cy="116" r="24" fill="#FACC15" />
+                <circle cx="122" cy="82" r="24" fill="#38BDF8" />
+                <circle cx="158" cy="122" r="24" fill="#22C55E" />
+              </svg>
+              <span class="new-badge">NEW</span>
+              <span class="game-lobby-badge" data-game-badge="cyber-plinko">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">TRI BALL LIGHTNING</div>
+                <div class="lobby-provider-tag">INOUT</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 17. CRAZY HUNTER -->
+          <button type="button" class="game-lobby-card" data-game="golden-mines" data-variant="hunter" data-category="crash" data-tags="bonus" data-provider="jili crazy hunter">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#7C2D12" />
+                <text x="72" y="140" font-size="82">🏹</text>
+              </svg>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="golden-mines">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">CRAZY HUNTER</div>
+                <div class="lobby-provider-tag">JILI</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 18. SKY ASCENT · JET -->
+          <button type="button" class="game-lobby-card" data-game="skywing-crash" data-variant="jet" data-category="crash" data-provider="sky bird jet arcade">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#064E3B" />
+                <path d="M22 186 L120 128 L206 54" stroke="#34D399" stroke-width="5" />
+                <text x="76" y="136" font-size="76">✈️</text>
+              </svg>
+              <span class="game-lobby-badge" data-game-badge="skywing-crash">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">SKY ASCENT JET</div>
+                <div class="lobby-provider-tag">SKY BIRD</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 19. DICE DASH -->
+          <button type="button" class="game-lobby-card" data-game="cyber-dice" data-variant="dash" data-category="crash" data-tags="table" data-provider="scribe dice dash">
+            <div class="lobby-art-wrap">
+              <svg class="lobby-card-svg" viewBox="0 0 240 280" fill="none" aria-hidden="true">
+                <rect width="240" height="280" fill="#0F172A" />
+                <text x="74" y="140" font-size="80">🎲</text>
+              </svg>
+              <span class="game-lobby-badge" data-game-badge="cyber-dice">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">DICE DASH</div>
+                <div class="lobby-provider-tag">SPRIBE</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- 20. CYBER PLINKO -->
+          <button type="button" class="game-lobby-card" data-game="cyber-plinko" data-category="crash" data-provider="sky bird plinko arcade">
             <div class="lobby-art-wrap">
               <img src="/images/plinko-cover.jpg" class="lobby-card-art" alt="Cyber Plinko Artwork" />
               <span class="game-lobby-badge" data-game-badge="cyber-plinko">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Arcade Drop</span>
-                <span class="lobby-card-max tabular-nums">Max 29.0x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">CYBER PLINKO</div>
+                <div class="lobby-provider-tag">SKY BIRD</div>
               </div>
-              <div class="game-lobby-title">Cyber Plinko</div>
-              <div class="game-lobby-sub">8-row cryptographic peg drop with up to 29x pockets.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="golden-mines" data-category="crash">
+          <!-- 21. GOLDEN MINES -->
+          <button type="button" class="game-lobby-card" data-game="golden-mines" data-category="crash" data-tags="bonus" data-provider="sky bird mines arcade">
             <div class="lobby-art-wrap">
               <img src="/images/mines-cover.jpg" class="lobby-card-art" alt="Golden Mines Artwork" />
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
               <span class="game-lobby-badge" data-game-badge="golden-mines">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Strategy Grid</span>
-                <span class="lobby-card-max tabular-nums">Cashout Anytime</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">GOLDEN MINES</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
               </div>
-              <div class="game-lobby-title">Golden Mines</div>
-              <div class="game-lobby-sub">5x5 diamond vault grid with instant cashout control.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="cyber-dice" data-category="crash">
-            <div class="lobby-art-wrap">
-              <img src="/images/dice-cover.jpg" class="lobby-card-art" alt="Cyber Dice Artwork" />
-              <span class="game-lobby-badge" data-game-badge="cyber-dice">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Instant Roll</span>
-                <span class="lobby-card-max tabular-nums">Up to 48.0x</span>
-              </div>
-              <div class="game-lobby-title">Cyber Dice</div>
-              <div class="game-lobby-sub">Adjustable Roll Over / Under target with instant crypto payouts.</div>
-              <span class="lobby-play-cta">Play Now →</span>
-            </div>
-          </button>
-
-          <button type="button" class="game-lobby-card" data-game="cyber-limbo" data-category="crash">
+          <!-- 22. LIMBO X -->
+          <button type="button" class="game-lobby-card" data-game="cyber-limbo" data-category="crash" data-provider="scribe limbo arcade">
             <div class="lobby-art-wrap">
               <img src="/images/limbo-cover.jpg" class="lobby-card-art" alt="Limbo X Artwork" />
               <span class="game-lobby-badge" data-game-badge="cyber-limbo">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">High Altitude</span>
-                <span class="lobby-card-max tabular-nums">Max 100x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">LIMBO X</div>
+                <div class="lobby-provider-tag">SPRIBE</div>
               </div>
-              <div class="game-lobby-title">Limbo X</div>
-              <div class="game-lobby-sub">Set any target multiplier up to 100x for instant payouts.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="neon-flip" data-category="fortune">
+          <!-- 23. NEON COIN FLIP -->
+          <button type="button" class="game-lobby-card" data-game="neon-flip" data-category="fortune" data-provider="sky bird flip">
             <div class="lobby-art-wrap">
               <img src="/images/coinflip-cover.jpg" class="lobby-card-art" alt="Neon Coin Flip Artwork" />
               <span class="game-lobby-badge" data-game-badge="neon-flip">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">50/50 Duel</span>
-                <span class="lobby-card-max tabular-nums">1.92x Instant</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">NEON COIN FLIP</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
               </div>
-              <div class="game-lobby-title">Neon Coin Flip</div>
-              <div class="game-lobby-sub">Pick Heads or Tails for fast 1.92x instant cyber vault flips.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="lucky-wheel" data-category="fortune">
+          <!-- 24. LUCKY WHEEL -->
+          <button type="button" class="game-lobby-card" data-game="lucky-wheel" data-category="fortune" data-tags="bonus" data-provider="casino wheel bonus">
             <div class="lobby-art-wrap">
               <img src="/images/wheel-cover.jpg" class="lobby-card-art" alt="Lucky Wheel Artwork" />
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
               <span class="game-lobby-badge" data-game-badge="lucky-wheel">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Prize Wheel</span>
-                <span class="lobby-card-max tabular-nums">Max 10.0x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">LUCKY WHEEL</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
               </div>
-              <div class="game-lobby-title">Lucky Wheel</div>
-              <div class="game-lobby-sub">Spin the 12-segment neon fortune wheel for up to 10x prizes.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="dragon-hilo" data-category="cards">
+          <!-- 25. DRAGON HI-LO -->
+          <button type="button" class="game-lobby-card" data-game="dragon-hilo" data-category="cards" data-provider="table cards hilo">
             <div class="lobby-art-wrap">
               <img src="/images/hilo-cover.jpg" class="lobby-card-art" alt="Dragon Hi-Lo Artwork" />
               <span class="game-lobby-badge" data-game-badge="dragon-hilo">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Card Table</span>
-                <span class="lobby-card-max tabular-nums">Up to 12.0x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">DRAGON HI-LO</div>
+                <div class="lobby-provider-tag">TABLE</div>
               </div>
-              <div class="game-lobby-title">Dragon Hi-Lo</div>
-              <div class="game-lobby-sub">Predict Higher, Lower, Red or Black cards against the dealer deck.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="emerald-slots" data-category="fortune">
-            <div class="lobby-art-wrap">
-              <img src="/images/slots-cover.jpg" class="lobby-card-art" alt="Emerald 777 Slots Artwork" />
-              <span class="game-lobby-badge" data-game-badge="emerald-slots">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">3-Reel Slots</span>
-                <span class="lobby-card-max tabular-nums">Jackpot 25x</span>
-              </div>
-              <div class="game-lobby-title">Emerald 777 Slots</div>
-              <div class="game-lobby-sub">3-reel cyber gem slot machine with up to 25x triple-7 jackpot.</div>
-              <span class="lobby-play-cta">Play Now →</span>
-            </div>
-          </button>
-
-          <button type="button" class="game-lobby-card" data-game="crystal-keno" data-category="fortune">
-            <div class="lobby-art-wrap">
-              <img src="/images/keno-cover.jpg" class="lobby-card-art" alt="Crystal Keno Artwork" />
-              <span class="game-lobby-badge" data-game-badge="crystal-keno">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Number Draw</span>
-                <span class="lobby-card-max tabular-nums">Max 65.0x</span>
-              </div>
-              <div class="game-lobby-title">Crystal Keno</div>
-              <div class="game-lobby-sub">Select 1–5 crystal numbers on a 40-tile board for up to 65x payouts.</div>
-              <span class="lobby-play-cta">Play Now →</span>
-            </div>
-          </button>
-
-          <button type="button" class="game-lobby-card" data-game="tower-climb" data-category="crash">
+          <!-- 26. SKY TOWER -->
+          <button type="button" class="game-lobby-card" data-game="tower-climb" data-category="crash" data-tags="bonus" data-provider="sky bird tower">
             <div class="lobby-art-wrap">
               <img src="/images/tower-cover.jpg" class="lobby-card-art" alt="Sky Tower Artwork" />
               <span class="game-lobby-badge" data-game-badge="tower-climb">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Vault Climb</span>
-                <span class="lobby-card-max tabular-nums">8 Floors · 24.6x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">SKY TOWER</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
               </div>
-              <div class="game-lobby-title">Sky Tower</div>
-              <div class="game-lobby-sub">Climb 8 illuminated vault floors avoiding traps and cash out anytime.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="dragon-tiger" data-category="cards">
+          <!-- 27. DRAGON TIGER -->
+          <button type="button" class="game-lobby-card" data-game="dragon-tiger" data-category="cards" data-provider="table casino dragon">
             <div class="lobby-art-wrap">
               <img src="/images/dragontiger-cover.jpg" class="lobby-card-art" alt="Dragon Tiger Artwork" />
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
               <span class="game-lobby-badge" data-game-badge="dragon-tiger">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Casino Duel</span>
-                <span class="lobby-card-max tabular-nums">Tie 8.0x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">DRAGON TIGER</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
               </div>
-              <div class="game-lobby-title">Dragon Tiger</div>
-              <div class="game-lobby-sub">Fast high-card casino duel: Dragon, Tiger, or 8x Tie jackpot.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="neon-baccarat" data-category="cards">
+          <!-- 28. NEON BACCARAT -->
+          <button type="button" class="game-lobby-card" data-game="neon-baccarat" data-category="cards" data-provider="table casino baccarat">
             <div class="lobby-art-wrap">
               <img src="/images/baccarat-cover.jpg" class="lobby-card-art" alt="Neon Baccarat Artwork" />
               <span class="game-lobby-badge" data-game-badge="neon-baccarat">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Punto Banco</span>
-                <span class="lobby-card-max tabular-nums">Tie 8.0x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">NEON BACCARAT</div>
+                <div class="lobby-provider-tag">TABLE</div>
               </div>
-              <div class="game-lobby-title">Neon Baccarat</div>
-              <div class="game-lobby-sub">Classic Punto Banco modulo-10 table with Player, Banker &amp; Tie.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
 
-          <button type="button" class="game-lobby-card" data-game="triple-roulette" data-category="cards">
-            <div class="lobby-art-wrap">
-              <img src="/images/roulette-cover.jpg" class="lobby-card-art" alt="Royal Roulette Artwork" />
-              <span class="game-lobby-badge" data-game-badge="triple-roulette">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">European Wheel</span>
-                <span class="lobby-card-max tabular-nums">Straight 35x</span>
-              </div>
-              <div class="game-lobby-title">Royal Roulette</div>
-              <div class="game-lobby-sub">European single-zero wheel with Red/Black, Dozens &amp; 35x Straight bets.</div>
-              <span class="lobby-play-cta">Play Now →</span>
-            </div>
-          </button>
-
-          <button type="button" class="game-lobby-card" data-game="lucky-scratch" data-category="fortune">
+          <!-- 29. GOLDEN SCRATCH -->
+          <button type="button" class="game-lobby-card" data-game="lucky-scratch" data-category="fortune" data-tags="bonus" data-provider="casino bonus scratch">
             <div class="lobby-art-wrap">
               <img src="/images/scratch-cover.jpg" class="lobby-card-art" alt="Golden Scratch Artwork" />
               <span class="game-lobby-badge" data-game-badge="lucky-scratch">LIVE</span>
-            </div>
-            <div class="lobby-card-body">
-              <div class="lobby-card-meta">
-                <span class="lobby-card-cat">Instant Card</span>
-                <span class="lobby-card-max tabular-nums">Match 20x</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">GOLDEN SCRATCH</div>
+                <div class="lobby-provider-tag">BONUS</div>
               </div>
-              <div class="game-lobby-title">Golden Scratch</div>
-              <div class="game-lobby-sub">Scratch 3×3 brushed-gold vault panels to match 3 icons up to 20x.</div>
-              <span class="lobby-play-cta">Play Now →</span>
             </div>
           </button>
         </div>
+        <div id="lobbyEmptySearch" class="empty-state hidden" style="margin-top: 16px;">No games match your search. Try another title or click LOBBY.</div>
       </section>
 
       <!-- Active Selected Game Workspace (Focus Mode: No Other Game Menus Shown Until Back to Home) -->
@@ -1518,6 +1986,124 @@
                 </div>
               </div>
             </div>
+
+            <!-- 16th Unified-Pool Game: Chicken Road (Easy / Medium / Hard / Hardcore Steps) -->
+            <div id="chickenArena" class="arcade-panel-card hidden">
+              <div class="arcade-header-row">
+                <div>
+                  <h2 style="margin: 0; font-family: var(--font-display); font-size: 1.12rem;">Chicken Road</h2>
+                  <span style="font-size: 0.78rem; color: var(--text-muted);">Choose Easy, Medium, Hard or Hardcore — guide the Sky Chicken across neon gates &amp; cash out anytime!</span>
+                </div>
+                <span class="badge-pill tabular-nums" id="chickenMultBadge">1.00x</span>
+              </div>
+
+              <div class="chicken-diff-bar" id="chickenDiffGroup" role="group" aria-label="Chicken Road Difficulty">
+                <button type="button" class="seg-btn chicken-diff-btn active" data-chicken-diff="easy">Easy · 4 Gates</button>
+                <button type="button" class="seg-btn chicken-diff-btn" data-chicken-diff="medium">Medium · 3 Gates</button>
+                <button type="button" class="seg-btn chicken-diff-btn" data-chicken-diff="hard">Hard · 2 Gates</button>
+                <button type="button" class="seg-btn chicken-diff-btn" data-chicken-diff="hardcore">Hardcore · 2 Fires</button>
+              </div>
+
+              <div class="chicken-stage">
+                <div class="chicken-road-board" id="chickenRoadBoard"></div>
+                <div class="dice-roll-sub" id="chickenResultSub">Select difficulty &amp; stake, press Start Crossing, then tap the safe gate in Lane 1!</div>
+              </div>
+
+              <div class="arcade-bottom-controls">
+                <div class="form-group">
+                  <label class="form-label" for="chickenAmount">Run Stake</label>
+                  <input type="number" class="form-input" id="chickenAmount" value="50" min="10" max="50000" step="1" />
+                  <div class="preset-chips" style="margin-top: 4px;">
+                    <button type="button" class="preset-btn chicken-chip" data-amt="10">10</button>
+                    <button type="button" class="preset-btn chicken-chip" data-amt="50">50</button>
+                    <button type="button" class="preset-btn chicken-chip" data-amt="100">100</button>
+                    <button type="button" class="preset-btn chicken-chip" data-amt="500">500</button>
+                  </div>
+                </div>
+                <div class="form-group" style="justify-content: center;">
+                  <span class="form-label">Live Payout</span>
+                  <strong class="tabular-nums" style="color: #34d399; font-size: 1.05rem;" id="chickenCashoutVal">0.00 FC</strong>
+                  <span class="form-hint tabular-nums" id="chickenNextLaneText">Next Gate: 1.28x</span>
+                </div>
+                <div class="arcade-cta-cell" style="display: flex; gap: 8px;">
+                  <button type="button" class="btn btn-primary" id="chickenStartBtn" style="flex: 1; padding: 13px 12px;">
+                    START CROSSING
+                  </button>
+                  <button type="button" class="btn btn-emerald hidden" id="chickenCashoutBtn" style="flex: 1; padding: 13px 12px;">
+                    CASH OUT
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 17th Unified-Pool Game: GTX Neon Turbo (Supercar Multiplier Race) -->
+            <div id="gtxArena" class="arcade-panel-card hidden">
+              <div class="arcade-header-row">
+                <div>
+                  <h2 style="margin: 0; font-family: var(--font-display); font-size: 1.12rem;">GTX Neon Turbo</h2>
+                  <span style="font-size: 0.78rem; color: var(--text-muted);">Choose your GTX Boost Tier &amp; outrun the dyno multiplier</span>
+                </div>
+                <span class="badge-pill tabular-nums" id="gtxStatusBadge">READY</span>
+              </div>
+
+              <div class="gtx-stage">
+                <div class="gtx-hud-row">
+                  <div class="gtx-speed-gauge">
+                    <span class="gtx-gauge-label">DYNO MULTIPLIER</span>
+                    <strong class="gtx-mult-value tabular-nums" id="gtxResultValue">1.00x</strong>
+                    <span class="gtx-kmh-pill tabular-nums" id="gtxKmhPill">0 KM/H</span>
+                  </div>
+                  <div class="gtx-track-strip" aria-hidden="true">
+                    <div class="gtx-track-fill" id="gtxTrackFill" style="width: 14%;"></div>
+                    <div class="gtx-car-sprite" id="gtxCarSprite">🏎️</div>
+                  </div>
+                </div>
+
+                <div class="gtx-tiers-grid" id="gtxTierGroup">
+                  <button type="button" class="btn btn-secondary gtx-tier-btn" data-gtx-tier="street" data-target="1.5">
+                    <strong>STREET</strong>
+                    <small>1.50x</small>
+                  </button>
+                  <button type="button" class="btn btn-secondary gtx-tier-btn active" data-gtx-tier="sport" data-target="2.5">
+                    <strong>SPORT</strong>
+                    <small>2.50x</small>
+                  </button>
+                  <button type="button" class="btn btn-secondary gtx-tier-btn" data-gtx-tier="track" data-target="5.0">
+                    <strong>TRACK</strong>
+                    <small>5.00x</small>
+                  </button>
+                  <button type="button" class="btn btn-secondary gtx-tier-btn" data-gtx-tier="hyper" data-target="10.0">
+                    <strong>HYPER GTX</strong>
+                    <small>10.00x</small>
+                  </button>
+                </div>
+
+                <div class="dice-roll-sub" id="gtxResultSub">Pick a GTX Boost Tier and hit Ignite GTX!</div>
+              </div>
+
+              <div class="arcade-bottom-controls">
+                <div class="form-group">
+                  <label class="form-label" for="gtxAmount">Race Stake</label>
+                  <input type="number" class="form-input" id="gtxAmount" value="50" min="10" max="50000" step="1" />
+                  <div class="preset-chips" style="margin-top: 4px;">
+                    <button type="button" class="preset-btn gtx-chip" data-amt="10">10</button>
+                    <button type="button" class="preset-btn gtx-chip" data-amt="50">50</button>
+                    <button type="button" class="preset-btn gtx-chip" data-amt="100">100</button>
+                    <button type="button" class="preset-btn gtx-chip" data-amt="500">500</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="gtxTargetInput">Target Multiplier (1.15 – 50x)</label>
+                  <input type="number" class="form-input tabular-nums" id="gtxTargetInput" value="2.50" min="1.15" max="50" step="0.1" />
+                  <span class="form-hint tabular-nums" id="gtxEstWinHint">Potential Win: 125.00 FC</span>
+                </div>
+                <div class="arcade-cta-cell">
+                  <button type="button" class="btn btn-emerald" id="gtxPlayBtn" style="width: 100%; padding: 13px 16px;">
+                    IGNITE GTX
+                  </button>
+                </div>
+              </div>
+            </div>
         </div>
 
         <!-- Live Players & Wallet History Sidebar -->
@@ -1553,15 +2139,34 @@
       </div>
     </main>
 
-    <!-- Footer -->
+    <!-- Footer & Community Block -->
+    <!-- Footer & Join Our Community Block (Matching Video 00:12) -->
     <footer id="siteFooter" class="site-footer hidden">
-      <div>
-        <span>SkyWing</span>
-        <span aria-hidden="true"> · </span>
-        <span>18+ Responsible Play</span>
+      <div class="community-heading">Join Our Community</div>
+      <div class="footer-social-circles" aria-label="Community Channels">
+        <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="social-circle-btn sc-fb" title="Facebook Community" aria-label="Facebook">f</a>
+        <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="social-circle-btn sc-wa" id="footerWaLink" title="WhatsApp Channel" aria-label="WhatsApp">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.21-4.96-4.4-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.01.89 2.16.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.44.54-.15.15-.3.32-.13.62.18.29.78 1.29 1.67 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.47.12.64-.08.18-.2.74-.86.94-1.15.2-.29.39-.24.66-.14.27.1 1.71.81 2 .95.3.15.49.22.56.34.07.12.07.7-.17 1.38Z" />
+          </svg>
+        </a>
+        <a href="https://t.me/" target="_blank" rel="noopener noreferrer" class="social-circle-btn sc-tg" title="Telegram Channel" aria-label="Telegram">✈</a>
+      </div>
+      <div class="footer-emblem-row">
+        <span class="brand-icon" aria-hidden="true">🦅</span>
+        <strong>SKY BIRD OFFICIAL</strong>
+      </div>
+      <p class="footer-legal-copy">
+        Sky Bird Official operates provably fair arcade entertainment with dual Fun Credits (FC) practice mode and Real PKR wallet support. Please play responsibly.
+      </p>
+      <div class="footer-trust-badges">
+        <span>🛡️ Licensed</span>
+        <span>🔒 Security</span>
+        <span>🔞 18+</span>
       </div>
       <div class="footer-links">
-        <button type="button" class="footer-link" id="footerHelpBtn">Help, Rules &amp; Support</button>
+        <span>All Rights Reserved © 2026</span>
+        <button type="button" class="footer-link" id="footerHelpBtn">Help &amp; Rules</button>
         <a href="/admin" class="secret-admin-trigger" title="Operations Console">·</a>
       </div>
     </footer>
@@ -1578,31 +2183,30 @@
     >
       <div class="modal-card">
         <div class="modal-header">
-          <h2 class="modal-title" id="authModalTitle">Player Account</h2>
+          <h2 class="modal-title" id="authModalTitle">Sky Bird Official Account</h2>
           <button type="button" class="modal-close" data-close="authModal" aria-label="Close">×</button>
         </div>
 
         <div class="segmented-control" style="display: grid; grid-template-columns: 1fr 1fr;">
-          <button type="button" class="seg-btn active" id="authTabLogin">Log In</button>
-          <button type="button" class="seg-btn" id="authTabRegister">Create Account</button>
+          <button type="button" class="seg-btn active" id="authTabLogin">Login</button>
+          <button type="button" class="seg-btn" id="authTabRegister">Sign Up</button>
         </div>
 
         <div id="authErrorBox" class="alert-error hidden"></div>
 
         <!-- Login Form -->
-        <form id="loginForm" class="form-group" style="gap: 14px;">
+        <form id="loginForm" class="form-group" style="gap: 12px;">
           <div class="form-group">
-            <label class="form-label" for="loginPhone">Mobile Number or Username</label>
+            <label class="form-label" for="loginPhone">Mobile Number / Email / Username</label>
             <input
               type="text"
               class="form-input"
               id="loginPhone"
-              placeholder="03001234567 or Username"
-              maxlength="32"
+              placeholder="03001234567, email, or username"
+              maxlength="48"
               autocomplete="username"
               required
             />
-            <span class="form-hint">Enter your 03XX mobile number (including +92) or your username.</span>
           </div>
           <div class="form-group">
             <label class="form-label" for="loginPassword">Password</label>
@@ -1631,19 +2235,37 @@
               </button>
             </div>
           </div>
-          <label class="remember-row" for="loginRememberCheck">
-            <input type="checkbox" id="loginRememberCheck" checked />
-            <span>Remember Username &amp; Password</span>
-          </label>
-          <button type="submit" class="btn btn-primary" id="loginSubmitBtn" style="width: 100%; padding: 12px;">
-            Log In &amp; Play
+
+          <div class="otp-toggle-strip">
+            <label class="remember-row" for="loginRememberCheck">
+              <input type="checkbox" id="loginRememberCheck" checked />
+              <span>Remember Credentials</span>
+            </label>
+            <button type="button" class="btn btn-secondary btn-xs" id="authOtpToggleBtn">OTP Mode: Off</button>
+          </div>
+
+          <div id="loginOtpBox" class="form-group hidden" style="padding: 10px; border-radius: 10px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.28);">
+            <label class="form-label" for="loginOtpInput">SMS / Email OTP Code</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" class="form-input tabular-nums" id="loginOtpInput" placeholder="6-digit OTP" maxlength="6" />
+              <button type="button" class="btn btn-emerald btn-xs" id="sendOtpBtn">Send Code</button>
+            </div>
+            <span class="form-hint" id="otpStatusHint">Tap Send Code to receive a 6-digit verification PIN.</span>
+          </div>
+
+          <button type="submit" class="btn btn-gold" id="loginSubmitBtn" style="width: 100%; padding: 12px;">
+            Login &amp; Play
+          </button>
+
+          <button type="button" class="btn btn-emerald" id="instantDemoLoginBtn" style="width: 100%; padding: 11px;">
+            ⚡ Instant Demo Login (5,000 Virtual FC)
           </button>
 
           <div style="display: flex; justify-content: center; margin-top: 2px;">
             <button
               type="button"
               id="openForgotResetBtn"
-              style="background: none; border: none; color: var(--accent-cyan); font-size: 0.86rem; font-weight: 600; cursor: pointer; padding: 6px 12px; text-decoration: underline;"
+              style="background: none; border: none; color: var(--accent-sky); font-size: 0.86rem; font-weight: 600; cursor: pointer; padding: 6px 12px; text-decoration: underline;"
             >
               Forgot Password
             </button>
@@ -1725,102 +2347,142 @@
           </label>
 
           <button type="submit" class="btn btn-emerald" style="width: 100%; padding: 12px;">
-            Create Account &amp; Claim Bonus
+            Sign Up &amp; Claim Bonus
           </button>
         </form>
       </div>
     </div>
 
     <!-- ======================================================================
-         Dedicated Slide-Over User Profile & Settings Drawer
+         Dedicated Slide-Over Account Profile & Settings Screen (#profileModal)
          ====================================================================== -->
-    <div class="modal-backdrop drawer-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileDrawerTitle">
-      <div class="drawer-panel">
-        <div class="drawer-header">
+    <!-- ======================================================================
+         Dedicated Full-Height Dark Account Screen (#profileModal matching Video 01:12-01:14)
+         ====================================================================== -->
+    <div class="modal-backdrop drawer-backdrop account-sheet-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileDrawerTitle">
+      <div class="drawer-panel account-dark-sheet">
+        <div class="drawer-header account-top-row">
           <div class="drawer-user-identity">
-            <span class="drawer-avatar" id="profileAvatarInitial" aria-hidden="true">S</span>
+            <span class="drawer-avatar account-pink-avatar" id="profileAvatarInitial" aria-hidden="true">S</span>
             <div>
-              <h2 class="drawer-title" id="profileDrawerTitle">Player Account</h2>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <h2 class="drawer-title" id="profileDrawerTitle" style="display: none;">My Account</h2>
+                <strong id="profileName" style="font-size: 1.04rem; color: #f8fafc;">Player</strong>
+                <button type="button" class="btn btn-secondary btn-xs" id="editDisplayNameBtn" title="Edit Display Name" style="padding: 2px 7px; font-size: 0.68rem;">✎</button>
+              </div>
               <div class="drawer-sub tabular-nums">
-                <span id="profileName">-</span>
+                <span id="profileUserId">ID ---</span>
                 <span aria-hidden="true"> · </span>
                 <span id="profilePhone">-</span>
               </div>
             </div>
           </div>
-          <button type="button" class="modal-close" data-close="profileModal" aria-label="Close Profile Drawer">×</button>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button type="button" class="modal-close" id="profileRefreshBtn" title="Refresh Wallet" aria-label="Refresh Wallet" style="font-size: 0.9rem;">↻</button>
+            <button type="button" class="modal-close" data-close="profileModal" aria-label="Close Account">×</button>
+          </div>
         </div>
 
-        <div class="drawer-scroll-body">
-          <!-- Wallet & Rollover Card -->
-          <section class="drawer-section">
-            <div class="drawer-section-head">
-              <span class="drawer-section-title">Wallet &amp; Payouts</span>
-              <span class="tabular-nums drawer-meta-inline" id="profileRolloverStatus">1x Rollover Ready</span>
+        <div class="drawer-scroll-body account-scroll-flat">
+          <!-- Flat 3-Column Balances Row: Cash | Withdrawable | Bonus (i) -->
+          <div class="account-balance-3col account-flat-3col">
+            <div class="acc-flat-stat">
+              <strong class="tabular-nums" id="profileFunBalance">0.00 FC</strong>
+              <span>Cash</span>
             </div>
-            <div class="drawer-wallet-grid">
-              <div class="drawer-wallet-stat">
-                <span class="drawer-stat-label">Fun Credits</span>
-                <strong class="tabular-nums" style="color: var(--accent-gold-bright);" id="profileFunBalance">0.00 FC</strong>
+            <div class="acc-flat-stat">
+              <strong class="tabular-nums" id="profileRealBalance">0.00 PKR</strong>
+              <span>Withdrawable</span>
+            </div>
+            <div class="acc-flat-stat">
+              <strong class="tabular-nums" id="profileBonusBalance">0.00 PKR</strong>
+              <span style="display: inline-flex; align-items: center; gap: 3px;">
+                <span>Bonus</span>
+                <button type="button" id="bonusInfoBtn" title="Bonus Info" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:0.74rem;padding:0;">ⓘ</button>
+              </span>
+            </div>
+          </div>
+
+          <!-- Dark Metallic VIP Progress Card -->
+          <section class="vip-metallic-card">
+            <div class="vip-metallic-top">
+              <div class="vip-metallic-left">
+                <strong class="vip-metallic-title" id="profileVipBadge">VIP 1</strong>
+                <div class="vip-metallic-wager">
+                  <span>Required Wager</span>
+                  <span class="tabular-nums" id="profileVipNextText">Silver at 5,000 PKR</span>
+                </div>
+                <div class="vip-progress-track">
+                  <div class="vip-progress-fill" id="profileVipProgress" style="width: 0%;"></div>
+                </div>
+                <span id="profileVipCashback" style="font-size: 0.7rem; color: #94a3b8;">5% Weekly Cashback</span>
               </div>
-              <div class="drawer-wallet-stat">
-                <span class="drawer-stat-label">Real Money</span>
-                <strong class="tabular-nums" style="color: #34d399;" id="profileRealBalance">0.00 PKR</strong>
+              <div class="vip-metallic-right">
+                <div class="vip-shield-gem" aria-hidden="true">🛡️</div>
+                <button type="button" class="vip-club-pill-btn" id="profileVipClubBtn">VIP Club ›</button>
               </div>
-            </div>
-            <div class="drawer-stat-rows tabular-nums">
-              <div><span>Total Deposited</span><span id="profileDeposited">0.00 PKR</span></div>
-              <div><span>Total Withdrawn</span><span id="profileWithdrawn">0.00 PKR</span></div>
-              <div><span>Saved Payout Accounts</span><span id="profileSavedPayoutCount">0 Saved</span></div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <button type="button" class="btn btn-emerald" id="profileDepositBtn">+ Deposit PKR</button>
-              <button type="button" class="btn btn-secondary" id="profileWithdrawBtn">Withdraw PKR</button>
             </div>
           </section>
 
-          <!-- VIP Loyalty & 15% Referral Program -->
-          <section class="drawer-section">
-            <div class="drawer-section-head">
-              <span class="drawer-section-title">VIP Tier &amp; 15% Commission</span>
-              <strong style="font-size: 0.78rem; color: var(--accent-gold-bright);" id="profileVipBadge">Bronze VIP</strong>
-            </div>
-            <div class="vip-progress-track">
-              <div class="vip-progress-fill" id="profileVipProgress" style="width: 0%;"></div>
-            </div>
-            <div class="drawer-stat-rows">
-              <span id="profileVipCashback" style="color: var(--text-secondary);">5% Weekly Cashback</span>
-              <span id="profileVipNextText" class="tabular-nums" style="color: var(--text-muted);">Silver at 5,000 PKR</span>
-            </div>
-            <div class="referral-code-box">
-              <div>
-                <div style="font-size: 0.7rem; color: var(--text-muted);">Referral Code · Earned: <strong class="tabular-nums" style="color:#fbbf24;" id="profileRefEarnings">0.00 PKR</strong></div>
-                <strong class="tabular-nums" style="font-size: 0.92rem; color: #34d399;" id="profileRefCode">---</strong>
-              </div>
-              <button type="button" class="btn btn-emerald btn-xs" id="profileCopyRefBtn">Copy Link</button>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <a
-                href="https://wa.me/"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-whatsapp-header"
-                id="drawerShareBtn"
-                style="font-size: 0.78rem; padding: 8px 10px; justify-content: center;"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.21-4.96-4.4-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.01.89 2.16.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.44.54-.15.15-.3.32-.13.62.18.29.78 1.29 1.67 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.47.12.64-.08.18-.2.74-.86.94-1.15.2-.29.39-.24.66-.14.27.1 1.71.81 2 .95.3.15.49.22.56.34.07.12.07.7-.17 1.38Z" />
-                </svg>
-                <span>WhatsApp (15%)</span>
-              </a>
-              <button type="button" class="btn btn-secondary" id="profileRewardsBtn">VIP &amp; Bonuses</button>
-            </div>
+          <!-- Two Primary Wallet CTAs: Green Deposit + Dark Withdraw -->
+          <div class="acc-dual-cta-row">
+            <button type="button" class="btn btn-emerald acc-cta-btn" id="profileDepositBtn">Deposit</button>
+            <button type="button" class="btn btn-secondary acc-cta-btn" id="profileWithdrawBtn">Withdraw</button>
+          </div>
+
+          <!-- 3 Flat Icon Shortcuts: Transaction | Bet History | Rollover -->
+          <div class="account-3-shortcuts acc-flat-shortcuts">
+            <button type="button" class="acc-shortcut-btn" id="profileTxShortcutBtn">
+              <span class="acc-sc-ico">🧾</span>
+              <span>Transaction</span>
+            </button>
+            <button type="button" class="acc-shortcut-btn" id="profileBetHistBtn">
+              <span class="acc-sc-ico">🎯</span>
+              <span>Bet History</span>
+            </button>
+            <button type="button" class="acc-shortcut-btn" id="profileRolloverShortcutBtn">
+              <span class="acc-sc-ico">🔄</span>
+              <span>Rollover</span>
+            </button>
+          </div>
+
+          <!-- Grouped Dark Card Menu List -->
+          <section class="account-grouped-card">
+            <button type="button" class="account-menu-row" id="accMenuBonusBtn">
+              <span>🎁 Bonus Games</span><span>›</span>
+            </button>
+            <button type="button" class="account-menu-row" id="accMenuAffiliateBtn">
+              <span>🤝 Affiliate - Earn <strong style="color:#fff;">Rs 300,000</strong> Per Month</span><span>›</span>
+            </button>
+            <button type="button" class="account-menu-row" id="accMenuPromoBtn">
+              <span>🎟️ Promo Code</span><span>›</span>
+            </button>
+            <button type="button" class="account-menu-row" id="profileSupportBtn">
+              <span>🎧 Live Support</span><span class="acc-menu-red-dot">● ›</span>
+            </button>
+            <button type="button" class="account-menu-row" id="accMenuThemeBtn">
+              <span>🎨 Theme</span><span class="acc-theme-badge" id="accThemeValue">Classic ›</span>
+            </button>
+            <button type="button" class="account-menu-row" id="accMenuSettingsBtn">
+              <span>⚙️ Settings</span><span>›</span>
+            </button>
+            <button type="button" class="account-menu-row" id="accMenuLangBtn">
+              <span>🌐 Language</span><span id="accLangValue">English ›</span>
+            </button>
           </section>
 
-          <!-- Personal Sound, Volume & BGM Preferences -->
-          <section class="drawer-section">
+          <!-- Centered Sign Out Pill -->
+          <div class="acc-signout-wrap">
+            <button type="button" class="acc-signout-pill" id="logoutBtn">
+              <span>↪</span>
+              <span>Sign Out</span>
+            </button>
+          </div>
+
+          <!-- Collapsible Details / Stats & Audio Controls (kept accessible via Settings/VIP) -->
+          <section class="drawer-section" id="profileAudioSettingsSection">
             <div class="drawer-section-head">
-              <span class="drawer-section-title">Audio &amp; Soundtrack</span>
+              <span class="drawer-section-title">Audio, Stats &amp; Referral</span>
               <button
                 type="button"
                 class="sound-toggle-btn active"
@@ -1842,6 +2504,27 @@
                 <span class="sound-eq" aria-hidden="true"><span></span><span></span><span></span></span>
                 <span id="soundStatusLabel">SFX On</span>
               </button>
+            </div>
+
+            <div class="drawer-stat-rows tabular-nums">
+              <div><span>Rollover</span><span id="profileRolloverStatus">1x Rollover Ready</span></div>
+              <div><span>Deposited</span><span id="profileDeposited">0.00 PKR</span></div>
+              <div><span>Withdrawn</span><span id="profileWithdrawn">0.00 PKR</span></div>
+              <div><span>Saved Accounts</span><span id="profileSavedPayoutCount">0 Saved</span></div>
+            </div>
+
+            <div class="referral-code-box">
+              <div>
+                <div style="font-size: 0.7rem; color: var(--text-muted);">Referral Code · Earned: <strong class="tabular-nums" style="color:#fbbf24;" id="profileRefEarnings">0.00 PKR</strong></div>
+                <strong class="tabular-nums" style="font-size: 0.92rem; color: #34d399;" id="profileRefCode">---</strong>
+              </div>
+              <button type="button" class="btn btn-emerald btn-xs" id="profileCopyRefBtn">Copy Link</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp-header" id="drawerShareBtn" style="font-size: 0.78rem; padding: 8px 10px; justify-content: center;">
+                <span>WhatsApp (15%)</span>
+              </a>
+              <button type="button" class="btn btn-secondary" id="profileRewardsBtn">VIP &amp; Bonuses</button>
             </div>
 
             <div class="drawer-stat-rows" style="align-items: center;">
@@ -1874,228 +2557,373 @@
               <input type="range" id="playerAudioVolume" min="0" max="100" step="1" value="75" style="width: 100%; accent-color: #f59e0b;" />
             </div>
 
-            <button type="button" class="btn btn-secondary btn-xs" id="playerAudioResetBtn" style="align-self: flex-start;">
-              Sync Server Audio Defaults
-            </button>
-          </section>
-
-          <!-- Help, Provably Fair & Utilities -->
-          <section class="drawer-section">
-            <span class="drawer-section-title">Support &amp; Utilities</span>
-            <button type="button" class="btn btn-emerald" id="profileSupportBtn" style="width: 100%; justify-content: center;">
-              Open Live In-App Support Desk
-            </button>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <button type="button" class="btn btn-secondary" id="drawerFairBtn">Provably Fair</button>
-              <button type="button" class="btn btn-secondary" id="drawerHowToBtn">How to Play</button>
+              <button type="button" class="btn btn-secondary btn-xs" id="playerAudioResetBtn">Sync Audio Defaults</button>
+              <button type="button" class="btn btn-secondary btn-xs" id="drawerFairBtn">Provably Fair</button>
             </div>
-            <button type="button" class="btn btn-install" id="installAppBtn" style="width: 100%;">
-              Install SkyWing Mobile App
-            </button>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <button type="button" class="btn btn-secondary btn-xs" id="drawerHowToBtn">How to Play</button>
+              <button type="button" class="btn btn-install btn-xs" id="installAppBtn">Install App</button>
+            </div>
           </section>
-        </div>
-
-        <div class="drawer-footer">
-          <button type="button" class="btn btn-danger" id="logoutBtn" style="width: 100%;">
-            Log Out
-          </button>
         </div>
       </div>
     </div>
 
     <!-- ======================================================================
-         Privacy-Masked Automated QR Deposit Modal (Dynamic Amount-Based QR)
+         2-Step Deposit Checkout Modal (Dark Step 0 -> Light Mode Step 1 & Step 2)
          ====================================================================== -->
     <div class="modal-backdrop" id="depositModal" role="dialog" aria-modal="true">
-      <div class="modal-card wide">
-        <div class="modal-header">
-          <h2 class="modal-title">Deposit Real Money (PKR) — Easy Direct Transfer &amp; QR</h2>
-          <button type="button" class="modal-close" data-close="depositModal" aria-label="Close">×</button>
-        </div>
-
-        <div id="depositAccountsList" class="deposit-gateway-badges">
-          <span class="form-hint">Loading verified payment gateways...</span>
+      <div class="modal-card wide" id="depositModalCard">
+        <div class="modal-header" id="depositDarkHeader">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="modal-close" data-close="depositModal" aria-label="Back">‹</button>
+            <button type="button" class="modal-close hidden" id="depBackArrowBtn" aria-label="Previous Step">←</button>
+            <h2 class="modal-title" id="depositModalTitle">Deposit</h2>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button type="button" class="btn btn-secondary btn-xs" id="depSupportHeaderBtn" title="Support">🎧</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="depHistoryHeaderBtn" title="Transaction History">📄</button>
+          </div>
         </div>
 
         <div id="depositErrorBox" class="alert-error hidden"></div>
         <div id="depositSuccessBox" class="alert-success hidden"></div>
 
         <form id="depositForm" class="form-group" style="gap: 12px;">
-          <div class="form-group">
-            <span class="form-label">Select Payment Gateway</span>
-            <div class="gateway-selector-grid" id="depGatewayCards"></div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <!-- STEP 0: Dark 3-Col White-Badge Method Grid + 3x3 Presets + VIP Bonus -->
+          <div id="depStep0" class="dep-step-pane" style="display: flex; flex-direction: column; gap: 12px;">
             <div class="form-group">
-              <label class="form-label" for="depMethod">Payment Method</label>
-              <select class="form-input" id="depMethod" required>
-                <option value="EasyPaisa">EasyPaisa</option>
-                <option value="JazzCash">JazzCash</option>
-                <option value="Bank Account">E-Wallet / Bank Transfer</option>
-              </select>
+              <span class="form-label">Deposit Method</span>
+              <div class="dep-8method-grid" id="dep8MethodGrid">
+                <button type="button" class="dep-channel-card active" data-channel="Easypaisa" data-backend="EasyPaisa" data-min="100" data-max="100000">
+                  <div class="dep-brand-white-box"><span class="db-ep">e</span><strong>easypaisa</strong></div>
+                  <span class="dep-range-foot">100-100,000 PKR</span>
+                </button>
+                <button type="button" class="dep-channel-card" data-channel="Easypaisa QR" data-backend="EasyPaisa" data-min="100" data-max="100000">
+                  <div class="dep-brand-white-box"><span class="db-ep">e</span><strong>easypaisa QR</strong></div>
+                  <span class="dep-range-foot">100-100,000 PKR</span>
+                </button>
+                <button type="button" class="dep-channel-card" data-channel="JazzCash P2P" data-backend="JazzCash" data-min="1000" data-max="200000">
+                  <div class="dep-brand-white-box"><span class="db-jc">JC</span><strong>JAZZCASH P2P</strong></div>
+                  <span class="dep-range-foot">1,000-200,000 PKR</span>
+                </button>
+                <button type="button" class="dep-channel-card" data-channel="Easypaisa P2P" data-backend="EasyPaisa" data-min="100" data-max="200000">
+                  <div class="dep-brand-white-box"><span class="db-ep">e</span><strong>easypaisa P2P</strong></div>
+                  <span class="dep-range-foot">100-200,000 PKR</span>
+                </button>
+                <button type="button" class="dep-channel-card" data-channel="JazzCash QR" data-backend="JazzCash" data-min="100" data-max="200000">
+                  <div class="dep-brand-white-box"><span class="db-jc">JC</span><strong>JAZZCASH QR</strong></div>
+                  <span class="dep-range-foot">100-200,000 PKR</span>
+                </button>
+                <button type="button" class="dep-channel-card" data-channel="Raast QR Rapid" data-backend="Bank Account" data-min="100" data-max="500000">
+                  <div class="dep-brand-white-box"><span class="db-ra">R</span><strong>Raast QR Rapid</strong></div>
+                  <span class="dep-range-foot">100-500,000 PKR</span>
+                </button>
+                <button type="button" class="dep-channel-card" data-channel="USDT" data-backend="Bank Account" data-min="300" data-max="2000000">
+                  <div class="dep-brand-white-box"><span class="db-us">₮</span><strong>USDT</strong></div>
+                  <span class="dep-range-foot">300-2,000,000 PKR</span>
+                </button>
+                <button type="button" class="dep-channel-card" data-channel="Bank" data-backend="Bank Account" data-min="1000" data-max="200000">
+                  <div class="dep-brand-white-box"><span class="db-bk">🏦</span><strong>Bank</strong></div>
+                  <span class="dep-range-foot">1,000-200,000 PKR</span>
+                </button>
+              </div>
             </div>
+
+            <div class="hidden" id="depositAccountsList"></div>
+            <div class="gateway-selector-grid hidden" id="depGatewayCards"></div>
+            <select class="form-input hidden" id="depMethod" required>
+              <option value="EasyPaisa">EasyPaisa</option>
+              <option value="JazzCash">JazzCash</option>
+              <option value="Bank Account">E-Wallet / Bank Transfer</option>
+            </select>
+
             <div class="form-group">
-              <label class="form-label" for="depAmount">Amount to Deposit (PKR)</label>
+              <label class="form-label" for="depAmount">Deposit Amount</label>
               <input
                 type="number"
                 class="form-input"
                 id="depAmount"
-                placeholder="Min 50 PKR"
-                value="500"
+                placeholder="Min 100 PKR"
+                value="1000"
                 min="10"
-                max="1000000"
+                max="2000000"
                 step="1"
                 required
               />
             </div>
-          </div>
 
-          <div class="dep-amt-chips" aria-label="Quick Deposit Amounts">
-            <button type="button" class="preset-btn dep-amt-chip" data-amt="100">100 PKR</button>
-            <button type="button" class="preset-btn dep-amt-chip" data-amt="500">500 PKR</button>
-            <button type="button" class="preset-btn dep-amt-chip" data-amt="1000">1,000 PKR</button>
-            <button type="button" class="preset-btn dep-amt-chip" data-amt="5000">5,000 PKR</button>
-          </div>
-
-          <!-- Easy Direct Account Transfer (Primary) + Optional QR Code Tab -->
-          <div id="depLiveQrCard" class="qr-live-card">
-            <div class="qr-meta-row">
-              <span class="masked-pill" id="depQrGatewayBadge">EasyPaisa · Direct Transfer</span>
-              <span class="masked-pill tabular-nums" id="depQrAmountBadge" style="color: #34d399; border-color: rgba(52,211,153,0.4);">500 PKR</span>
-              <span class="masked-pill tabular-nums" id="depQrRefBadge">REF: ---</span>
+            <div class="dep-9preset-grid" aria-label="Quick Deposit Presets">
+              <button type="button" class="preset-btn dep-amt-chip active" data-amt="1000">Rs 1,000</button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="2000">Rs 2,000 <small>+Rs 60</small></button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="3000">Rs 3,000 <small>+Rs 90</small></button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="5000">Rs 5,000</button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="10000">Rs 10,000</button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="20000">Rs 20,000</button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="30000">Rs 30,000</button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="50000">Rs 50,000</button>
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="100000">Rs 100,000</button>
             </div>
 
-            <div class="dep-pay-mode-tabs" role="tablist" aria-label="Deposit transfer view">
-              <button type="button" class="dep-pay-mode-btn active" id="depTabDirectBtn" data-dep-tab="direct">
-                ⚡ Direct Number / IBAN (Easy &amp; Instant)
+            <details class="vip-dep-accordion" id="vipDepBonusAccordion">
+              <summary>
+                <span>🎁 VIP Daily Deposit Bonus</span>
+                <small>3% VIP Daily Deposit Bonus Up to 90 PKR ›</small>
+              </summary>
+              <div class="vip-dep-accordion-body">
+                Bronze VIP +1%, Silver VIP +2%, Gold &amp; Platinum VIP +3% bonus credits automatically tracked on qualifying daily deposits.
+              </div>
+            </details>
+
+            <div class="dep-numbered-notes">
+              <div>1. Deposit tutorial: <strong style="color:#22C55E;">Direct &amp; QR</strong></div>
+              <div>2. Fill in the correct wallet account number.</div>
+              <div>3. Fill in the correct CNIC number if you choose JAZZCASH.</div>
+            </div>
+
+            <span class="form-hint" id="depLimitInfoText">
+              Micro-deposits with valid TID are auto-approved instantly!
+            </span>
+
+            <button type="button" class="btn btn-emerald" id="depGoStep1Btn" style="width: 100%; padding: 13px; border-radius: 12px; font-size: 0.96rem;">
+              Deposit
+            </button>
+          </div>
+
+          <!-- LIGHT MODE CHECKOUT WRAPPER (Steps 1 & 2 matching video 00:00-00:04 & 00:30-00:45) -->
+          <div id="depCheckoutLightSheet" class="checkout-light-sheet hidden">
+            <div class="checkout-light-topbar">
+              <div class="checkout-lang-pills">
+                <button type="button" class="checkout-lang-btn active" id="depLangEnBtn">English</button>
+                <button type="button" class="checkout-lang-btn" id="depLangUrBtn">اردو</button>
+              </div>
+              <button type="button" class="checkout-scan-pill" id="depTopScanPill">
+                <span>⌖</span>
+                <span>Scan to pay</span>
               </button>
-              <button type="button" class="dep-pay-mode-btn" id="depTabQrBtn" data-dep-tab="qr">
-                📱 QR Code
+              <button type="button" class="checkout-close-pill" data-close="depositModal" aria-label="Close Checkout">×</button>
+            </div>
+
+            <!-- Payment Summary Dark/Blue Card Widget -->
+            <div class="checkout-payment-card" id="depPaymentCardWidget">
+              <div class="cpc-top-row">
+                <span class="cpc-gateway-pill" id="depCardGatewayPill">EasyPaisa</span>
+                <span class="cpc-order-no tabular-nums" id="depOrderNo">No SB000001</span>
+              </div>
+              <div class="cpc-bottom-row">
+                <div>
+                  <span class="cpc-amt-caption">AMOUNT TO PAY</span>
+                  <div class="cpc-amt-val tabular-nums" id="depCardAmountVal">PKR 1,000</div>
+                </div>
+                <div class="cpc-countdown-pill tabular-nums" id="depCountdownBadge">
+                  <span class="cpc-clock">◔</span>
+                  <span>Remaining <strong id="depCountdownText">09:47</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Horizontal 2-Step Stepper -->
+            <div class="checkout-stepper">
+              <div class="chk-step-item active" id="depStepper1">
+                <span class="chk-step-circle" id="depStep1Num">1</span>
+                <span id="depStep1Label">Your account</span>
+              </div>
+              <div class="chk-step-line"></div>
+              <div class="chk-step-item" id="depStepper2">
+                <span class="chk-step-circle" id="depStep2Num">2</span>
+                <span>Scan and pay</span>
+              </div>
+            </div>
+
+            <!-- STEP 1: Confirm Your Paying Number (White Card) -->
+            <div id="depStep1" class="dep-step-pane checkout-white-card" style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="hidden">
+                <strong id="depStep1Channel">Easypaisa</strong>
+                <strong id="depStep1Amt">1,000 PKR</strong>
+              </div>
+              <h3 class="chk-card-title" id="depStep1CardHeading">Confirm your Easypaisa account</h3>
+              <p class="chk-card-sub">Pay only from this account. We use this number to match your payment automatically.</p>
+
+              <div class="form-group">
+                <label class="chk-field-label" for="depSenderNumber">Your Easypaisa number</label>
+                <div class="chk-pk-phone-box">
+                  <span class="chk-pk-prefix">PK</span>
+                  <input
+                    type="text"
+                    class="chk-pk-input tabular-nums"
+                    id="depSenderNumber"
+                    name="dep_sender_acct_num"
+                    placeholder="03XX XXXXXXX"
+                    maxlength="32"
+                    autocomplete="off"
+                    data-lpignore="true"
+                    required
+                  />
+                  <span class="chk-edit-ico" aria-hidden="true">✎</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="chk-field-label" for="depSenderName">Sender Account Holder Name</label>
+                <input
+                  type="text"
+                  class="chk-light-input"
+                  id="depSenderName"
+                  name="dep_sender_acct_name"
+                  placeholder="Enter exact account holder name"
+                  maxlength="60"
+                  autocomplete="off"
+                  data-lpignore="true"
+                  required
+                />
+              </div>
+
+              <div class="chk-warn-banner">
+                <span>⚠</span>
+                <span>Paying from a different account can't be matched automatically.</span>
+              </div>
+
+              <button type="button" class="chk-primary-pill-btn" id="depGoStep2Btn">Confirm account →</button>
+              <button type="button" class="chk-ghost-pill-btn" id="depBackToStep0Btn">← Change deposit method</button>
+            </div>
+
+            <!-- STEP 2: Scan and Pay + Direct Number / IBAN + Save QR + TID Submit -->
+            <div id="depStep2" class="dep-step-pane checkout-white-card hidden" style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="chk-step2-head">
+                <h3 class="chk-card-title" style="margin:0;">Scan and pay</h3>
+                <p class="chk-card-sub" style="margin:4px 0 8px;">Pay only from <strong id="depConfirmNumDisplay" class="tabular-nums">03XX XXXXXXX</strong></p>
+                <button type="button" class="chk-change-pill" id="depBackToStep1Btn">⇄ Change</button>
+              </div>
+
+              <div id="depLiveQrCard" class="chk-qr-panel-wrap">
+                <div class="qr-meta-row hidden">
+                  <span id="depQrGatewayBadge">EasyPaisa</span>
+                  <span id="depQrAmountBadge">1,000 PKR</span>
+                  <span id="depQrRefBadge">REF: ---</span>
+                </div>
+
+                <div class="dep-pay-mode-tabs" role="tablist" aria-label="Deposit transfer view">
+                  <button type="button" class="dep-pay-mode-btn" id="depTabDirectBtn" data-dep-tab="direct">
+                    ⚡ Direct Number / IBAN
+                  </button>
+                  <button type="button" class="dep-pay-mode-btn active" id="depTabQrBtn" data-dep-tab="qr">
+                    📱 Scan &amp; Pay QR
+                  </button>
+                </div>
+
+                <!-- Panel 1: Direct Number / IBAN Copy-to-Pay (Unmasked!) -->
+                <div id="depDirectPanel" class="dep-direct-panel chk-direct-light hidden">
+                  <div class="dep-direct-row">
+                    <span class="dep-direct-lbl">Bank / Wallet</span>
+                    <strong class="dep-direct-val" id="depDirectBank">EasyPaisa</strong>
+                  </div>
+                  <div class="dep-direct-row">
+                    <span class="dep-direct-lbl">Account Title</span>
+                    <div class="dep-direct-copy-wrap">
+                      <strong class="dep-direct-val" id="depDirectTitle">Loading...</strong>
+                      <button type="button" class="btn btn-secondary btn-xs dep-copy-btn" data-copy-target="depDirectTitle">Copy</button>
+                    </div>
+                  </div>
+                  <div class="dep-direct-row dep-direct-highlight">
+                    <span class="dep-direct-lbl">Account / Mobile #</span>
+                    <div class="dep-direct-copy-wrap">
+                      <strong class="dep-direct-val tabular-nums" id="depDirectNumber" style="color:#059669; font-size:1.06rem;">Loading...</strong>
+                      <button type="button" class="btn btn-emerald btn-xs dep-copy-btn" data-copy-target="depDirectNumber">Copy #</button>
+                    </div>
+                  </div>
+                  <div class="dep-direct-row hidden" id="depDirectIbanRow">
+                    <span class="dep-direct-lbl">IBAN / Raast ID</span>
+                    <div class="dep-direct-copy-wrap">
+                      <strong class="dep-direct-val tabular-nums" id="depDirectIban" style="font-size:0.84rem; word-break:break-all;">---</strong>
+                      <button type="button" class="btn btn-secondary btn-xs dep-copy-btn" data-copy-target="depDirectIban">Copy IBAN</button>
+                    </div>
+                  </div>
+                  <div class="dep-direct-row">
+                    <span class="dep-direct-lbl">Send Exact Amount</span>
+                    <div class="dep-direct-copy-wrap">
+                      <strong class="dep-direct-val tabular-nums" id="depDirectAmount" style="color:#b45309;">1,000 PKR</strong>
+                      <button type="button" class="btn btn-secondary btn-xs dep-copy-btn" data-copy-target="depDirectAmount" data-copy-raw="amount">Copy Amt</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Panel 2: Scan & Pay QR View -->
+                <div id="depQrPanel" class="dep-qr-panel">
+                  <div class="qr-img-box chk-qr-frame">
+                    <img id="depQrImg" class="hidden" alt="Deposit QR Code" />
+                    <div id="depQrPlaceholder" class="qr-placeholder-box">
+                      <span id="depQrLoadingText">Enter a valid PKR amount to generate QR...</span>
+                    </div>
+                  </div>
+
+                  <div class="chk-qr-caption">Tap the QR code to save it</div>
+
+                  <div class="wallet-badges-strip chk-wallet-logos">
+                    <span>Easypaisa</span><span>JazzCash</span><span>SadaPay</span><span>NayaPay</span><span>HBL</span><span>Meezan</span>
+                  </div>
+
+                  <div id="depQrScanHint" class="chk-scan-sub-hint">
+                    Scan QR or tap <strong>Save QR code</strong> to download directly!
+                  </div>
+
+                  <a
+                    href="#"
+                    download="SkyBird-Deposit-QR.png"
+                    class="chk-save-qr-pill hidden"
+                    id="depSaveQrBtn"
+                  >
+                    ⬇ Save QR code
+                  </a>
+                </div>
+
+                <span class="form-hint" id="depMicroHint" style="color: #059669; text-align:center;"></span>
+              </div>
+
+              <div class="chk-how-to-pay">
+                <strong>How to pay</strong>
+                <div class="chk-how-step"><span class="chk-num-dot">1</span><span>Tap Save QR code or copy the Direct Account # above.</span></div>
+                <div class="chk-how-step"><span class="chk-num-dot">2</span><span>Open your wallet app (EasyPaisa, JazzCash or Bank), scan or transfer.</span></div>
+                <div class="chk-how-step"><span class="chk-num-dot">3</span><span>Enter the exact PKR amount, then paste your TID below to confirm.</span></div>
+              </div>
+
+              <div class="chk-important-box">
+                <strong>⚠ Important</strong>
+                <ul>
+                  <li>Enter the exact amount shown above.</li>
+                  <li>Never pay an expired order QR twice.</li>
+                </ul>
+              </div>
+
+              <div class="form-group">
+                <label class="chk-field-label" for="depTid">Transaction ID / TID (Instant Auto-Check on Micro-Deposits)</label>
+                <input
+                  type="text"
+                  class="chk-light-input"
+                  id="depTid"
+                  placeholder="e.g. 12345678901"
+                  maxlength="80"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="chk-field-label" for="depScreenshot">Payment Screenshot (Optional if TID entered)</label>
+                <input type="file" class="chk-light-input" id="depScreenshot" accept="image/*" />
+                <div id="depPreviewWrap" class="hidden" style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
+                  <img id="depPreviewImg" class="screenshot-preview" alt="Payment screenshot preview" />
+                  <button type="button" class="btn btn-secondary" id="depClearImgBtn" style="padding: 5px 10px; font-size: 0.74rem;">
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="chk-submit-emerald-pill" id="depSubmitBtn">
+                I Have Paid / Submit Proof
               </button>
-            </div>
-
-            <!-- Panel 1: Direct Number / IBAN Copy-to-Pay (100% Compatible with All Pakistani Apps) -->
-            <div id="depDirectPanel" class="dep-direct-panel">
-              <div class="dep-direct-row">
-                <span class="dep-direct-lbl">Bank / Wallet</span>
-                <strong class="dep-direct-val" id="depDirectBank">EasyPaisa / Telenor Microfinance Bank</strong>
-              </div>
-              <div class="dep-direct-row">
-                <span class="dep-direct-lbl">Account Title</span>
-                <div class="dep-direct-copy-wrap">
-                  <strong class="dep-direct-val" id="depDirectTitle">Loading...</strong>
-                  <button type="button" class="btn btn-secondary btn-xs dep-copy-btn" data-copy-target="depDirectTitle">Copy</button>
-                </div>
-              </div>
-              <div class="dep-direct-row dep-direct-highlight">
-                <span class="dep-direct-lbl">Account / Mobile #</span>
-                <div class="dep-direct-copy-wrap">
-                  <strong class="dep-direct-val tabular-nums" id="depDirectNumber" style="color:#34d399; font-size:1.06rem;">Loading...</strong>
-                  <button type="button" class="btn btn-emerald btn-xs dep-copy-btn" data-copy-target="depDirectNumber">Copy #</button>
-                </div>
-              </div>
-              <div class="dep-direct-row hidden" id="depDirectIbanRow">
-                <span class="dep-direct-lbl">IBAN / Raast ID</span>
-                <div class="dep-direct-copy-wrap">
-                  <strong class="dep-direct-val tabular-nums" id="depDirectIban" style="font-size:0.84rem; word-break:break-all;">---</strong>
-                  <button type="button" class="btn btn-secondary btn-xs dep-copy-btn" data-copy-target="depDirectIban">Copy IBAN</button>
-                </div>
-              </div>
-              <div class="dep-direct-row">
-                <span class="dep-direct-lbl">Send Exact Amount</span>
-                <div class="dep-direct-copy-wrap">
-                  <strong class="dep-direct-val tabular-nums" id="depDirectAmount" style="color:#fbbf24;">500 PKR</strong>
-                  <button type="button" class="btn btn-secondary btn-xs dep-copy-btn" data-copy-target="depDirectAmount" data-copy-raw="amount">Copy Amt</button>
-                </div>
-              </div>
-              <div class="dep-direct-steps">
-                <span>1. Copy Account # or IBAN above</span>
-                <span>2. Send exact PKR from EasyPaisa, JazzCash, SadaPay, NayaPay or any Bank App</span>
-                <span>3. Submit your TID / Screenshot below for instant or fast credit</span>
-              </div>
-            </div>
-
-            <!-- Panel 2: Optional QR Code View -->
-            <div id="depQrPanel" class="dep-qr-panel hidden">
-              <div class="qr-img-box">
-                <img id="depQrImg" class="hidden" alt="Deposit QR Code" />
-                <div id="depQrPlaceholder" class="qr-placeholder-box">
-                  <span id="depQrLoadingText">Enter a valid PKR amount to generate QR...</span>
-                </div>
-              </div>
-
-              <div id="depQrScanHint" style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
-                Tip: If your banking app does not recognize a generated QR, switch to <strong>Direct Number / IBAN</strong> above — works on 100% of Pakistani banks &amp; wallets.
-              </div>
-              <button type="button" class="btn btn-secondary btn-xs hidden" id="depSaveQrBtn">
-                Download QR PNG
-              </button>
-            </div>
-
-            <span class="form-hint" id="depMicroHint" style="color: #34d399;"></span>
-          </div>
-
-          <span class="form-hint" id="depLimitInfoText">
-            Micro-deposits with valid TID are auto-approved instantly!
-          </span>
-
-          <div class="deposit-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <div class="form-group">
-              <label class="form-label" for="depSenderName">Your Sender Account Name</label>
-              <input
-                type="text"
-                class="form-input"
-                id="depSenderName"
-                name="dep_sender_acct_name"
-                placeholder="Enter exact account holder name"
-                maxlength="60"
-                autocomplete="off"
-                data-lpignore="true"
-                required
-              />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="depSenderNumber">Your Sender Account / Mobile</label>
-              <input
-                type="text"
-                class="form-input"
-                id="depSenderNumber"
-                name="dep_sender_acct_num"
-                placeholder="Enter sender mobile / account #"
-                maxlength="32"
-                autocomplete="off"
-                data-lpignore="true"
-                required
-              />
+              <button type="button" class="chk-ghost-pill-btn" id="depChangeAcctFooterBtn">⇄ Change account</button>
+              <div class="chk-secure-foot">🛡️ Payments are processed securely.</div>
             </div>
           </div>
-
-          <div class="form-group">
-            <label class="form-label" for="depTid">Transaction ID / TID (Instant Auto-Check on Micro-Deposits)</label>
-            <input
-              type="text"
-              class="form-input"
-              id="depTid"
-              placeholder="e.g. 12345678901"
-              maxlength="80"
-            />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="depScreenshot">Payment Screenshot (Optional if TID entered)</label>
-            <input type="file" class="form-input" id="depScreenshot" accept="image/*" />
-            <div id="depPreviewWrap" class="hidden" style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
-              <img id="depPreviewImg" class="screenshot-preview" alt="Payment screenshot preview" />
-              <button type="button" class="btn btn-secondary" id="depClearImgBtn" style="padding: 5px 10px; font-size: 0.74rem;">
-                Remove
-              </button>
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-emerald" id="depSubmitBtn" style="width: 100%; padding: 12px;">
-            I Have Paid / Submit Deposit Proof
-          </button>
         </form>
       </div>
     </div>
@@ -2434,6 +3262,11 @@
           <button type="button" class="modal-close" data-close="supportModal" aria-label="Close">×</button>
         </div>
 
+        <div class="support-quick-bar">
+          <button type="button" class="btn btn-secondary btn-xs" id="supQuickAppealBtn">Deposit Appeal History</button>
+          <button type="button" class="btn btn-secondary btn-xs" id="supQuickFeedbackBtn">Feedback History</button>
+        </div>
+
         <div class="support-layout">
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <button type="button" class="btn btn-emerald btn-xs" id="newTicketToggleBtn">+ New Ticket</button>
@@ -2623,6 +3456,172 @@
         <button type="button" class="btn btn-primary" data-close="termsModal" style="width: 100%;">Close &amp; Continue</button>
       </div>
     </div>
+
+    <!-- ======================================================================
+         Dedicated Transaction History Screen (Matching Video 00:53)
+         ====================================================================== -->
+    <div class="modal-backdrop" id="transactionModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+      <div class="modal-card wide tx-dark-sheet">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="modal-close" data-close="transactionModal" aria-label="Back">‹</button>
+            <h2 class="modal-title" id="txModalTitle">Transaction</h2>
+          </div>
+          <button type="button" class="modal-close" data-close="transactionModal" aria-label="Close">×</button>
+        </div>
+        <div class="tx-underline-tabs">
+          <button type="button" class="tx-tab-btn active" id="txTabDeposit">Deposit</button>
+          <button type="button" class="tx-tab-btn" id="txTabWithdraw">Withdraw</button>
+        </div>
+        <div id="txModalList" class="tx-modal-list">
+          <span class="form-hint">Loading transaction history...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         Notifications & Announcements Modal
+         ====================================================================== -->
+    <div class="modal-backdrop" id="notificationsModal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">Notifications &amp; Alerts</h2>
+          <button type="button" class="modal-close" data-close="notificationsModal" aria-label="Close">×</button>
+        </div>
+        <div id="notificationsList" class="notif-list"></div>
+        <button type="button" class="btn btn-secondary" id="markNotifsReadBtn" style="width: 100%;">Mark All as Read</button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         Promo Code Claim Modal
+         ====================================================================== -->
+    <div class="modal-backdrop" id="promoCodeModal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">Redeem Promo Code</h2>
+          <button type="button" class="modal-close" data-close="promoCodeModal" aria-label="Close">×</button>
+        </div>
+        <p style="margin: 0; font-size: 0.84rem; color: var(--text-secondary);">
+          Enter a Sky Bird Official promo code (try <strong>SKYBIRD100</strong> or <strong>WELCOME50</strong>) to claim virtual bonus credits.
+        </p>
+        <div class="form-group">
+          <label class="form-label" for="promoCodeInput">Promo Code</label>
+          <input type="text" class="form-input" id="promoCodeInput" placeholder="e.g. SKYBIRD100" maxlength="24" style="text-transform: uppercase;" />
+        </div>
+        <div id="promoCodeStatus" class="hidden"></div>
+        <button type="button" class="btn btn-emerald" id="promoCodeClaimBtn" style="width: 100%;">Claim Bonus</button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         10-Segment Promo Lucky Wheel Modal (Matching Video 00:17-00:18)
+         ====================================================================== -->
+    <div class="modal-backdrop" id="promoWheelModal" role="dialog" aria-modal="true">
+      <div class="modal-card wide lucky-wheel-overlay-card">
+        <div class="lucky-wheel-top-bar">
+          <span style="width:28px;"></span>
+          <h2 class="lucky-wheel-gold-title">Lucky Wheel</h2>
+          <button type="button" class="modal-close" data-close="promoWheelModal" aria-label="Close">×</button>
+        </div>
+
+        <div class="lucky-wheel-info-grid">
+          <div class="lw-timer-card">
+            <span>Time Left</span>
+            <strong class="tabular-nums" id="promoWheelTimer">05:23:19</strong>
+          </div>
+          <div class="lw-winners-feed" id="promoWheelWinnersFeed">
+            <div class="lw-winner-row"><span>1012****</span><strong class="lw-win-amt">🪙 Rs 50</strong></div>
+            <div class="lw-winner-row"><span>1016****</span><strong class="lw-win-amt">🪙 Rs 20</strong></div>
+            <div class="lw-winner-row"><span>1018****</span><strong class="lw-win-amt">🪙 Rs 100</strong></div>
+          </div>
+        </div>
+
+        <div class="promo-wheel-stage">
+          <div class="promo-wheel-canvas-wrap">
+            <div class="promo-wheel-pointer" aria-hidden="true">▼</div>
+            <canvas id="promoWheelCanvas" width="280" height="280" style="max-width: 100%; border-radius: 50%;"></canvas>
+            <button type="button" class="promo-wheel-center-spin" id="promoWheelSpinBtn">SPIN</button>
+          </div>
+          <div id="promoWheelResult" class="promo-wheel-result">Tap SPIN to win virtual Rs bonus credits!</div>
+          <button type="button" class="lw-rules-link" id="promoWheelRulesBtn">Rules ›</button>
+        </div>
+
+        <div class="lw-missions-box">
+          <div class="lw-mission-row">
+            <span>Recharge <strong>Rs 2,000</strong> for 1 lucky spin.</span>
+            <button type="button" class="btn btn-gold btn-xs" id="wheelGoDepositBtn">Deposit</button>
+          </div>
+          <div class="lw-mission-row">
+            <span>Invite <strong>1 valid player</strong> for 1 lucky spin.</span>
+            <button type="button" class="btn btn-emerald btn-xs" id="wheelGoReferBtn">Refer</button>
+          </div>
+          <div class="lw-share-mini-row">
+            <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="social-circle-btn sm sc-wa" aria-label="Share WhatsApp">WA</a>
+            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="social-circle-btn sm sc-fb" aria-label="Share Facebook">f</a>
+            <a href="https://t.me/" target="_blank" rel="noopener noreferrer" class="social-circle-btn sm sc-tg" aria-label="Share Telegram">✈</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Bonus Rain Wheel + WhatsApp / Support Quick-Action FAB (Home Lobby) -->
+    <div class="floating-support-wrap home-only-ctrl" id="floatingSupportWrap">
+      <div class="floating-support-popup hidden" id="floatingSupportPopup" role="dialog" aria-label="Quick Support">
+        <div class="floating-support-head">
+          <strong>Sky Bird Official Support</strong>
+          <button type="button" class="modal-close" id="closeFloatingSupportBtn" aria-label="Close">×</button>
+        </div>
+        <p style="margin: 0; font-size: 0.78rem; color: var(--text-secondary);">Need help with deposits, withdrawals, or game rules?</p>
+        <a
+          href="https://wa.me/923001234567"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-whatsapp-header btn-xs"
+          id="floatingWaLink"
+          style="justify-content: center;"
+        >
+          Chat on WhatsApp
+        </a>
+        <button type="button" class="btn btn-emerald btn-xs" id="floatingOpenDeskBtn">
+          Open In-App Support Desk
+        </button>
+      </div>
+      <button type="button" class="floating-support-fab" id="floatingSupportBtn" aria-label="Support &amp; WhatsApp">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.21-4.96-4.4-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.01.89 2.16.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.44.54-.15.15-.3.32-.13.62.18.29.78 1.29 1.67 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.47.12.64-.08.18-.2.74-.86.94-1.15.2-.29.39-.24.66-.14.27.1 1.71.81 2 .95.3.15.49.22.56.34.07.12.07.7-.17 1.38Z" />
+        </svg>
+      </button>
+      <button type="button" class="floating-wheel-pill" id="floatingWheelTrigger" title="Daily Check-In &amp; Lucky Wheel">
+        <span class="fw-wheel-orb">🎡</span>
+        <span class="fw-wheel-cap">Check In</span>
+      </button>
+    </div>
+
+    <!-- Fixed 5-Item Bottom Navigation Bar (Elevated Center Affiliate Orb Matching Video) -->
+    <nav class="mobile-bottom-nav home-only-ctrl" id="mobileBottomNav" aria-label="Bottom Navigation">
+      <button type="button" class="bottom-nav-item active" data-bottom-nav="home">
+        <span class="bottom-nav-icon">🏠</span>
+        <span data-i18n="nav_home">Home</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-bottom-nav="promotions">
+        <span class="bottom-nav-icon">🎁</span>
+        <span data-i18n="nav_promo">Promotions</span>
+      </button>
+      <button type="button" class="bottom-nav-item bottom-nav-center-aff" data-bottom-nav="affiliate">
+        <span class="bottom-nav-affiliate-orb" aria-hidden="true">🤝</span>
+        <span class="bottom-nav-hot-tag">HOT</span>
+        <span data-i18n="nav_affiliate">Affiliate</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-bottom-nav="deposit">
+        <span class="bottom-nav-icon">💳</span>
+        <span data-i18n="nav_deposit">Deposit</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-bottom-nav="account">
+        <span class="bottom-nav-icon">👤</span>
+        <span id="bottomNavAccountLabel">Account</span>
+      </button>
+    </nav>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/audio-engine.js"></script>

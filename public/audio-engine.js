@@ -773,6 +773,35 @@
       this.playTone(1260, 'sine', t + 0.025, 0.055, 0.045);
     }
 
+    playChickenStep(lane = 1) {
+      if (this.muted || this.locked || this.activeGame !== 'chicken-road') return;
+      const ctx = this.ensureContext();
+      const dest = this.getDestination();
+      if (!ctx || !dest) return;
+      const t = ctx.currentTime;
+      const freq = 480 + Math.min(10, Math.max(0, lane)) * 55;
+      this.playTone(freq, 'triangle', t, 0.08, 0.08);
+      this.playTone(freq * 1.33, 'sine', t + 0.035, 0.09, 0.05);
+    }
+
+    playGtxRev() {
+      if (this.muted || this.locked || this.activeGame !== 'gtx-turbo') return;
+      const ctx = this.ensureContext();
+      const dest = this.getDestination();
+      if (!ctx || !dest) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, t);
+      osc.frequency.exponentialRampToValueAtTime(420, t + 0.22);
+      gain.gain.setValueAtTime(0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(gain).connect(dest);
+      osc.start(t);
+      osc.stop(t + 0.25);
+    }
+
     playArcadeWin(gameId) {
       if (this.muted || this.locked || this.activeGame !== gameId) return;
       const ctx = this.ensureContext();

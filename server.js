@@ -300,6 +300,24 @@ function defaultGamesConfig() {
       minBet: 10,
       maxBet: 50000,
     },
+    {
+      id: 'chicken-road',
+      name: 'Chicken Road',
+      tagline: 'Cross Neon Lanes · Easy, Medium, Hard & Hardcore Modes',
+      enabled: true,
+      houseEdgePct: 4,
+      minBet: 10,
+      maxBet: 50000,
+    },
+    {
+      id: 'gtx-turbo',
+      name: 'GTX Neon Turbo',
+      tagline: 'GT Supercar Boost Race · Street, Sport, Track & Hyper Tiers',
+      enabled: true,
+      houseEdgePct: 4,
+      minBet: 10,
+      maxBet: 50000,
+    },
   ];
 }
 
@@ -386,6 +404,8 @@ function defaultPoolStatsByGame() {
     baccarat: { bets: 0, payouts: 0, netDelta: 0 },
     roulette: { bets: 0, payouts: 0, netDelta: 0 },
     scratch: { bets: 0, payouts: 0, netDelta: 0 },
+    chicken: { bets: 0, payouts: 0, netDelta: 0 },
+    gtx: { bets: 0, payouts: 0, netDelta: 0 },
   };
 }
 
@@ -2323,6 +2343,54 @@ app.post('/api/auth/login', loginRateLimit, async (req, res) => {
   }
 });
 
+// Instant Demo Pilot Login (Fun Credits Only — Safe Test Mode)
+app.post('/api/auth/demo', loginRateLimit, async (req, res) => {
+  try {
+    const demoPhone = '03900000000';
+    let demoUser = await db.findUserByPhone(demoPhone);
+    const settings = await db.getSettings();
+    if (!demoUser) {
+      const passwordHash = await bcrypt.hash(crypto.randomBytes(18).toString('hex'), 10);
+      demoUser = await db.createUser({
+        phoneNumber: demoPhone,
+        displayName: 'Demo Pilot',
+        cnic: '',
+        passwordHash,
+        funBalance: 5000,
+        referralCode: 'DEMO786',
+        referredBy: '',
+        registrationIp: getClientIp(req),
+        deviceFingerprint: 'demo-pilot',
+        bonusRestricted: true,
+        restrictionReason: 'Instant Demo Account',
+      });
+    } else {
+      const currentFun = Number(demoUser.funBalance || 0);
+      const patch = {
+        lastLoginAt: new Date(),
+        lastActiveAt: new Date(),
+        displayName: demoUser.displayName || 'Demo Pilot',
+      };
+      if (currentFun < 1000) {
+        patch.funBalance = 5000;
+      }
+      demoUser = (await db.updateUserById(demoUser._id, { $set: patch })) || demoUser;
+    }
+
+    const token = signUserToken(demoUser);
+    res.json({
+      token,
+      isDemo: true,
+      user: sanitizeUser(demoUser),
+      publicSettings: buildPublicSettingsPayload(settings),
+      whatsappChannelUrl: settings.whatsappChannelUrl,
+    });
+  } catch (err) {
+    console.error('[Auth Demo Error]', err);
+    res.status(500).json({ error: 'Demo login unavailable right now.' });
+  }
+});
+
 // Fast Online Security Challenge for Self-Service Password Reset (PoW / Turnstile)
 function issueResetChallenge() {
   const ts = Date.now().toString();
@@ -2756,7 +2824,7 @@ function signQrDownloadToken({ method, amount, qrReference, qrRoute = 'auto' }) 
     amount,
     qrReference,
     qrRoute,
-    exp: Date.now() + 30 * 60 * 1000,
+    exp: Date.now() + 6 * 60 * 60 * 1000,
   };
   const b64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', JWT_SECRET).update(b64).digest('base64url');
@@ -2919,15 +2987,16 @@ app.get('/api/transactions/deposit/qr/download', async (req, res) => {
     }
 
     const safeAmtLabel = Math.round(amount);
-    const filename = `SkyWing-Deposit-QR-${safeAmtLabel}PKR.${fileExt}`;
-    res.setHeader('Content-Type', 'application/octet-stream');
+    const filename = `SkyBird-Deposit-QR-${safeAmtLabel}PKR.${fileExt}`;
+    res.setHeader('Content-Type', fileExt === 'jpg' ? 'image/jpeg' : 'image/png');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', String(fileBuffer.length));
     res.setHeader('Cache-Control', 'no-store, max-age=0');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(fileBuffer);
   } catch (err) {
     console.error('[Deposit QR Download Error]', err);
-    res.status(500).json({ error: 'Failed to download QR PNG.' });
+    res.status(500).json({ error: 'Failed to download QR image.' });
   }
 });
 
@@ -5397,6 +5466,425 @@ app.post('/api/games/scratch/play', requireAuth, async (req, res) => {
   }
 });
 
+// 12) Chicken Road (Multi-Difficulty Lane Crossing: Easy, Medium, Hard, Hardcore)
+const activeChickenGames = new Map(); // userId -> session
+const CHICKEN_DIFFICULTY_PROFILES = {
+  easy: { lanes: 10, tilesPerLane: 4, trapsPerLane: 1, label: 'Easy' },
+  medium: { lanes: 10, tilesPerLane: 3, trapsPerLane: 1, label: 'Medium' },
+  hard: { lanes: 8, tilesPerLane: 2, trapsPerLane: 1, label: 'Hard' },
+  hardcore: { lanes: 6, tilesPerLane: 3, trapsPerLane: 2, label: 'Hardcore' },
+};
+
+function computeChickenMultiplier(stepIndex, difficulty, houseEdgePct = 4) {
+  if (stepIndex <= 0) return 1.0;
+  const prof = CHICKEN_DIFFICULTY_PROFILES[difficulty] || CHICKEN_DIFFICULTY_PROFILES.easy;
+  const safeCount = prof.tilesPerLane - prof.trapsPerLane;
+  const survivalRatio = prof.tilesPerLane / Math.max(1, safeCount);
+  const edgeFactor = Math.max(0.75, 1 - Number(houseEdgePct || 4) / 100);
+  const raw = Math.pow(survivalRatio, stepIndex) * edgeFactor;
+  return Math.max(1.01, Math.min(1000, Math.round(raw * 100) / 100));
+}
+
+function generateChickenLaneTraps(prof) {
+  const arr = [];
+  for (let lane = 0; lane < prof.lanes; lane++) {
+    const indices = Array.from({ length: prof.tilesPerLane }, (_, idx) => idx);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(0, i + 1);
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    arr.push(indices.slice(0, prof.trapsPerLane));
+  }
+  return arr;
+}
+
+app.post('/api/games/chicken/start', requireAuth, async (req, res) => {
+  try {
+    const userId = String(req.user._id);
+    if (activeChickenGames.has(userId)) {
+      return res.status(400).json({ error: 'Finish or cash out your active Chicken Road run first.' });
+    }
+    const rawDiff = String(req.body.difficulty || 'easy').toLowerCase();
+    const difficulty = CHICKEN_DIFFICULTY_PROFILES[rawDiff] ? rawDiff : 'easy';
+    const prof = CHICKEN_DIFFICULTY_PROFILES[difficulty];
+
+    const ctx = await validateAndDeductArcadeBet(req, res, 'chicken-road');
+    if (!ctx) return;
+
+    const traps = generateChickenLaneTraps(prof);
+    const houseEdgePct = Number(ctx.gameCfg?.houseEdgePct ?? 4);
+    const session = {
+      difficulty,
+      lanes: prof.lanes,
+      tilesPerLane: prof.tilesPerLane,
+      trapsPerLane: prof.trapsPerLane,
+      currencyMode: ctx.currencyMode,
+      betAmount: ctx.amount,
+      currentLane: 0,
+      traps,
+      revealed: [],
+      houseEdgePct,
+    };
+    activeChickenGames.set(userId, session);
+
+    const wagerField = ctx.currencyMode === 'real' ? 'totalWageredReal' : 'totalWageredFun';
+    const updatedAfterWager = await db
+      .updateUserById(userId, { $inc: { [wagerField]: ctx.amount, totalWagered: ctx.amount } })
+      .catch(() => ctx.afterDeduct);
+
+    if (ctx.currencyMode === 'real') {
+      await recordUnifiedPoolDelta('chicken', ctx.amount, 0);
+    }
+
+    res.json({
+      ok: true,
+      difficulty,
+      lanes: prof.lanes,
+      tilesPerLane: prof.tilesPerLane,
+      trapsPerLane: prof.trapsPerLane,
+      currentLane: 0,
+      nextMultiplier: computeChickenMultiplier(1, difficulty, houseEdgePct),
+      user: sanitizeUser(updatedAfterWager || ctx.afterDeduct),
+    });
+  } catch (err) {
+    console.error('[Chicken Start Error]', err);
+    res.status(500).json({ error: 'Failed to start Chicken Road run.' });
+  }
+});
+
+app.post('/api/games/chicken/step', requireAuth, async (req, res) => {
+  try {
+    const userId = String(req.user._id);
+    const session = activeChickenGames.get(userId);
+    if (!session) {
+      return res.status(400).json({ error: 'No active Chicken Road run. Press Start Crossing first.' });
+    }
+
+    const lane = Math.floor(Number(req.body.lane));
+    const tile = Math.floor(Number(req.body.tile));
+    if (lane !== session.currentLane || tile < 0 || tile >= session.tilesPerLane) {
+      return res.status(400).json({ error: `Pick a crossing gate on Lane ${session.currentLane + 1}.` });
+    }
+
+    let isTrap = Array.isArray(session.traps[lane]) && session.traps[lane].includes(tile);
+    if (!isTrap && session.currencyMode === 'real') {
+      const s = await db.getSettings();
+      const poolAvail = Math.max(0, Number(s.profitDistributionPool ?? 10000));
+      const potMult = computeChickenMultiplier(lane + 1, session.difficulty, session.houseEdgePct);
+      if (session.betAmount * potMult > poolAvail + session.betAmount) {
+        session.traps[lane] = [tile];
+        isTrap = true;
+      }
+    }
+
+    if (isTrap) {
+      activeChickenGames.delete(userId);
+      const roundNumber = Math.floor(Date.now() / 1000) % 100000;
+      const updatedUser = await db.updateUserById(userId, {
+        $push: {
+          recentBets: {
+            $each: [
+              {
+                roundNumber,
+                game: 'chicken-road',
+                currencyMode: session.currencyMode,
+                betAmount: session.betAmount,
+                cashoutMultiplier: null,
+                payout: 0,
+                profit: -session.betAmount,
+                crashedAt: computeChickenMultiplier(lane + 1, session.difficulty, session.houseEdgePct),
+                risk: session.difficulty,
+                createdAt: new Date(),
+              },
+            ],
+            $slice: 30,
+          },
+        },
+      });
+      const feedItem = {
+        id: `chk-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        player: req.user.displayName || maskPhone(req.user.phoneNumber),
+        amount: session.betAmount,
+        difficulty: session.difficulty,
+        laneReached: lane,
+        boom: true,
+        multiplier: 0,
+        payout: 0,
+        currencyMode: session.currencyMode,
+        createdAt: new Date().toISOString(),
+      };
+      gameState.chickenHistory = [feedItem, ...(gameState.chickenHistory || [])].slice(0, 20);
+      scheduleLocalSave();
+      io.emit('arcade:chicken_play', feedItem);
+
+      return res.json({
+        boom: true,
+        lane,
+        tile,
+        difficulty: session.difficulty,
+        traps: session.traps,
+        revealed: session.revealed,
+        multiplier: 0,
+        payout: 0,
+        chickenHistory: gameState.chickenHistory,
+        user: sanitizeUser(updatedUser || req.user),
+      });
+    }
+
+    session.revealed.push({ lane, tile });
+    session.currentLane = lane + 1;
+    const mult = computeChickenMultiplier(session.currentLane, session.difficulty, session.houseEdgePct);
+    const potentialPayout = Math.round(session.betAmount * mult * 100) / 100;
+
+    if (session.currentLane >= session.lanes) {
+      activeChickenGames.delete(userId);
+      const afterCredited = await db.adjustBalanceAtomic(userId, session.currencyMode, potentialPayout);
+      const wonField = session.currencyMode === 'real' ? 'totalWonReal' : 'totalWonFun';
+      const roundNumber = Math.floor(Date.now() / 1000) % 100000;
+      const updatedUser = await db.updateUserById(userId, {
+        $inc: { [wonField]: potentialPayout, totalWon: potentialPayout },
+        $push: {
+          recentBets: {
+            $each: [
+              {
+                roundNumber,
+                game: 'chicken-road',
+                currencyMode: session.currencyMode,
+                betAmount: session.betAmount,
+                cashoutMultiplier: mult,
+                payout: potentialPayout,
+                profit: Math.round((potentialPayout - session.betAmount) * 100) / 100,
+                crashedAt: mult,
+                risk: session.difficulty,
+                createdAt: new Date(),
+              },
+            ],
+            $slice: 30,
+          },
+        },
+      });
+      if (session.currencyMode === 'real') {
+        await recordUnifiedPoolDelta('chicken', 0, potentialPayout);
+      }
+      const feedItem = {
+        id: `chk-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        player: req.user.displayName || maskPhone(req.user.phoneNumber),
+        amount: session.betAmount,
+        difficulty: session.difficulty,
+        laneReached: session.lanes,
+        boom: false,
+        multiplier: mult,
+        payout: potentialPayout,
+        currencyMode: session.currencyMode,
+        createdAt: new Date().toISOString(),
+      };
+      gameState.chickenHistory = [feedItem, ...(gameState.chickenHistory || [])].slice(0, 20);
+      scheduleLocalSave();
+      io.emit('arcade:chicken_play', feedItem);
+      emitUserBalances(updatedUser || afterCredited);
+
+      return res.json({
+        boom: false,
+        completedRoad: true,
+        lane,
+        tile,
+        difficulty: session.difficulty,
+        currentLane: session.lanes,
+        traps: session.traps,
+        revealed: session.revealed,
+        multiplier: mult,
+        payout: potentialPayout,
+        chickenHistory: gameState.chickenHistory,
+        user: sanitizeUser(updatedUser || afterCredited),
+      });
+    }
+
+    res.json({
+      boom: false,
+      completedRoad: false,
+      lane,
+      tile,
+      difficulty: session.difficulty,
+      currentLane: session.currentLane,
+      revealed: session.revealed,
+      multiplier: mult,
+      nextMultiplier: computeChickenMultiplier(session.currentLane + 1, session.difficulty, session.houseEdgePct),
+      potentialPayout,
+    });
+  } catch (err) {
+    console.error('[Chicken Step Error]', err);
+    res.status(500).json({ error: 'Chicken Road step failed.' });
+  }
+});
+
+app.post('/api/games/chicken/cashout', requireAuth, async (req, res) => {
+  try {
+    const userId = String(req.user._id);
+    const session = activeChickenGames.get(userId);
+    if (!session) {
+      return res.status(400).json({ error: 'No active Chicken Road crossing.' });
+    }
+    if (session.currentLane <= 0) {
+      return res.status(400).json({ error: 'Cross at least Lane 1 before cashing out.' });
+    }
+    activeChickenGames.delete(userId);
+
+    const mult = computeChickenMultiplier(session.currentLane, session.difficulty, session.houseEdgePct);
+    const payout = Math.round(session.betAmount * mult * 100) / 100;
+    const profit = Math.round((payout - session.betAmount) * 100) / 100;
+
+    const afterCredited = await db.adjustBalanceAtomic(userId, session.currencyMode, payout);
+    const wonField = session.currencyMode === 'real' ? 'totalWonReal' : 'totalWonFun';
+    const roundNumber = Math.floor(Date.now() / 1000) % 100000;
+    const updatedUser = await db.updateUserById(userId, {
+      $inc: { [wonField]: payout, totalWon: payout },
+      $push: {
+        recentBets: {
+          $each: [
+            {
+              roundNumber,
+              game: 'chicken-road',
+              currencyMode: session.currencyMode,
+              betAmount: session.betAmount,
+              cashoutMultiplier: mult,
+              payout,
+              profit,
+              crashedAt: mult,
+              risk: session.difficulty,
+              createdAt: new Date(),
+            },
+          ],
+          $slice: 30,
+        },
+      },
+    });
+    if (session.currencyMode === 'real') {
+      await recordUnifiedPoolDelta('chicken', 0, payout);
+    }
+
+    const feedItem = {
+      id: `chk-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      player: req.user.displayName || maskPhone(req.user.phoneNumber),
+      amount: session.betAmount,
+      difficulty: session.difficulty,
+      laneReached: session.currentLane,
+      boom: false,
+      multiplier: mult,
+      payout,
+      currencyMode: session.currencyMode,
+      createdAt: new Date().toISOString(),
+    };
+    gameState.chickenHistory = [feedItem, ...(gameState.chickenHistory || [])].slice(0, 20);
+    scheduleLocalSave();
+    io.emit('arcade:chicken_play', feedItem);
+    emitUserBalances(updatedUser || afterCredited);
+
+    res.json({
+      ok: true,
+      difficulty: session.difficulty,
+      traps: session.traps,
+      revealed: session.revealed,
+      multiplier: mult,
+      payout,
+      profit,
+      chickenHistory: gameState.chickenHistory,
+      user: sanitizeUser(updatedUser || afterCredited),
+    });
+  } catch (err) {
+    console.error('[Chicken Cashout Error]', err);
+    res.status(500).json({ error: 'Chicken Road cashout failed.' });
+  }
+});
+
+// 13) GTX Neon Turbo (GT Supercar Multiplier Sprint)
+const GTX_TIER_TARGETS = {
+  street: 1.5,
+  sport: 2.5,
+  track: 5.0,
+  hyper: 10.0,
+};
+
+app.post('/api/games/gtx/play', requireAuth, async (req, res) => {
+  try {
+    const ctx = await validateAndDeductArcadeBet(req, res, 'gtx-turbo');
+    if (!ctx) return;
+
+    const tierRaw = String(req.body.boostTier || 'sport').toLowerCase();
+    const boostTier = GTX_TIER_TARGETS[tierRaw] ? tierRaw : 'custom';
+    const rawTarget = GTX_TIER_TARGETS[boostTier] || Number(req.body.targetMultiplier ?? 2.5);
+    const targetMult = Math.min(50, Math.max(1.15, Math.round(rawTarget * 100) / 100));
+
+    const u = Math.max(0.0001, crypto.randomInt(1, 1000000) / 1000000);
+    const rtpFactor = Math.max(0.75, 1 - ctx.effectiveEdgePct / 100);
+    let topSpeedMult = Math.max(1.0, Math.min(250, Math.floor((rtpFactor / u) * 100) / 100));
+    let won = topSpeedMult >= targetMult;
+
+    if (ctx.currencyMode === 'real' && won) {
+      const potentialWin = Math.round(ctx.amount * targetMult * 100) / 100;
+      if (potentialWin > ctx.unifiedAvailable) {
+        won = false;
+        topSpeedMult = Math.max(
+          1.0,
+          Math.floor((1 + crypto.randomInt(0, Math.max(1, Math.floor((targetMult - 1) * 100))) / 100) * 100) / 100
+        );
+      }
+    }
+
+    const payout = won ? Math.round(ctx.amount * targetMult * 100) / 100 : 0;
+    const roundNumber = Math.floor(Date.now() / 1000) % 100000;
+    const { profit, updatedUser } = await settleArcadeRound({
+      userId: ctx.userId,
+      afterDeduct: ctx.afterDeduct,
+      currencyMode: ctx.currencyMode,
+      amount: ctx.amount,
+      payout,
+      roundNumber,
+      gameId: 'gtx-turbo',
+      gamePoolKey: 'gtx',
+      mult: won ? targetMult : 0,
+      crashedAt: topSpeedMult,
+      risk: `${boostTier}:${targetMult.toFixed(2)}x`,
+    });
+
+    const peakKmh = Math.min(440, Math.round(110 + Math.min(12, topSpeedMult) * 26));
+    const feedItem = {
+      id: `gtx-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      player: req.user.displayName || maskPhone(req.user.phoneNumber),
+      amount: ctx.amount,
+      boostTier,
+      targetMultiplier: targetMult,
+      topSpeedMult,
+      peakKmh,
+      won,
+      multiplier: won ? targetMult : 0,
+      payout,
+      profit,
+      currencyMode: ctx.currencyMode,
+      createdAt: new Date().toISOString(),
+    };
+    gameState.gtxHistory = [feedItem, ...(gameState.gtxHistory || [])].slice(0, 20);
+    scheduleLocalSave();
+    io.emit('arcade:gtx_play', feedItem);
+
+    res.json({
+      boostTier,
+      targetMultiplier: targetMult,
+      topSpeedMult,
+      peakKmh,
+      won,
+      multiplier: won ? targetMult : 0,
+      payout,
+      profit,
+      currencyMode: ctx.currencyMode,
+      gtxHistory: gameState.gtxHistory,
+      user: sanitizeUser(updatedUser),
+    });
+  } catch (err) {
+    console.error('[GTX Turbo Error]', err);
+    res.status(500).json({ error: 'GTX Neon Turbo race failed.' });
+  }
+});
+
 // ============================================================================
 // In-App Live Support Ticket Chat (Player Routes)
 // ============================================================================
@@ -6901,6 +7389,8 @@ const gameState = {
   baccaratHistory: [],
   rouletteHistory: [],
   scratchHistory: [],
+  chickenHistory: [],
+  gtxHistory: [],
 };
 
 const ARCADE_HISTORY_KEYS = [
@@ -6918,6 +7408,8 @@ const ARCADE_HISTORY_KEYS = [
   'baccaratHistory',
   'rouletteHistory',
   'scratchHistory',
+  'chickenHistory',
+  'gtxHistory',
 ];
 
 function snapshotArcadeHistoriesForStore() {
@@ -7085,6 +7577,8 @@ function buildAuthoritativeState(includeDetails = false) {
     payload.baccaratHistory = (gameState.baccaratHistory || []).slice(0, 15);
     payload.rouletteHistory = (gameState.rouletteHistory || []).slice(0, 15);
     payload.scratchHistory = (gameState.scratchHistory || []).slice(0, 15);
+    payload.chickenHistory = (gameState.chickenHistory || []).slice(0, 15);
+    payload.gtxHistory = (gameState.gtxHistory || []).slice(0, 15);
     payload.totalRoundBet = gameState.totalRoundBet;
   }
 
@@ -7641,6 +8135,8 @@ function hydrateGameStateFromSnapshot(rs, serverTimestamp = Date.now(), extras =
   if (Array.isArray(rs.baccaratHistory)) gameState.baccaratHistory = rs.baccaratHistory;
   if (Array.isArray(rs.rouletteHistory)) gameState.rouletteHistory = rs.rouletteHistory;
   if (Array.isArray(rs.scratchHistory)) gameState.scratchHistory = rs.scratchHistory;
+  if (Array.isArray(rs.chickenHistory)) gameState.chickenHistory = rs.chickenHistory;
+  if (Array.isArray(rs.gtxHistory)) gameState.gtxHistory = rs.gtxHistory;
   if (Array.isArray(extras.recentRounds) && extras.recentRounds.length > 0 && (!Array.isArray(rs.history) || rs.history.length === 0)) {
     gameState.history = extras.recentRounds.slice(0, 15);
   }

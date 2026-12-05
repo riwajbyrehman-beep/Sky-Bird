@@ -312,6 +312,16 @@
               <strong class="tabular-nums" style="font-size: 0.96rem; color: #facc15;" id="poolScratchNet">0.00 PKR</strong>
               <span class="form-hint tabular-nums" id="poolScratchVol">Bets 0 / Pay 0</span>
             </div>
+            <div class="pay-config-box">
+              <span class="kpi-label">Chicken Road (Net)</span>
+              <strong class="tabular-nums" style="font-size: 0.96rem; color: #fbbf24;" id="poolChickenNet">0.00 PKR</strong>
+              <span class="form-hint tabular-nums" id="poolChickenVol">Bets 0 / Pay 0</span>
+            </div>
+            <div class="pay-config-box">
+              <span class="kpi-label">GTX Neon Turbo (Net)</span>
+              <strong class="tabular-nums" style="font-size: 0.96rem; color: #10b981;" id="poolGtxNet">0.00 PKR</strong>
+              <span class="form-hint tabular-nums" id="poolGtxVol">Bets 0 / Pay 0</span>
+            </div>
           </div>
 
           <div class="settings-grid">
@@ -1505,6 +1515,8 @@
           const baccarat = byGame.baccarat || { bets: 0, payouts: 0, netDelta: 0 };
           const roulette = byGame.roulette || { bets: 0, payouts: 0, netDelta: 0 };
           const scratch = byGame.scratch || { bets: 0, payouts: 0, netDelta: 0 };
+          const chicken = byGame.chicken || { bets: 0, payouts: 0, netDelta: 0 };
+          const gtx = byGame.gtx || { bets: 0, payouts: 0, netDelta: 0 };
 
           const kpiSurplusEl = document.getElementById('kpiSurplus');
           if (kpiSurplusEl) kpiSurplusEl.textContent = fmtPKR(poolBal);
@@ -1522,8 +1534,10 @@
               Number(dragontiger.netDelta || 0) +
               Number(baccarat.netDelta || 0) +
               Number(roulette.netDelta || 0) +
-              Number(scratch.netDelta || 0);
-            kpiSplitEl.textContent = `C:${Number(crash.netDelta || 0) >= 0 ? '+' : ''}${Number(crash.netDelta || 0).toFixed(0)} · P:${Number(plinko.netDelta || 0) >= 0 ? '+' : ''}${Number(plinko.netDelta || 0).toFixed(0)} · M:${Number(mines.netDelta || 0) >= 0 ? '+' : ''}${Number(mines.netDelta || 0).toFixed(0)} · D:${Number(dice.netDelta || 0) >= 0 ? '+' : ''}${Number(dice.netDelta || 0).toFixed(0)} · +11:${arcadeNet >= 0 ? '+' : ''}${arcadeNet.toFixed(0)}`;
+              Number(scratch.netDelta || 0) +
+              Number(chicken.netDelta || 0) +
+              Number(gtx.netDelta || 0);
+            kpiSplitEl.textContent = `C:${Number(crash.netDelta || 0) >= 0 ? '+' : ''}${Number(crash.netDelta || 0).toFixed(0)} · P:${Number(plinko.netDelta || 0) >= 0 ? '+' : ''}${Number(plinko.netDelta || 0).toFixed(0)} · M:${Number(mines.netDelta || 0) >= 0 ? '+' : ''}${Number(mines.netDelta || 0).toFixed(0)} · D:${Number(dice.netDelta || 0) >= 0 ? '+' : ''}${Number(dice.netDelta || 0).toFixed(0)} · +13:${arcadeNet >= 0 ? '+' : ''}${arcadeNet.toFixed(0)}`;
           }
 
           const poolUnifiedEl = document.getElementById('poolUnifiedVal');
@@ -1556,6 +1570,8 @@
           setGameCell('poolBaccaratNet', 'poolBaccaratVol', baccarat);
           setGameCell('poolRouletteNet', 'poolRouletteVol', roulette);
           setGameCell('poolScratchNet', 'poolScratchVol', scratch);
+          setGameCell('poolChickenNet', 'poolChickenVol', chicken);
+          setGameCell('poolGtxNet', 'poolGtxVol', gtx);
 
           if (payload.dailyNetProfit !== undefined) {
             const kpiProfitEl = document.getElementById('kpiNetProfit');

@@ -321,6 +321,24 @@ const settingsSchema = new mongoose.Schema(
           minBet: 10,
           maxBet: 50000,
         },
+        {
+          id: 'chicken-road',
+          name: 'Chicken Road',
+          tagline: 'Cross Neon Lanes · Easy, Medium, Hard & Hardcore Modes',
+          enabled: true,
+          houseEdgePct: 4,
+          minBet: 10,
+          maxBet: 50000,
+        },
+        {
+          id: 'gtx-turbo',
+          name: 'GTX Neon Turbo',
+          tagline: 'GT Supercar Boost Race · Street, Sport, Track & Hyper Tiers',
+          enabled: true,
+          houseEdgePct: 4,
+          minBet: 10,
+          maxBet: 50000,
+        },
       ],
     },
     security: {
@@ -444,6 +462,16 @@ const settingsSchema = new mongoose.Schema(
         netDelta: { type: Number, default: 0 },
       },
       scratch: {
+        bets: { type: Number, default: 0 },
+        payouts: { type: Number, default: 0 },
+        netDelta: { type: Number, default: 0 },
+      },
+      chicken: {
+        bets: { type: Number, default: 0 },
+        payouts: { type: Number, default: 0 },
+        netDelta: { type: Number, default: 0 },
+      },
+      gtx: {
         bets: { type: Number, default: 0 },
         payouts: { type: Number, default: 0 },
         netDelta: { type: Number, default: 0 },

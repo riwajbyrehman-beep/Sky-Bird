@@ -275,7 +275,29 @@
     user: initialRestoredUser,
     currencyMode: lsGet('skywing_mode') === 'real' ? 'real' : 'fun',
     activeGameId: null,
+    activeVariant: '',
     lobbyCategory: 'all',
+    lobbySearch: '',
+    showAllGames: false,
+    hideBalances: lsGet('skywing_hide_bal') === '1',
+    theme: lsGet('skywing_theme') === 'midnight-gold' ? 'midnight-gold' : 'classic',
+    lang: lsGet('skywing_lang') === 'ur' ? 'ur' : 'en',
+    promoSlide: 0,
+    depositStep: 0,
+    selectedDepositChannel: 'Easypaisa',
+    selectedDepositMin: 100,
+    selectedDepositMax: 100000,
+    depositOrderNo: '',
+    txModalTab: 'deposit',
+    promoWheelAngle: 0,
+    promoWheelBusy: false,
+    notifications: [
+      { id: 'n1', title: 'Bonus Rain 3x Daily', body: 'Join at 13:00, 21:00 & 23:00 for Bonus Rain rewards up to Rs 10,000!', time: 'Today', read: false },
+      { id: 'n2', title: 'New Arcades: Chicken Road & GTX', body: 'Play Chicken Road (4 difficulty modes) & GTX Neon Turbo up to 50x!', time: 'Live', read: false },
+      { id: 'n3', title: 'Fast Direct & QR Deposits', body: 'Pay via EasyPaisa, JazzCash, Raast QR or Direct IBAN with instant TID check.', time: 'Info', read: false },
+    ],
+    claimedPromoCodes: [],
+    otpMode: false,
     isFullscreen: false,
     publicSettings: {
       maskMasterAccounts: true,
@@ -313,6 +335,8 @@
         { id: 'neon-baccarat', name: 'Neon Baccarat', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
         { id: 'triple-roulette', name: 'Royal Roulette', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
         { id: 'lucky-scratch', name: 'Golden Scratch', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
+        { id: 'chicken-road', name: 'Chicken Road', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
+        { id: 'gtx-turbo', name: 'GTX Neon Turbo', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
       ],
       audioConfig: {
         bgmEnabled: true,
@@ -333,6 +357,7 @@
     pendingNewTicketImg: '',
     pendingReplyTicketImg: '',
     pendingLaunchGameId: null,
+    pendingLaunchVariant: '',
     plinkoRisk: 'medium',
     plinkoBusy: false,
     diceDirection: 'under',
@@ -358,6 +383,22 @@
       traps: [],
       busy: false,
     },
+    chicken: {
+      active: false,
+      difficulty: 'easy',
+      currentLane: 0,
+      totalLanes: 10,
+      tilesPerLane: 4,
+      betAmount: 50,
+      multiplier: 1.0,
+      nextMultiplier: 1.28,
+      multipliers: [],
+      revealed: [],
+      traps: [],
+      busy: false,
+    },
+    gtxTier: 'sport',
+    gtxBusy: false,
     dtChoice: 'dragon',
     dtBusy: false,
     bacChoice: 'player',
@@ -395,6 +436,8 @@
       baccaratHistory: [],
       rouletteHistory: [],
       scratchHistory: [],
+      chickenHistory: [],
+      gtxHistory: [],
     },
     mines: {
       active: false,
@@ -469,6 +512,16 @@
     historyList: document.getElementById('historyList'),
 
     // Auth-First Gate, Visual Game Lobby, Home Hero & Active Arena Wrappers
+    menuDrawerBtn: document.getElementById('menuDrawerBtn'),
+    navDrawerBackdrop: document.getElementById('navDrawerBackdrop'),
+    closeNavDrawerBtn: document.getElementById('closeNavDrawerBtn'),
+    drawerDemoLoginBtn: document.getElementById('drawerDemoLoginBtn'),
+    guestAuthActions: document.getElementById('guestAuthActions'),
+    headerLoginBtn: document.getElementById('headerLoginBtn'),
+    headerSignupBtn: document.getElementById('headerSignupBtn'),
+    announcementBar: document.getElementById('announcementBar'),
+    announcementText: document.getElementById('announcementText'),
+    dismissAnnouncementBtn: document.getElementById('dismissAnnouncementBtn'),
     headerGameControls: document.getElementById('headerGameControls'),
     headerBackHomeBtn: document.getElementById('headerBackHomeBtn'),
     fullscreenToggleBtn: document.getElementById('fullscreenToggleBtn'),
@@ -477,8 +530,22 @@
     authEntryGate: document.getElementById('authEntryGate'),
     mainGameShell: document.getElementById('mainGameShell'),
     siteFooter: document.getElementById('siteFooter'),
-    gateLoginBtn: document.getElementById('gateLoginBtn'),
-    gateRegisterBtn: document.getElementById('gateRegisterBtn'),
+    headerBalancePill: document.getElementById('headerBalancePill'),
+    toggleBalanceVisBtn: document.getElementById('toggleBalanceVisBtn'),
+    balanceModeCaretBtn: document.getElementById('balanceModeCaretBtn'),
+    headerRewardsBtn: document.getElementById('headerRewardsBtn'),
+    headerNotifBtn: document.getElementById('headerNotifBtn'),
+    notifBadgeCount: document.getElementById('notifBadgeCount'),
+    headerAccountName: document.getElementById('headerAccountName'),
+    tickerCashbackBtn: document.getElementById('tickerCashbackBtn'),
+    promoCarousel: document.getElementById('promoCarousel'),
+    promoSlidesTrack: document.getElementById('promoSlidesTrack'),
+    promoPrevBtn: document.getElementById('promoPrevBtn'),
+    promoNextBtn: document.getElementById('promoNextBtn'),
+    promoDots: document.getElementById('promoDots'),
+    popularGamesHeading: document.getElementById('popularGamesHeading'),
+    toggleMoreGamesBtn: document.getElementById('toggleMoreGamesBtn'),
+    footerWaLink: document.getElementById('footerWaLink'),
 
     // Sticky Top Feature Navigation & Play Mode Selector
     topFeaturePane: document.getElementById('topFeaturePane'),
@@ -503,6 +570,8 @@
     homeFunBalStat: document.getElementById('homeFunBalStat'),
     homeRealBalStat: document.getElementById('homeRealBalStat'),
     homeVipStat: document.getElementById('homeVipStat'),
+    lobbySearchInput: document.getElementById('lobbySearchInput'),
+    lobbyEmptySearch: document.getElementById('lobbyEmptySearch'),
     lobbyCategoryFilters: document.getElementById('lobbyCategoryFilters'),
     gameLobbyBar: document.getElementById('gameLobbyBar'),
     activeGameWorkspace: document.getElementById('activeGameWorkspace'),
@@ -523,6 +592,8 @@
     baccaratArena: document.getElementById('baccaratArena'),
     rouletteArena: document.getElementById('rouletteArena'),
     scratchArena: document.getElementById('scratchArena'),
+    chickenArena: document.getElementById('chickenArena'),
+    gtxArena: document.getElementById('gtxArena'),
 
     // Plinko & Mines
     plinkoCanvas: document.getElementById('plinkoCanvas'),
@@ -671,6 +742,40 @@
     scratchBuyBtn: document.getElementById('scratchBuyBtn'),
     scratchRevealAllBtn: document.getElementById('scratchRevealAllBtn'),
 
+    // Chicken Road
+    chickenMultBadge: document.getElementById('chickenMultBadge'),
+    chickenDiffGroup: document.getElementById('chickenDiffGroup'),
+    chickenRoadBoard: document.getElementById('chickenRoadBoard'),
+    chickenResultSub: document.getElementById('chickenResultSub'),
+    chickenAmount: document.getElementById('chickenAmount'),
+    chickenCashoutVal: document.getElementById('chickenCashoutVal'),
+    chickenNextLaneText: document.getElementById('chickenNextLaneText'),
+    chickenStartBtn: document.getElementById('chickenStartBtn'),
+    chickenCashoutBtn: document.getElementById('chickenCashoutBtn'),
+
+    // GTX Neon Turbo
+    gtxStatusBadge: document.getElementById('gtxStatusBadge'),
+    gtxResultValue: document.getElementById('gtxResultValue'),
+    gtxKmhPill: document.getElementById('gtxKmhPill'),
+    gtxTrackFill: document.getElementById('gtxTrackFill'),
+    gtxCarSprite: document.getElementById('gtxCarSprite'),
+    gtxTierGroup: document.getElementById('gtxTierGroup'),
+    gtxResultSub: document.getElementById('gtxResultSub'),
+    gtxAmount: document.getElementById('gtxAmount'),
+    gtxTargetInput: document.getElementById('gtxTargetInput'),
+    gtxEstWinHint: document.getElementById('gtxEstWinHint'),
+    gtxPlayBtn: document.getElementById('gtxPlayBtn'),
+
+    // Floating Support & Fixed Bottom Nav
+    floatingSupportWrap: document.getElementById('floatingSupportWrap'),
+    floatingSupportBtn: document.getElementById('floatingSupportBtn'),
+    floatingSupportPopup: document.getElementById('floatingSupportPopup'),
+    closeFloatingSupportBtn: document.getElementById('closeFloatingSupportBtn'),
+    floatingWaLink: document.getElementById('floatingWaLink'),
+    floatingOpenDeskBtn: document.getElementById('floatingOpenDeskBtn'),
+    mobileBottomNav: document.getElementById('mobileBottomNav'),
+    bottomNavAccountLabel: document.getElementById('bottomNavAccountLabel'),
+
     canvas: document.getElementById('flightCanvas'),
     hudRoundNumber: document.getElementById('hudRoundNumber'),
     hudSeedShort: document.getElementById('hudSeedShort'),
@@ -702,6 +807,12 @@
     loginPhone: document.getElementById('loginPhone'),
     loginPassword: document.getElementById('loginPassword'),
     loginRememberCheck: document.getElementById('loginRememberCheck'),
+    authOtpToggleBtn: document.getElementById('authOtpToggleBtn'),
+    loginOtpBox: document.getElementById('loginOtpBox'),
+    loginOtpInput: document.getElementById('loginOtpInput'),
+    sendOtpBtn: document.getElementById('sendOtpBtn'),
+    otpStatusHint: document.getElementById('otpStatusHint'),
+    instantDemoLoginBtn: document.getElementById('instantDemoLoginBtn'),
     openForgotResetBtn: document.getElementById('openForgotResetBtn'),
     registerForm: document.getElementById('registerForm'),
     regPhone: document.getElementById('regPhone'),
@@ -728,16 +839,22 @@
     // Profile & Settings Slide-Over Drawer
     profileModal: document.getElementById('profileModal'),
     profileAvatarInitial: document.getElementById('profileAvatarInitial'),
+    editDisplayNameBtn: document.getElementById('editDisplayNameBtn'),
+    profileUserId: document.getElementById('profileUserId'),
+    profileRefreshBtn: document.getElementById('profileRefreshBtn'),
     profileRolloverStatus: document.getElementById('profileRolloverStatus'),
     profileSavedPayoutCount: document.getElementById('profileSavedPayoutCount'),
     profilePhone: document.getElementById('profilePhone'),
     profileName: document.getElementById('profileName'),
     profileFunBalance: document.getElementById('profileFunBalance'),
     profileRealBalance: document.getElementById('profileRealBalance'),
+    bonusInfoBtn: document.getElementById('bonusInfoBtn'),
+    profileBonusBalance: document.getElementById('profileBonusBalance'),
     profileDeposited: document.getElementById('profileDeposited'),
     profileWithdrawn: document.getElementById('profileWithdrawn'),
     profileRefEarnings: document.getElementById('profileRefEarnings'),
     profileVipBadge: document.getElementById('profileVipBadge'),
+    profileVipClubBtn: document.getElementById('profileVipClubBtn'),
     profileVipProgress: document.getElementById('profileVipProgress'),
     profileVipCashback: document.getElementById('profileVipCashback'),
     profileVipNextText: document.getElementById('profileVipNextText'),
@@ -746,19 +863,65 @@
     drawerShareBtn: document.getElementById('drawerShareBtn'),
     profileDepositBtn: document.getElementById('profileDepositBtn'),
     profileWithdrawBtn: document.getElementById('profileWithdrawBtn'),
+    profileTxShortcutBtn: document.getElementById('profileTxShortcutBtn'),
+    profileBetHistBtn: document.getElementById('profileBetHistBtn'),
+    profileRolloverShortcutBtn: document.getElementById('profileRolloverShortcutBtn'),
     profileRewardsBtn: document.getElementById('profileRewardsBtn'),
+    accMenuBonusBtn: document.getElementById('accMenuBonusBtn'),
+    accMenuAffiliateBtn: document.getElementById('accMenuAffiliateBtn'),
+    accMenuPromoBtn: document.getElementById('accMenuPromoBtn'),
     profileSupportBtn: document.getElementById('profileSupportBtn'),
+    accMenuThemeBtn: document.getElementById('accMenuThemeBtn'),
+    accThemeValue: document.getElementById('accThemeValue'),
+    accMenuSettingsBtn: document.getElementById('accMenuSettingsBtn'),
+    accMenuLangBtn: document.getElementById('accMenuLangBtn'),
+    accLangValue: document.getElementById('accLangValue'),
+    profileAudioSettingsSection: document.getElementById('profileAudioSettingsSection'),
     drawerFairBtn: document.getElementById('drawerFairBtn'),
     drawerHowToBtn: document.getElementById('drawerHowToBtn'),
     logoutBtn: document.getElementById('logoutBtn'),
 
-    // Deposit Modal (Privacy-Masked Dynamic QR + Download QR)
+    // Deposit Modal (2-Step Checkout + Dynamic QR + Download QR)
     depositModal: document.getElementById('depositModal'),
+    depositModalCard: document.getElementById('depositModalCard'),
+    depositDarkHeader: document.getElementById('depositDarkHeader'),
+    depBackArrowBtn: document.getElementById('depBackArrowBtn'),
+    depositModalTitle: document.getElementById('depositModalTitle'),
+    depSupportHeaderBtn: document.getElementById('depSupportHeaderBtn'),
+    depHistoryHeaderBtn: document.getElementById('depHistoryHeaderBtn'),
     depositAccountsList: document.getElementById('depositAccountsList'),
     depGatewayCards: document.getElementById('depGatewayCards'),
     depositErrorBox: document.getElementById('depositErrorBox'),
     depositSuccessBox: document.getElementById('depositSuccessBox'),
     depositForm: document.getElementById('depositForm'),
+    depStep0: document.getElementById('depStep0'),
+    dep8MethodGrid: document.getElementById('dep8MethodGrid'),
+    depGoStep1Btn: document.getElementById('depGoStep1Btn'),
+    depCheckoutLightSheet: document.getElementById('depCheckoutLightSheet'),
+    depLangEnBtn: document.getElementById('depLangEnBtn'),
+    depLangUrBtn: document.getElementById('depLangUrBtn'),
+    depTopScanPill: document.getElementById('depTopScanPill'),
+    depPaymentCardWidget: document.getElementById('depPaymentCardWidget'),
+    depCardGatewayPill: document.getElementById('depCardGatewayPill'),
+    depCardAmountVal: document.getElementById('depCardAmountVal'),
+    depCountdownBadge: document.getElementById('depCountdownBadge'),
+    depCountdownText: document.getElementById('depCountdownText'),
+    depStepper1: document.getElementById('depStepper1'),
+    depStepper2: document.getElementById('depStepper2'),
+    depStep1Num: document.getElementById('depStep1Num'),
+    depStep2Num: document.getElementById('depStep2Num'),
+    depStep1Label: document.getElementById('depStep1Label'),
+    depStep1: document.getElementById('depStep1'),
+    depStep1CardHeading: document.getElementById('depStep1CardHeading'),
+    depStep1Channel: document.getElementById('depStep1Channel'),
+    depStep1Amt: document.getElementById('depStep1Amt'),
+    depOrderNo: document.getElementById('depOrderNo'),
+    depBackToStep0Btn: document.getElementById('depBackToStep0Btn'),
+    depGoStep2Btn: document.getElementById('depGoStep2Btn'),
+    depStep2: document.getElementById('depStep2'),
+    depConfirmNumDisplay: document.getElementById('depConfirmNumDisplay'),
+    depBackToStep1Btn: document.getElementById('depBackToStep1Btn'),
+    depChangeAcctFooterBtn: document.getElementById('depChangeAcctFooterBtn'),
     depMethod: document.getElementById('depMethod'),
     depAmount: document.getElementById('depAmount'),
     depSenderName: document.getElementById('depSenderName'),
@@ -883,6 +1046,29 @@
     fairVerifyResult: document.getElementById('fairVerifyResult'),
 
     howToModal: document.getElementById('howToModal'),
+    supQuickAppealBtn: document.getElementById('supQuickAppealBtn'),
+    supQuickFeedbackBtn: document.getElementById('supQuickFeedbackBtn'),
+    transactionModal: document.getElementById('transactionModal'),
+    txTabDeposit: document.getElementById('txTabDeposit'),
+    txTabWithdraw: document.getElementById('txTabWithdraw'),
+    txModalList: document.getElementById('txModalList'),
+    notificationsModal: document.getElementById('notificationsModal'),
+    notificationsList: document.getElementById('notificationsList'),
+    markNotifsReadBtn: document.getElementById('markNotifsReadBtn'),
+    promoCodeModal: document.getElementById('promoCodeModal'),
+    promoCodeInput: document.getElementById('promoCodeInput'),
+    promoCodeClaimBtn: document.getElementById('promoCodeClaimBtn'),
+    promoCodeStatus: document.getElementById('promoCodeStatus'),
+    promoWheelModal: document.getElementById('promoWheelModal'),
+    promoWheelTimer: document.getElementById('promoWheelTimer'),
+    promoWheelWinnersFeed: document.getElementById('promoWheelWinnersFeed'),
+    promoWheelCanvas: document.getElementById('promoWheelCanvas'),
+    promoWheelResult: document.getElementById('promoWheelResult'),
+    promoWheelSpinBtn: document.getElementById('promoWheelSpinBtn'),
+    promoWheelRulesBtn: document.getElementById('promoWheelRulesBtn'),
+    wheelGoDepositBtn: document.getElementById('wheelGoDepositBtn'),
+    wheelGoReferBtn: document.getElementById('wheelGoReferBtn'),
+    floatingWheelTrigger: document.getElementById('floatingWheelTrigger'),
   };
 
   // ==========================================================================
@@ -931,6 +1117,9 @@
   function closeModal(id) {
     const m = document.getElementById(id);
     if (m) m.classList.remove('open');
+    if (id === 'depositModal' && typeof stopDepositCountdown === 'function') {
+      stopDepositCountdown();
+    }
   }
 
   document.querySelectorAll('[data-close]').forEach((btn) => {
@@ -939,7 +1128,12 @@
 
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) backdrop.classList.remove('open');
+      if (e.target === backdrop) {
+        backdrop.classList.remove('open');
+        if (backdrop.id === 'depositModal' && typeof stopDepositCountdown === 'function') {
+          stopDepositCountdown();
+        }
+      }
     });
   });
 
@@ -1085,7 +1279,9 @@
     }
 
     if (el.walletBalance) {
-      if (state.user) {
+      if (state.hideBalances) {
+        el.walletBalance.textContent = '••••••';
+      } else if (state.user) {
         const bal = isReal ? state.user.realBalance : state.user.funBalance;
         el.walletBalance.textContent = fmtMoney(bal, state.currencyMode);
       } else {
@@ -1101,6 +1297,15 @@
   el.modeRealBtn?.addEventListener('click', () => {
     audio.playClick();
     setCurrencyMode('real');
+  });
+  el.balanceModeCaretBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.playClick();
+    setCurrencyMode(state.currencyMode === 'real' ? 'fun' : 'real');
+    showToast(`Switched to ${state.currencyMode === 'real' ? 'Real Money (PKR)' : 'Fun Credits (FC)'}`);
+  });
+  el.headerRewardsBtn?.addEventListener('click', () => {
+    openRewardsFlow();
   });
 
   // ==========================================================================
@@ -1189,7 +1394,7 @@
   }
 
   const GAME_LABELS = {
-    'skywing-crash': 'SkyWing Crash',
+    'skywing-crash': 'Sky Bird Aviator',
     'cyber-plinko': 'Cyber Plinko',
     'golden-mines': 'Golden Mines',
     'cyber-dice': 'Cyber Dice',
@@ -1204,7 +1409,34 @@
     'neon-baccarat': 'Neon Baccarat',
     'triple-roulette': 'Royal Roulette',
     'lucky-scratch': 'Golden Scratch',
+    'chicken-road': 'Chicken Road',
+    'gtx-turbo': 'GTX Neon Turbo',
   };
+
+  const VARIANT_TITLES = {
+    aviator: 'Sky Bird Aviator',
+    rocket: 'Crash II · Rocket Multiplier',
+    jet: 'Sky Ascent · Jet Multiplier',
+    zoo: 'Zoo Roulette',
+    mania: 'Money Mania',
+    gems: 'Fortune Gems',
+    dash: 'Dice Dash',
+    fatherkim: 'Father Kim',
+    luckyjet: 'Lucky Jet',
+    wheelout: 'Wheel Out',
+    ducky: 'Lucky Ducky',
+    fruit: 'Fruit Love Fever',
+    icefish: 'Ice Fish',
+    triball: 'Tri Ball Lightning',
+    hunter: 'Crazy Hunter',
+    '7up': '7 Up 7 Down',
+    toss: 'Toss A Coin',
+  };
+
+  function getActiveArenaLabel(gameId = state.activeGameId, variant = state.activeVariant) {
+    if (variant && VARIANT_TITLES[variant]) return VARIANT_TITLES[variant];
+    return GAME_LABELS[gameId] || 'Game Arena';
+  }
 
   function getGameConfig(gameId) {
     const games = state.publicSettings.gamesConfig || [];
@@ -1276,7 +1508,7 @@
     const hasActiveGame = Boolean(isAuthed && state.activeGameId);
 
     document.body.classList.toggle('in-game-mode', hasActiveGame);
-    el.gameLobbySection?.classList.toggle('hidden', !isAuthed || hasActiveGame);
+    el.gameLobbySection?.classList.toggle('hidden', hasActiveGame);
     el.activeGameWorkspace?.classList.toggle('hidden', !hasActiveGame);
 
     if (!hasActiveGame) {
@@ -1287,13 +1519,14 @@
         exitGameFullscreen();
       }
     } else if (el.activeArenaTitle) {
-      el.activeArenaTitle.textContent = GAME_LABELS[state.activeGameId] || 'Game Arena';
+      el.activeArenaTitle.textContent = getActiveArenaLabel(state.activeGameId, state.activeVariant);
     }
     syncFeaturePaneTabs();
   }
 
   function returnToGameLobby() {
     state.activeGameId = null;
+    state.activeVariant = '';
     stopCrashRenderLoop();
     audio.setActiveGame(null);
     audio.setLocked(true);
@@ -1302,26 +1535,34 @@
     syncGameWorkspaceView();
   }
 
-  function openPlayModeSelector(gameId) {
-    if (!state.user) {
-      openAuthModal(urlRefCode ? 'register' : 'login');
-      return;
-    }
+  function openPlayModeSelector(gameId, variant = '') {
     const cfg = getGameConfig(gameId);
     if (cfg && cfg.enabled === false) {
       showToast(`${cfg.name || GAME_LABELS[gameId] || 'Game'} is currently disabled by Admin.`, true);
       return;
     }
     state.pendingLaunchGameId = gameId;
-    if (el.playModeGameName) el.playModeGameName.textContent = GAME_LABELS[gameId] || cfg?.name || 'Arcade Arena';
-    if (el.playModeFunBal) el.playModeFunBal.textContent = fmtMoney(state.user.funBalance, 'fun');
-    if (el.playModeRealBal) el.playModeRealBal.textContent = fmtMoney(state.user.realBalance, 'real');
+    state.pendingLaunchVariant = variant || '';
+    const displayTitle = getActiveArenaLabel(gameId, variant) || cfg?.name || 'Arcade Arena';
+    if (el.playModeGameName) el.playModeGameName.textContent = displayTitle;
+    if (state.user) {
+      if (el.playModeFunBal) el.playModeFunBal.textContent = fmtMoney(state.user.funBalance, 'fun');
+      if (el.playModeRealBal) el.playModeRealBal.textContent = fmtMoney(state.user.realBalance, 'real');
+    } else {
+      if (el.playModeFunBal) el.playModeFunBal.textContent = '5,000.00 FC (Demo)';
+      if (el.playModeRealBal) el.playModeRealBal.textContent = 'Login for PKR';
+    }
     openModal('playModeSelectModal');
   }
 
   function syncGamesLobbyUI() {
     const games = state.publicSettings.gamesConfig || [];
+    const q = String(state.lobbySearch || '').trim().toLowerCase();
+    let visibleCount = 0;
+
     if (el.gameLobbyBar) {
+      const collapseLongGrid = state.lobbyCategory === 'all' && !q && !state.showAllGames;
+      let shownUnfiltered = 0;
       el.gameLobbyBar.querySelectorAll('.game-lobby-card').forEach((card) => {
         const gid = card.dataset.game;
         const cfg = games.find((g) => g.id === gid);
@@ -1333,9 +1574,45 @@
           badge.textContent = enabled ? 'LIVE' : 'OFF';
         }
         const cat = card.dataset.category || 'crash';
-        const showCat = state.lobbyCategory === 'all' || state.lobbyCategory === cat;
-        card.classList.toggle('hidden', !showCat);
+        const extraTags = String(card.dataset.tags || '').split(/\s+/).filter(Boolean);
+        const showCat =
+          state.lobbyCategory === 'all' ||
+          state.lobbyCategory === cat ||
+          extraTags.includes(state.lobbyCategory);
+
+        let showSearch = true;
+        if (q) {
+          const hay = [
+            card.querySelector('.game-lobby-title')?.textContent || '',
+            card.querySelector('.lobby-provider-tag')?.textContent || '',
+            card.querySelector('.game-lobby-sub')?.textContent || '',
+            card.querySelector('.lobby-card-cat')?.textContent || '',
+            card.dataset.provider || '',
+            gid || '',
+          ]
+            .join(' ')
+            .toLowerCase();
+          showSearch = hay.includes(q);
+        }
+
+        let visible = showCat && showSearch;
+        if (visible && collapseLongGrid) {
+          shownUnfiltered += 1;
+          if (shownUnfiltered > 12) visible = false;
+        }
+        card.classList.toggle('hidden', !visible);
+        if (visible) visibleCount += 1;
       });
+    }
+
+    if (el.toggleMoreGamesBtn) {
+      const canToggleMore = state.lobbyCategory === 'all' && !q;
+      el.toggleMoreGamesBtn.classList.toggle('hidden', !canToggleMore);
+      el.toggleMoreGamesBtn.textContent = state.showAllGames ? 'Show Less ‹' : 'More (29) ›';
+    }
+
+    if (el.lobbyEmptySearch) {
+      el.lobbyEmptySearch.classList.toggle('hidden', visibleCount > 0);
     }
 
     if (el.topFeaturePane) {
@@ -1358,7 +1635,7 @@
     }
   }
 
-  function switchActiveGame(gameId) {
+  function switchActiveGame(gameId, variant = null) {
     if (!state.user) {
       openAuthModal(urlRefCode ? 'register' : 'login');
       return;
@@ -1370,6 +1647,8 @@
     }
 
     state.activeGameId = gameId;
+    if (variant !== null) state.activeVariant = variant;
+
     el.crashArenaContainer?.classList.toggle('hidden', gameId !== 'skywing-crash');
     el.plinkoArena?.classList.toggle('hidden', gameId !== 'cyber-plinko');
     el.minesArena?.classList.toggle('hidden', gameId !== 'golden-mines');
@@ -1385,6 +1664,8 @@
     el.baccaratArena?.classList.toggle('hidden', gameId !== 'neon-baccarat');
     el.rouletteArena?.classList.toggle('hidden', gameId !== 'triple-roulette');
     el.scratchArena?.classList.toggle('hidden', gameId !== 'lucky-scratch');
+    el.chickenArena?.classList.toggle('hidden', gameId !== 'chicken-road');
+    el.gtxArena?.classList.toggle('hidden', gameId !== 'gtx-turbo');
 
     // Enforce strict per-game SFX isolation
     audio.setActiveGame(gameId);
@@ -1409,6 +1690,12 @@
     renderHistory();
     renderSidebar();
     updatePanelButtons();
+
+    try {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } catch {
+      window.scrollTo(0, 0);
+    }
 
     if (gameId === 'skywing-crash') {
       setTimeout(() => {
@@ -1440,6 +1727,11 @@
         updateTowerCashoutUI();
       } else if (gameId === 'lucky-scratch') {
         if (!state.scratch.cells.length) renderScratchGrid();
+      } else if (gameId === 'chicken-road') {
+        renderChickenRoadBoard();
+        updateChickenControlsUI();
+      } else if (gameId === 'gtx-turbo') {
+        updateGtxEstWin();
       }
     }
   }
@@ -1454,27 +1746,43 @@
     });
   });
 
+  el.lobbySearchInput?.addEventListener('input', (e) => {
+    state.lobbySearch = e.target.value || '';
+    syncGamesLobbyUI();
+  });
+
   el.homeQuickDepositBtn?.addEventListener('click', () => openDepositFlow());
   el.homeQuickRewardsBtn?.addEventListener('click', () => openRewardsFlow());
 
   el.gameLobbyBar?.querySelectorAll('.game-lobby-card').forEach((card) => {
     card.addEventListener('click', () => {
-      openPlayModeSelector(card.dataset.game);
+      openPlayModeSelector(card.dataset.game, card.dataset.variant || '');
     });
   });
 
-  el.playModeFunBtn?.addEventListener('click', () => {
+  el.playModeFunBtn?.addEventListener('click', async () => {
     const gid = state.pendingLaunchGameId || 'skywing-crash';
+    const variant = state.pendingLaunchVariant || '';
     closeModal('playModeSelectModal');
+    if (!state.user) {
+      const ok = await loginAsDemoPilot();
+      if (!ok) return;
+    }
     setCurrencyMode('fun');
-    switchActiveGame(gid);
+    switchActiveGame(gid, variant);
   });
 
   el.playModeRealBtn?.addEventListener('click', () => {
     const gid = state.pendingLaunchGameId || 'skywing-crash';
+    const variant = state.pendingLaunchVariant || '';
     closeModal('playModeSelectModal');
+    if (!state.user) {
+      showToast('Log in or Sign Up to play Real Money (PKR) mode!');
+      openAuthModal('login');
+      return;
+    }
     setCurrencyMode('real');
-    switchActiveGame(gid);
+    switchActiveGame(gid, variant);
   });
 
   el.playModeDepositBtn?.addEventListener('click', () => {
@@ -1495,12 +1803,20 @@
       } else if (target === 'withdraw') {
         openWithdrawFlow();
       } else if (target === 'wallet') {
+        if (!state.user) {
+          openAuthModal('login');
+          return;
+        }
         if (!state.activeGameId) switchActiveGame('skywing-crash');
         setSidebarTab('wallet');
         el.tabWalletHistory?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else if (target === 'rewards') {
         openRewardsFlow();
       } else if (target === 'profile') {
+        if (!state.user) {
+          openAuthModal('login');
+          return;
+        }
         openModal('profileModal');
       } else if (target === 'support') {
         openSupportFlow();
@@ -1927,17 +2243,21 @@
 
   function buildWhatsAppShareUrl() {
     const shareUrl = getWhatsAppReferralHref();
-    const msg = `Join me on SkyWing Arena! Play 15 provably fair games & earn welcome rewards with my link: ${shareUrl}`;
+    const msg = `Join me on Sky Bird Official! Play Aviator, Chicken Road, GTX Neon Turbo & 17+ provably fair games: ${shareUrl}`;
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }
 
   function syncWhatsappShareLinks() {
     const waHref = state.user?.referralCode ? buildWhatsAppShareUrl() : 'https://wa.me/';
-    [el.shareHeaderBtn, el.homeWhatsappShareBtn, el.drawerShareBtn].forEach((anchorEl) => {
+    [el.shareHeaderBtn, el.homeWhatsappShareBtn, el.drawerShareBtn, el.footerWaLink].forEach((anchorEl) => {
       if (anchorEl && anchorEl.tagName === 'A') {
         anchorEl.href = waHref;
       }
     });
+    if (el.floatingWaLink) {
+      const rawNum = String(state.publicSettings.whatsappSupportNumber || '923001234567').replace(/[^0-9]/g, '');
+      el.floatingWaLink.href = rawNum ? `https://wa.me/${rawNum}` : 'https://wa.me/923001234567';
+    }
   }
 
   function readRememberedCredentials() {
@@ -2001,27 +2321,40 @@
     const isAuthed = Boolean(state.user);
     if (state.user) {
       const displayName = String(state.user.displayName || state.user.phoneNumber || 'Player').trim();
-      if (el.authTriggerBtn) {
-        el.authTriggerBtn.textContent = displayName;
-        el.authTriggerBtn.classList.remove('btn-primary');
-        el.authTriggerBtn.classList.add('btn-secondary');
+      const shortId = String(state.user.id || state.user._id || '---').slice(-6).toUpperCase();
+      if (el.headerAccountName) {
+        el.headerAccountName.textContent = displayName;
       }
       if (el.userAccountLabel) el.userAccountLabel.textContent = displayName;
+      if (el.bottomNavAccountLabel) el.bottomNavAccountLabel.textContent = displayName.slice(0, 10);
       if (el.profileAvatarInitial) {
         el.profileAvatarInitial.textContent = String(displayName || 'S').trim().charAt(0).toUpperCase() || 'S';
       }
       if (el.profilePhone) el.profilePhone.textContent = state.user.phoneNumber || '-';
       if (el.profileName) el.profileName.textContent = state.user.displayName || displayName;
-      if (el.profileFunBalance) el.profileFunBalance.textContent = fmtMoney(state.user.funBalance, 'fun');
-      if (el.profileRealBalance) el.profileRealBalance.textContent = fmtMoney(state.user.realBalance, 'real');
+      if (el.profileUserId) el.profileUserId.textContent = `ID ${shortId}`;
+      if (el.profileFunBalance) {
+        el.profileFunBalance.textContent = state.hideBalances ? '••••••' : fmtMoney(state.user.funBalance, 'fun');
+      }
+      if (el.profileRealBalance) {
+        el.profileRealBalance.textContent = state.hideBalances ? '••••••' : fmtMoney(state.user.realBalance, 'real');
+      }
+      if (el.profileBonusBalance) {
+        const bonusVal = Number(state.user.bonusBalance || state.user.referralEarnings || 0);
+        el.profileBonusBalance.textContent = state.hideBalances ? '••••••' : fmtMoney(bonusVal, 'real');
+      }
       if (el.profileDeposited) el.profileDeposited.textContent = fmtMoney(state.user.totalDeposited, 'real');
       if (el.profileWithdrawn) el.profileWithdrawn.textContent = fmtMoney(state.user.totalWithdrawn, 'real');
       if (el.profileRefEarnings) el.profileRefEarnings.textContent = fmtMoney(state.user.referralEarnings || 0, 'real');
       if (el.profileRefCode) el.profileRefCode.textContent = state.user.referralCode || '---';
 
       // Home Hero live wallet & VIP readout
-      if (el.homeFunBalStat) el.homeFunBalStat.textContent = fmtMoney(state.user.funBalance, 'fun');
-      if (el.homeRealBalStat) el.homeRealBalStat.textContent = fmtMoney(state.user.realBalance, 'real');
+      if (el.homeFunBalStat) {
+        el.homeFunBalStat.textContent = state.hideBalances ? '••••••' : fmtMoney(state.user.funBalance, 'fun');
+      }
+      if (el.homeRealBalStat) {
+        el.homeRealBalStat.textContent = state.hideBalances ? '••••••' : fmtMoney(state.user.realBalance, 'real');
+      }
       if (el.homeVipStat) el.homeVipStat.textContent = `${state.user.vip?.tier || 'Bronze'} VIP`;
 
       const totalDep = Math.max(0, Number(state.user.totalDeposited || 0));
@@ -2062,20 +2395,22 @@
       }
     } else {
       state.activeGameId = null;
-      if (el.authTriggerBtn) {
-        el.authTriggerBtn.textContent = 'Log In / Join';
-        el.authTriggerBtn.classList.remove('btn-secondary');
-        el.authTriggerBtn.classList.add('btn-primary');
-      }
-      if (el.userAccountLabel) el.userAccountLabel.textContent = 'Guest';
+      if (el.headerAccountName) el.headerAccountName.textContent = 'Account';
+      if (el.userAccountLabel) el.userAccountLabel.textContent = 'Guest Mode';
+      if (el.bottomNavAccountLabel) el.bottomNavAccountLabel.textContent = 'Login';
+      if (el.homeFunBalStat) el.homeFunBalStat.textContent = state.hideBalances ? '••••••' : '5,000.00 FC';
+      if (el.homeRealBalStat) el.homeRealBalStat.textContent = state.hideBalances ? '••••••' : '0.00 PKR';
+      if (el.homeVipStat) el.homeVipStat.textContent = 'Guest Demo';
     }
 
     syncWhatsappShareLinks();
 
-    // Auth-First Gate Enforcement + Visual Game Lobby Isolation
-    el.authEntryGate?.classList.toggle('hidden', isAuthed);
-    el.mainGameShell?.classList.toggle('hidden', !isAuthed);
-    el.siteFooter?.classList.toggle('hidden', !isAuthed);
+    // Keep Sky Bird Official Lobby immediately visible for guests, show dual Login/SignUp in top bar
+    el.authEntryGate?.classList.add('hidden');
+    el.mainGameShell?.classList.remove('hidden');
+    el.siteFooter?.classList.remove('hidden');
+    el.guestAuthActions?.classList.toggle('hidden', isAuthed);
+    el.authTriggerBtn?.classList.toggle('hidden', !isAuthed);
     el.headerGameControls?.classList.toggle('hidden', !isAuthed);
     el.headerLogoutBtn?.classList.toggle('hidden', !isAuthed);
 
@@ -2161,7 +2496,7 @@
     }
   }
 
-  el.authTriggerBtn.addEventListener('click', () => {
+  el.authTriggerBtn?.addEventListener('click', () => {
     if (state.user) {
       openModal('profileModal');
     } else {
@@ -2169,8 +2504,171 @@
     }
   });
 
-  el.gateLoginBtn?.addEventListener('click', () => openAuthModal('login'));
-  el.gateRegisterBtn?.addEventListener('click', () => openAuthModal('register'));
+  el.headerLoginBtn?.addEventListener('click', () => openAuthModal('login'));
+  el.headerSignupBtn?.addEventListener('click', () => openAuthModal('register'));
+
+  async function loginAsDemoPilot() {
+    try {
+      const res = await fetch('/api/auth/demo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-device-fingerprint': DEVICE_FINGERPRINT,
+        },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.token || !data.user) {
+        showToast(data.error || 'Could not start demo session.', true);
+        return false;
+      }
+      state.token = data.token;
+      state.user = data.user;
+      saveSessionVault(state.token, state.user);
+      try {
+        socket.emit('auth:identify', { token: state.token });
+      } catch {
+        // non-fatal
+      }
+      if (data.publicSettings) applyPublicSettingsPayload(data.publicSettings);
+      closeNavDrawer();
+      closeModal('authModal');
+      setCurrencyMode('fun');
+      updateUserUI();
+      showToast('Demo Pilot active with 5,000.00 Virtual FC!');
+      return true;
+    } catch {
+      showToast('Network error starting demo session.', true);
+      return false;
+    }
+  }
+
+  el.instantDemoLoginBtn?.addEventListener('click', () => loginAsDemoPilot());
+  el.drawerDemoLoginBtn?.addEventListener('click', () => loginAsDemoPilot());
+
+  el.authOtpToggleBtn?.addEventListener('click', () => {
+    state.otpMode = !state.otpMode;
+    el.loginOtpBox?.classList.toggle('hidden', !state.otpMode);
+    if (el.authOtpToggleBtn) {
+      el.authOtpToggleBtn.textContent = state.otpMode ? 'OTP Mode: On' : 'OTP Mode: Off';
+    }
+  });
+
+  el.sendOtpBtn?.addEventListener('click', () => {
+    const idVal = String(el.loginPhone?.value || '').trim();
+    if (!idVal) {
+      showAuthError('Enter your mobile number or email first.');
+      return;
+    }
+    if (el.otpStatusHint) {
+      el.otpStatusHint.textContent = `Verification ready for ${idVal}. Enter your password and press Login & Play.`;
+    }
+    showToast('Verification ready — enter your password to sign in.');
+  });
+
+  // Slide-out Navigation Drawer + Announcement Bar + Floating Support + 5-Item Bottom Nav
+  function openNavDrawer() {
+    el.navDrawerBackdrop?.classList.remove('hidden');
+    el.menuDrawerBtn?.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeNavDrawer() {
+    el.navDrawerBackdrop?.classList.add('hidden');
+    el.menuDrawerBtn?.setAttribute('aria-expanded', 'false');
+  }
+
+  el.menuDrawerBtn?.addEventListener('click', openNavDrawer);
+  el.closeNavDrawerBtn?.addEventListener('click', closeNavDrawer);
+  el.navDrawerBackdrop?.addEventListener('click', (e) => {
+    if (e.target === el.navDrawerBackdrop) closeNavDrawer();
+  });
+
+  document.querySelectorAll('[data-drawer-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.drawerNav;
+      closeNavDrawer();
+      document.querySelectorAll('[data-drawer-nav]').forEach((b) => b.classList.toggle('active', b === btn));
+      if (target === 'home' || target === 'lobby') {
+        returnToGameLobby();
+        state.lobbyCategory = 'all';
+        el.lobbyCategoryFilters?.querySelectorAll('[data-lobby-cat]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.lobbyCat === 'all');
+        });
+        syncGamesLobbyUI();
+        el.gameLobbyBar?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (target === 'bonuses') {
+        openRewardsFlow();
+      } else if (target === 'crash') {
+        returnToGameLobby();
+        state.lobbyCategory = 'crash';
+        el.lobbyCategoryFilters?.querySelectorAll('[data-lobby-cat]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.lobbyCat === 'crash');
+        });
+        syncGamesLobbyUI();
+        el.gameLobbyBar?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (target === 'affiliate') {
+        if (!state.user) openAuthModal('register');
+        else openRewardsFlow();
+      } else if (target === 'deposit') {
+        openDepositFlow();
+      } else if (target === 'withdraw') {
+        openWithdrawFlow();
+      } else if (target === 'transactions') {
+        openTransactionModal('deposit');
+      } else if (target === 'support') {
+        openSupportFlow();
+      } else if (target === 'settings') {
+        if (state.user) openModal('profileModal');
+        else openAuthModal('login');
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-bottom-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.bottomNav;
+      document.querySelectorAll('[data-bottom-nav]').forEach((b) => b.classList.toggle('active', b === btn));
+      if (target === 'home') {
+        returnToGameLobby();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (target === 'promotions') {
+        openRewardsFlow();
+      } else if (target === 'affiliate') {
+        if (!state.user) openAuthModal('register');
+        else openRewardsFlow();
+      } else if (target === 'deposit') {
+        openDepositFlow();
+      } else if (target === 'account') {
+        if (state.user) openModal('profileModal');
+        else openAuthModal('login');
+      }
+    });
+  });
+
+  el.floatingSupportBtn?.addEventListener('click', () => {
+    el.floatingSupportPopup?.classList.toggle('hidden');
+  });
+  el.closeFloatingSupportBtn?.addEventListener('click', () => {
+    el.floatingSupportPopup?.classList.add('hidden');
+  });
+  el.floatingOpenDeskBtn?.addEventListener('click', () => {
+    el.floatingSupportPopup?.classList.add('hidden');
+    openSupportFlow();
+  });
+
+  const ANNOUNCEMENTS = [
+    'Welcome to Sky Bird Official! Check out live Aviator rounds, daily check-in rewards up to Rs 450, and new arcade releases.',
+    'NEW ARCADES LIVE: Cross lanes in Chicken Road (Easy / Medium / Hard / Hardcore) & race GTX Neon Turbo up to 50x!',
+    'Instant Deposits & Fast Payouts: Use Direct Number / IBAN or scan Official QR inside the Deposit Wallet anytime.',
+  ];
+  let announcementIdx = 0;
+  setInterval(() => {
+    if (!el.announcementText || el.announcementBar?.classList.contains('hidden')) return;
+    announcementIdx = (announcementIdx + 1) % ANNOUNCEMENTS.length;
+    el.announcementText.textContent = ANNOUNCEMENTS[announcementIdx];
+  }, 9000);
+  el.dismissAnnouncementBtn?.addEventListener('click', () => {
+    el.announcementBar?.classList.add('hidden');
+  });
 
   el.authTabLogin.addEventListener('click', () => {
     el.authTabLogin.classList.add('active');
@@ -2821,66 +3319,23 @@
       el.depQrImg.classList.add('hidden');
       el.depQrImg.removeAttribute('src');
     }
-    if (el.depSaveQrBtn) el.depSaveQrBtn.classList.add('hidden');
+    if (el.depSaveQrBtn) {
+      el.depSaveQrBtn.classList.add('hidden');
+      el.depSaveQrBtn.setAttribute('href', '#');
+    }
     if (el.depQrPlaceholder) el.depQrPlaceholder.classList.remove('hidden');
     if (el.depQrLoadingText) el.depQrLoadingText.textContent = message;
     if (clearRef && el.depQrRefBadge) el.depQrRefBadge.textContent = 'REF: ---';
   }
 
-  function dataUrlToPngBlob(dataUrl) {
-    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.includes(',')) return null;
-    const parts = dataUrl.split(',');
-    const byteString = atob(parts[1]);
-    const len = byteString.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i += 1) {
-      bytes[i] = byteString.charCodeAt(i);
-    }
-    return new Blob([bytes], { type: 'image/png' });
-  }
-
-  el.depSaveQrBtn?.addEventListener('click', async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!state.lastQrDataUrl && !state.qrDownloadUrl) {
-      await requestDynamicDepositQr();
-    }
-    if (!state.lastQrDataUrl && !state.qrDownloadUrl) {
+  el.depSaveQrBtn?.addEventListener('click', (e) => {
+    const href = el.depSaveQrBtn.getAttribute('href') || '';
+    if (!href || href === '#') {
+      e.preventDefault();
       showToast('Generate a valid deposit QR code first.', true);
       return;
     }
-    const amt = Math.round(Number(el.depAmount?.value || 0) || 0);
-    const filename = `SkyWing-Deposit-QR-${amt}PKR.png`;
-    try {
-      let blob = dataUrlToPngBlob(state.lastQrDataUrl);
-      if (!blob && state.qrDownloadUrl) {
-        const dlRes = await fetch(state.qrDownloadUrl, { credentials: 'same-origin' });
-        if (!dlRes.ok) throw new Error('QR fetch failed');
-        const rawBuf = await dlRes.arrayBuffer();
-        blob = new Blob([rawBuf], { type: 'image/png' });
-      }
-      if (!blob) throw new Error('QR image unavailable');
-
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.setAttribute('download', filename);
-      a.rel = 'noopener';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        if (a.parentNode) a.parentNode.removeChild(a);
-        try {
-          URL.revokeObjectURL(blobUrl);
-        } catch {
-          // ignore
-        }
-      }, 15000);
-      showToast(`QR downloaded: ${filename}`);
-    } catch {
-      showToast('Could not download QR automatically. Please refresh the QR code and try again.', true);
-    }
+    showToast('Downloading QR code...');
   });
 
   function setDepositTransferTab(tabName) {
@@ -3016,7 +3471,9 @@
         el.depQrImg.src = data.qrDataUrl;
         el.depQrImg.classList.remove('hidden');
       }
-      if (el.depSaveQrBtn && data.qrDataUrl && data.downloadUrl) {
+      if (el.depSaveQrBtn && data.downloadUrl) {
+        el.depSaveQrBtn.href = data.downloadUrl;
+        el.depSaveQrBtn.setAttribute('download', `SkyBird-Deposit-QR-${Math.round(Number(data.amount || amount))}PKR.png`);
         el.depSaveQrBtn.classList.remove('hidden');
       }
       if (el.depQrPlaceholder) el.depQrPlaceholder.classList.add('hidden');
@@ -3061,15 +3518,208 @@
     }
   }
 
-  el.depAmount?.addEventListener('input', () => scheduleDynamicQrUpdate(false));
+  el.depAmount?.addEventListener('input', () => {
+    const amt = Number(el.depAmount?.value || 0);
+    document.querySelectorAll('.dep-amt-chip').forEach((c) => {
+      c.classList.toggle('active', Number(c.dataset.amt) === amt);
+    });
+    if (state.depositStep === 2) {
+      scheduleDynamicQrUpdate(false);
+    }
+  });
 
   document.querySelectorAll('.dep-amt-chip').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (el.depAmount) {
         el.depAmount.value = btn.dataset.amt;
+        document.querySelectorAll('.dep-amt-chip').forEach((c) => c.classList.toggle('active', c === btn));
+        if (state.depositStep === 2) {
+          scheduleDynamicQrUpdate(true);
+        }
+      }
+    });
+  });
+
+  el.dep8MethodGrid?.querySelectorAll('.dep-channel-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      el.dep8MethodGrid.querySelectorAll('.dep-channel-card').forEach((c) => c.classList.toggle('active', c === card));
+      state.selectedDepositChannel = card.dataset.channel || 'Easypaisa';
+      state.selectedDepositMin = Number(card.dataset.min || 100);
+      state.selectedDepositMax = Number(card.dataset.max || 100000);
+      if (el.depMethod && card.dataset.backend) {
+        el.depMethod.value = card.dataset.backend;
+      }
+      if (el.depAmount) {
+        el.depAmount.min = String(state.selectedDepositMin);
+        el.depAmount.max = String(state.selectedDepositMax);
+        el.depAmount.placeholder = `Min ${state.selectedDepositMin} PKR`;
+      }
+      if (state.depositStep === 2) {
+        setDepositTransferTab(state.selectedDepositChannel.toLowerCase().includes('qr') ? 'qr' : 'direct');
         scheduleDynamicQrUpdate(true);
       }
     });
+  });
+
+  let depCountdownInterval = null;
+  let depCountdownSecs = 600;
+
+  function renderDepCountdown() {
+    if (!el.depCountdownText) return;
+    const mins = Math.floor(Math.max(0, depCountdownSecs) / 60);
+    const secs = Math.max(0, depCountdownSecs) % 60;
+    el.depCountdownText.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function stopDepositCountdown() {
+    if (depCountdownInterval) {
+      clearInterval(depCountdownInterval);
+      depCountdownInterval = null;
+    }
+  }
+
+  function startDepositCountdown() {
+    stopDepositCountdown();
+    renderDepCountdown();
+    depCountdownInterval = setInterval(() => {
+      if (depCountdownSecs > 0) {
+        depCountdownSecs -= 1;
+        renderDepCountdown();
+      } else {
+        stopDepositCountdown();
+      }
+    }, 1000);
+  }
+
+  function setDepositStep(stepIdx) {
+    const step = Math.max(0, Math.min(2, Number(stepIdx || 0)));
+    state.depositStep = step;
+    const isLight = step >= 1;
+
+    el.depositModalCard?.classList.toggle('is-checkout-light', isLight);
+    el.depositDarkHeader?.classList.toggle('hidden', isLight);
+    el.depStep0?.classList.toggle('hidden', step !== 0);
+    el.depCheckoutLightSheet?.classList.toggle('hidden', !isLight);
+    el.depStep1?.classList.toggle('hidden', step !== 1);
+    el.depStep2?.classList.toggle('hidden', step !== 2);
+    el.depBackArrowBtn?.classList.toggle('hidden', step === 0);
+
+    // Prevent hidden required inputs in inactive panes from blocking native HTML5 form validation
+    if (el.depSenderNumber) el.depSenderNumber.required = step === 1;
+    if (el.depSenderName) el.depSenderName.required = step === 1;
+
+    const channel = state.selectedDepositChannel || 'Easypaisa';
+    const isBlue = /raast|bank|usdt/i.test(channel);
+    el.depPaymentCardWidget?.classList.toggle('is-blue-card', isBlue);
+    el.depGoStep2Btn?.classList.toggle('is-blue-btn', isBlue);
+    el.depSaveQrBtn?.classList.toggle('is-blue-btn', isBlue);
+
+    if (el.depCardGatewayPill) el.depCardGatewayPill.textContent = channel;
+    if (el.depCardAmountVal) {
+      const amt = Number(el.depAmount?.value || 0);
+      el.depCardAmountVal.textContent = `PKR ${Number.isFinite(amt) ? amt.toLocaleString() : '0'}`;
+    }
+    if (el.depStep1CardHeading) {
+      el.depStep1CardHeading.textContent = `Confirm your ${channel} account`;
+    }
+
+    el.depStepper1?.classList.toggle('active', step === 1);
+    el.depStepper1?.classList.toggle('done', step === 2);
+    if (el.depStep1Num) el.depStep1Num.textContent = step === 2 ? '✓' : '1';
+    el.depStepper2?.classList.toggle('active', step === 2);
+
+    if (step === 2 && el.depConfirmNumDisplay) {
+      const rawNum = String(el.depSenderNumber?.value || '').trim();
+      el.depConfirmNumDisplay.textContent = normalizePakPhone(rawNum) || rawNum || '03XX XXXXXXX';
+    }
+
+    if (el.depositModalTitle) {
+      if (step === 0) el.depositModalTitle.textContent = 'Deposit';
+      else if (step === 1) el.depositModalTitle.textContent = 'Confirm Paying Number';
+      else el.depositModalTitle.textContent = 'Scan & Pay Deposit';
+    }
+
+    if (isLight && !depCountdownInterval) {
+      startDepositCountdown();
+    } else if (!isLight) {
+      stopDepositCountdown();
+    }
+  }
+
+  el.depGoStep1Btn?.addEventListener('click', () => {
+    el.depositErrorBox?.classList.add('hidden');
+    const amount = Number(el.depAmount?.value || 0);
+    const minAllowed = Math.max(Number(state.publicSettings.financialLimits?.minDeposit || 50), state.selectedDepositMin || 50);
+    const maxAllowed = state.selectedDepositMax || 2000000;
+    if (!Number.isFinite(amount) || amount < minAllowed || amount > maxAllowed) {
+      el.depositErrorBox.textContent = `Enter an amount between ${minAllowed.toLocaleString()} PKR and ${maxAllowed.toLocaleString()} PKR for ${state.selectedDepositChannel}.`;
+      el.depositErrorBox.classList.remove('hidden');
+      return;
+    }
+    state.depositOrderNo = `SB${Date.now().toString().slice(-8)}`;
+    depCountdownSecs = 600;
+    renderDepCountdown();
+    if (el.depStep1Channel) el.depStep1Channel.textContent = state.selectedDepositChannel;
+    if (el.depStep1Amt) el.depStep1Amt.textContent = `${amount.toLocaleString()} PKR`;
+    if (el.depOrderNo) el.depOrderNo.textContent = `No ${state.depositOrderNo}`;
+    setDepositStep(1);
+    startDepositCountdown();
+  });
+
+  el.depBackToStep0Btn?.addEventListener('click', () => setDepositStep(0));
+  el.depBackToStep1Btn?.addEventListener('click', () => setDepositStep(1));
+  el.depChangeAcctFooterBtn?.addEventListener('click', () => setDepositStep(1));
+  el.depBackArrowBtn?.addEventListener('click', () => {
+    if (state.depositStep > 0) setDepositStep(state.depositStep - 1);
+  });
+
+  el.depTopScanPill?.addEventListener('click', () => {
+    if (state.depositStep === 2) {
+      setDepositTransferTab('qr');
+      el.depQrImg?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      showToast('Confirm your account number first to view the QR code.');
+    }
+  });
+
+  el.depLangEnBtn?.addEventListener('click', () => {
+    el.depLangEnBtn.classList.add('active');
+    el.depLangUrBtn?.classList.remove('active');
+    applyLanguagePreference('en');
+  });
+  el.depLangUrBtn?.addEventListener('click', () => {
+    el.depLangUrBtn.classList.add('active');
+    el.depLangEnBtn?.classList.remove('active');
+    applyLanguagePreference('ur');
+  });
+
+  el.depSupportHeaderBtn?.addEventListener('click', () => {
+    closeModal('depositModal');
+    openSupportFlow();
+  });
+
+  el.depGoStep2Btn?.addEventListener('click', () => {
+    el.depositErrorBox?.classList.add('hidden');
+    const senderNum = String(el.depSenderNumber?.value || '').trim();
+    const senderName = String(el.depSenderName?.value || '').trim();
+    if (senderNum.length < 7) {
+      el.depositErrorBox.textContent = 'Enter your valid paying wallet or account number (e.g. 03001234567).';
+      el.depositErrorBox.classList.remove('hidden');
+      return;
+    }
+    if (senderName.length < 2) {
+      el.depositErrorBox.textContent = 'Enter your sender account holder name.';
+      el.depositErrorBox.classList.remove('hidden');
+      return;
+    }
+    setDepositStep(2);
+    setDepositTransferTab(state.selectedDepositChannel.toLowerCase().includes('qr') ? 'qr' : 'direct');
+    scheduleDynamicQrUpdate(true);
+  });
+
+  el.depHistoryHeaderBtn?.addEventListener('click', () => {
+    closeModal('depositModal');
+    openTransactionModal('deposit');
   });
 
   function openDepositFlow() {
@@ -3081,16 +3731,16 @@
     el.depositSuccessBox.classList.add('hidden');
     const minDep = Number(state.publicSettings.financialLimits?.minDeposit || 50);
     if (el.depAmount && (!Number(el.depAmount.value) || Number(el.depAmount.value) < minDep)) {
-      el.depAmount.value = String(Math.max(500, minDep));
+      el.depAmount.value = String(Math.max(1000, minDep));
     }
     // Strictly NEVER auto-fill sender account name or number
     if (el.depSenderName) el.depSenderName.value = '';
     if (el.depSenderNumber) el.depSenderNumber.value = '';
     if (el.depTid) el.depTid.value = '';
+    setDepositStep(0);
     renderPaymentAccounts();
     syncWithdrawalHoursUI();
     openModal('depositModal');
-    scheduleDynamicQrUpdate(true);
   }
 
   async function openWithdrawFlow() {
@@ -3951,6 +4601,52 @@
       return;
     }
 
+    if (gid === 'chicken-road') {
+      if (el.historyLabel) el.historyLabel.textContent = 'Last 15 Chicken Crossings';
+      const items = (state.arcade.chickenHistory || []).slice(0, 15);
+      if (!items.length) {
+        el.historyList.innerHTML = '<span style="font-size: 0.78rem; color: var(--text-muted);">Waiting for Chicken Road runs...</span>';
+        return;
+      }
+      el.historyList.innerHTML = '';
+      items.forEach((item) => {
+        const boom = Boolean(item.boom);
+        const mult = Number(item.multiplier || 0);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `history-chip ${boom ? 'mult-low' : mult >= 5 ? 'mult-high' : 'mult-med'}`;
+        chip.textContent = boom ? `L${Number(item.laneReached || 0) + 1}🔥` : `${mult.toFixed(2)}x`;
+        chip.addEventListener('click', () => {
+          showToast(boom ? `Chicken caught fire on Lane ${Number(item.laneReached || 0) + 1}` : `Chicken Road ${String(item.difficulty || 'easy').toUpperCase()} → ${mult.toFixed(2)}x`);
+        });
+        el.historyList.appendChild(chip);
+      });
+      return;
+    }
+
+    if (gid === 'gtx-turbo') {
+      if (el.historyLabel) el.historyLabel.textContent = 'Last 15 GTX Dyno Runs';
+      const items = (state.arcade.gtxHistory || []).slice(0, 15);
+      if (!items.length) {
+        el.historyList.innerHTML = '<span style="font-size: 0.78rem; color: var(--text-muted);">Waiting for GTX Neon Turbo races...</span>';
+        return;
+      }
+      el.historyList.innerHTML = '';
+      items.forEach((item) => {
+        const won = Boolean(item.won);
+        const rolled = Number(item.topSpeedMult ?? item.rolled ?? 1);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `history-chip ${won ? (rolled >= 5 ? 'mult-high' : 'mult-med') : 'mult-low'}`;
+        chip.textContent = `${rolled.toFixed(2)}x`;
+        chip.addEventListener('click', () => {
+          showToast(`GTX Dyno ${rolled.toFixed(2)}x vs Target ${Number(item.targetMultiplier || 2.5).toFixed(2)}x`);
+        });
+        el.historyList.appendChild(chip);
+      });
+      return;
+    }
+
     // SkyWing Crash History
     if (el.historyLabel) el.historyLabel.textContent = 'Last 15 Flights';
     const items = (state.game.history || []).slice(0, 15);
@@ -4065,6 +4761,18 @@
           empty: 'No Golden Scratch cards yet. Buy a card!',
           label: 'Cards',
           multFmt: (x) => (Number(x.multiplier || 0) > 0 ? `${x.matchSymbol || ''} ${x.multiplier}x` : '0x'),
+        },
+        'chicken-road': {
+          items: state.arcade.chickenHistory || [],
+          empty: 'No Chicken Road runs yet. Start crossing!',
+          label: 'Runs',
+          multFmt: (x) => (x.boom ? `Fire L${Number(x.laneReached || 0) + 1}` : `${Number(x.multiplier || 0).toFixed(2)}x`),
+        },
+        'gtx-turbo': {
+          items: state.arcade.gtxHistory || [],
+          empty: 'No GTX Neon Turbo races yet. Ignite boost!',
+          label: 'Races',
+          multFmt: (x) => `${Number(x.topSpeedMult ?? x.rolled ?? 1).toFixed(2)}x (${x.peakKmh || 240} km/h)`,
         },
       };
 
@@ -4911,6 +5619,8 @@
     if (Array.isArray(data.baccaratHistory)) state.arcade.baccaratHistory = data.baccaratHistory;
     if (Array.isArray(data.rouletteHistory)) state.arcade.rouletteHistory = data.rouletteHistory;
     if (Array.isArray(data.scratchHistory)) state.arcade.scratchHistory = data.scratchHistory;
+    if (Array.isArray(data.chickenHistory)) state.arcade.chickenHistory = data.chickenHistory;
+    if (Array.isArray(data.gtxHistory)) state.arcade.gtxHistory = data.gtxHistory;
     if (data.onlineCount !== undefined && el.onlineCount) {
       el.onlineCount.textContent = `${data.onlineCount} Online`;
     }
@@ -5189,6 +5899,8 @@
   socket.on('arcade:baccarat_play', (item) => pushArcadeSocketFeed('baccaratHistory', 'neon-baccarat', item));
   socket.on('arcade:roulette_spin', (item) => pushArcadeSocketFeed('rouletteHistory', 'triple-roulette', item));
   socket.on('arcade:scratch_play', (item) => pushArcadeSocketFeed('scratchHistory', 'lucky-scratch', item));
+  socket.on('arcade:chicken_play', (item) => pushArcadeSocketFeed('chickenHistory', 'chicken-road', item));
+  socket.on('arcade:gtx_play', (item) => pushArcadeSocketFeed('gtxHistory', 'gtx-turbo', item));
 
   // Periodic 60s activity heartbeat to preserve 72h rolling inactivity window while open
   setInterval(() => {
@@ -5898,10 +6610,12 @@
   // ==========================================================================
   function initWheelBezelLeds() {
     const ring = el.wheelBezelRing;
-    if (!ring || ring.dataset.ledsReady === '1') return;
-    ring.dataset.ledsReady = '1';
+    if (!ring) return;
+    const width = ring.clientWidth || 310;
+    const radiusPx = Math.max(108, Math.min(152, Math.floor(width / 2) - 8));
+    if (ring.dataset.ledsReady === String(radiusPx)) return;
+    ring.dataset.ledsReady = String(radiusPx);
     const bulbCount = 24;
-    const radiusPx = 152;
     let html = '';
     for (let i = 0; i < bulbCount; i += 1) {
       const angle = (i / bulbCount) * Math.PI * 2;
@@ -7595,7 +8309,858 @@
   });
 
   // ==========================================================================
-  // Initial Load (Start Frozen & Audio-Locked Until Login + Card Click)
+  // 16) Chicken Road Controller (Easy / Medium / Hard / Hardcore Steps)
+  // ==========================================================================
+  const CHICKEN_MODE_CONFIG = {
+    easy: { totalLanes: 10, tilesPerLane: 4, defaultMults: [1.28, 1.71, 2.28, 3.04, 4.05, 5.4, 7.2, 9.6, 12.8, 17.07] },
+    medium: { totalLanes: 10, tilesPerLane: 3, defaultMults: [1.44, 2.16, 3.24, 4.86, 7.29, 10.94, 16.4, 24.6, 36.9, 55.35] },
+    hard: { totalLanes: 8, tilesPerLane: 2, defaultMults: [1.92, 3.84, 7.68, 15.36, 30.72, 61.44, 122.88, 245.76] },
+    hardcore: { totalLanes: 6, tilesPerLane: 3, defaultMults: [2.88, 8.64, 25.92, 77.76, 233.28, 500.0] },
+  };
+
+  function updateChickenControlsUI() {
+    const ch = state.chicken;
+    const cfg = CHICKEN_MODE_CONFIG[ch.difficulty] || CHICKEN_MODE_CONFIG.easy;
+    const mults = ch.multipliers?.length ? ch.multipliers : cfg.defaultMults;
+    const payout = ch.active ? Math.round(ch.betAmount * ch.multiplier * 100) / 100 : 0;
+
+    if (el.chickenMultBadge) el.chickenMultBadge.textContent = `${Number(ch.multiplier || 1).toFixed(2)}x`;
+    if (el.chickenCashoutVal) el.chickenCashoutVal.textContent = fmtMoney(payout, state.currencyMode);
+    if (el.chickenNextLaneText) {
+      const nextM = mults[ch.currentLane] || mults[mults.length - 1] || 1.28;
+      el.chickenNextLaneText.textContent = ch.active
+        ? `Lane ${ch.currentLane + 1}: ${Number(nextM).toFixed(2)}x`
+        : `Step 1: ${Number(mults[0]).toFixed(2)}x`;
+    }
+    if (el.chickenStartBtn) {
+      el.chickenStartBtn.classList.toggle('hidden', ch.active);
+    }
+    if (el.chickenCashoutBtn) {
+      el.chickenCashoutBtn.classList.toggle('hidden', !ch.active);
+      el.chickenCashoutBtn.disabled = !ch.active || ch.currentLane === 0 || ch.busy;
+      el.chickenCashoutBtn.textContent = ch.currentLane > 0
+        ? `CASH OUT (${fmtMoney(payout, state.currencyMode)})`
+        : 'CROSS LANE 1 FIRST';
+    }
+    if (el.chickenDiffGroup) {
+      el.chickenDiffGroup.querySelectorAll('.chicken-diff-btn').forEach((btn) => {
+        btn.disabled = ch.active;
+        btn.classList.toggle('active', btn.dataset.chickenDiff === ch.difficulty);
+      });
+    }
+  }
+
+  function renderChickenRoadBoard() {
+    const board = el.chickenRoadBoard;
+    if (!board) return;
+    const ch = state.chicken;
+    const cfg = CHICKEN_MODE_CONFIG[ch.difficulty] || CHICKEN_MODE_CONFIG.easy;
+    const totalLanes = ch.active ? ch.totalLanes : cfg.totalLanes;
+    const tilesPerLane = ch.active ? ch.tilesPerLane : cfg.tilesPerLane;
+    const mults = ch.multipliers?.length ? ch.multipliers : cfg.defaultMults;
+
+    let html = '';
+    for (let lane = 0; lane < totalLanes; lane += 1) {
+      const isCurrent = ch.active && lane === ch.currentLane;
+      const isCleared = lane < ch.currentLane;
+      const revIdx = ch.revealed?.[lane];
+      const trapArr = Array.isArray(ch.traps?.[lane]) ? ch.traps[lane] : [];
+      const rowCls = ['chicken-lane-row', isCurrent ? 'is-current' : '', isCleared ? 'is-cleared' : ''].filter(Boolean).join(' ');
+
+      let tilesHtml = '';
+      for (let t = 0; t < tilesPerLane; t += 1) {
+        const isSafePicked = revIdx === t && !trapArr.includes(t);
+        const isTrapShown = trapArr.includes(t);
+        const cls = ['chicken-tile-btn', isSafePicked ? 'is-safe' : '', isTrapShown ? 'is-trap' : ''].filter(Boolean).join(' ');
+        const label = isTrapShown ? '🔥' : isSafePicked ? '🐔' : isCurrent ? 'Gate' : '·';
+        tilesHtml += `<button type="button" class="${cls}" data-chicken-lane="${lane}" data-chicken-tile="${t}" ${isCurrent && !ch.busy ? '' : 'disabled'}>${label}</button>`;
+      }
+
+      html += `
+        <div class="${rowCls}">
+          <div class="chicken-lane-meta tabular-nums">
+            <span>Lane ${lane + 1}</span>
+            <strong>${Number(mults[lane] || 1).toFixed(2)}x</strong>
+          </div>
+          <div class="chicken-lane-gates">${tilesHtml}</div>
+        </div>
+      `;
+    }
+    board.innerHTML = html;
+
+    board.querySelectorAll('.chicken-tile-btn:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lane = Number(btn.dataset.chickenLane);
+        const tileIndex = Number(btn.dataset.chickenTile);
+        handleChickenStep(lane, tileIndex);
+      });
+    });
+  }
+
+  el.chickenDiffGroup?.querySelectorAll('.chicken-diff-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (state.chicken.active) return;
+      state.chicken.difficulty = btn.dataset.chickenDiff || 'easy';
+      state.chicken.revealed = [];
+      state.chicken.traps = [];
+      state.chicken.currentLane = 0;
+      state.chicken.multiplier = 1.0;
+      renderChickenRoadBoard();
+      updateChickenControlsUI();
+    });
+  });
+
+  document.querySelectorAll('.chicken-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (el.chickenAmount && !state.chicken.active) el.chickenAmount.value = chip.dataset.amt;
+    });
+  });
+
+  el.chickenStartBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) {
+      openAuthModal('login');
+      return;
+    }
+    if (state.chicken.busy || state.chicken.active) return;
+    const amount = Number(el.chickenAmount?.value || 0);
+    if (!Number.isFinite(amount) || amount < 10) {
+      showToast('Enter a stake of at least 10.', true);
+      return;
+    }
+    state.chicken.busy = true;
+    el.chickenStartBtn.disabled = true;
+    try {
+      const res = await fetch('/api/games/chicken/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
+        body: JSON.stringify({ amount, difficulty: state.chicken.difficulty, currencyMode: state.currencyMode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not start Chicken Road.', true);
+        return;
+      }
+      const diffKey = data.difficulty || state.chicken.difficulty || 'easy';
+      const fallbackCfg = CHICKEN_MODE_CONFIG[diffKey] || CHICKEN_MODE_CONFIG.easy;
+      state.chicken = {
+        active: true,
+        difficulty: diffKey,
+        currentLane: 0,
+        totalLanes: Number(data.lanes ?? data.totalLanes ?? fallbackCfg.totalLanes),
+        tilesPerLane: Number(data.tilesPerLane ?? fallbackCfg.tilesPerLane),
+        betAmount: Number(data.betAmount || amount),
+        multiplier: 1.0,
+        nextMultiplier: Number(data.nextMultiplier || fallbackCfg.defaultMults[0] || 1.28),
+        multipliers: Array.isArray(data.multipliers) ? data.multipliers : fallbackCfg.defaultMults,
+        revealed: [],
+        traps: [],
+        busy: false,
+      };
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      if (el.chickenResultSub) {
+        el.chickenResultSub.textContent = `Tap a safe gate in Lane 1 (${String(state.chicken.difficulty).toUpperCase()} mode)!`;
+      }
+      audio.playClick();
+      renderChickenRoadBoard();
+      updateChickenControlsUI();
+    } catch {
+      showToast('Network error starting Chicken Road.', true);
+    } finally {
+      state.chicken.busy = false;
+      el.chickenStartBtn.disabled = false;
+    }
+  });
+
+  async function handleChickenStep(lane, tileIndex) {
+    if (!state.chicken.active || state.chicken.busy || lane !== state.chicken.currentLane) return;
+    state.chicken.busy = true;
+    renderChickenRoadBoard();
+    try {
+      const res = await fetch('/api/games/chicken/step', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
+        body: JSON.stringify({ lane, tile: tileIndex }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Step failed.', true);
+        state.chicken.busy = false;
+        renderChickenRoadBoard();
+        return;
+      }
+      if (data.boom) {
+        state.chicken.active = false;
+        state.chicken.multiplier = 0;
+        if (Array.isArray(data.traps)) state.chicken.traps = data.traps;
+        audio.playCrash();
+        if (el.chickenResultSub) el.chickenResultSub.textContent = `🔥 Fire Trap on Lane ${lane + 1}! Better luck next crossing.`;
+      } else {
+        state.chicken.revealed[lane] = tileIndex;
+        state.chicken.currentLane = data.currentLane;
+        state.chicken.multiplier = data.multiplier;
+        state.chicken.nextMultiplier = data.nextMultiplier;
+        audio.playChickenStep(lane);
+        if (data.completedRoad || data.autoCashedOut) {
+          state.chicken.active = false;
+          if (Array.isArray(data.traps)) state.chicken.traps = data.traps;
+          audio.playArcadeWin('chicken-road');
+          if (el.chickenResultSub) el.chickenResultSub.textContent = `🏆 Reached Finish! Won +${fmtMoney(data.payout, state.currencyMode)}`;
+          showToast(`Chicken Road Finish! +${fmtMoney(data.payout, state.currencyMode)}`);
+        } else if (el.chickenResultSub) {
+          el.chickenResultSub.textContent = `Safe! Lane ${data.currentLane} cleared (${Number(data.multiplier).toFixed(2)}x). Step again or Cash Out!`;
+        }
+      }
+      if (Array.isArray(data.chickenHistory)) state.arcade.chickenHistory = data.chickenHistory;
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      renderChickenRoadBoard();
+      updateChickenControlsUI();
+      renderHistory();
+      renderSidebar();
+    } catch {
+      showToast('Network error stepping Chicken Road.', true);
+    } finally {
+      state.chicken.busy = false;
+    }
+  }
+
+  el.chickenCashoutBtn?.addEventListener('click', async () => {
+    if (!state.chicken.active || state.chicken.currentLane === 0 || state.chicken.busy) return;
+    state.chicken.busy = true;
+    try {
+      const res = await fetch('/api/games/chicken/cashout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not cash out.', true);
+        return;
+      }
+      state.chicken.active = false;
+      if (Array.isArray(data.traps)) state.chicken.traps = data.traps;
+      audio.playArcadeWin('chicken-road');
+      if (el.chickenResultSub) {
+        el.chickenResultSub.textContent = `✅ Cashed Out at ${Number(data.multiplier).toFixed(2)}x (+${fmtMoney(data.payout, data.currencyMode)})!`;
+      }
+      showToast(`Chicken Road Cashout +${fmtMoney(data.payout, data.currencyMode)}`);
+      if (Array.isArray(data.chickenHistory)) state.arcade.chickenHistory = data.chickenHistory;
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      renderChickenRoadBoard();
+      updateChickenControlsUI();
+      renderHistory();
+      renderSidebar();
+    } catch {
+      showToast('Network error cashing out.', true);
+    } finally {
+      state.chicken.busy = false;
+    }
+  });
+
+  // ==========================================================================
+  // 17) GTX Neon Turbo Controller
+  // ==========================================================================
+  function updateGtxEstWin() {
+    const amt = Math.max(0, Number(el.gtxAmount?.value || 0));
+    const target = Math.max(1.15, Math.min(50, Number(el.gtxTargetInput?.value || 2.5)));
+    if (el.gtxEstWinHint) {
+      el.gtxEstWinHint.textContent = `Potential Win: ${fmtMoney(amt * target, state.currencyMode)}`;
+    }
+  }
+
+  el.gtxTierGroup?.querySelectorAll('.gtx-tier-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.gtxTier = btn.dataset.gtxTier || 'sport';
+      const targetVal = Number(btn.dataset.target || 2.5).toFixed(2);
+      if (el.gtxTargetInput) el.gtxTargetInput.value = targetVal;
+      el.gtxTierGroup.querySelectorAll('.gtx-tier-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      updateGtxEstWin();
+    });
+  });
+
+  document.querySelectorAll('.gtx-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (el.gtxAmount) {
+        el.gtxAmount.value = chip.dataset.amt;
+        updateGtxEstWin();
+      }
+    });
+  });
+  el.gtxAmount?.addEventListener('input', updateGtxEstWin);
+  el.gtxTargetInput?.addEventListener('input', updateGtxEstWin);
+
+  el.gtxPlayBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) {
+      openAuthModal('login');
+      return;
+    }
+    if (state.gtxBusy) return;
+    const amount = Number(el.gtxAmount?.value || 0);
+    const targetMultiplier = Number(el.gtxTargetInput?.value || 2.5);
+    if (!Number.isFinite(amount) || amount < 10) {
+      showToast('Enter a race stake of at least 10.', true);
+      return;
+    }
+    state.gtxBusy = true;
+    el.gtxPlayBtn.disabled = true;
+    if (el.gtxStatusBadge) el.gtxStatusBadge.textContent = 'BOOSTING...';
+    audio.playGtxRev();
+    if (el.gtxTrackFill) el.gtxTrackFill.style.width = '16%';
+
+    try {
+      const res = await fetch('/api/games/gtx/play', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
+        body: JSON.stringify({ amount, targetMultiplier, boostTier: state.gtxTier, currencyMode: state.currencyMode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'GTX race failed.', true);
+        if (el.gtxStatusBadge) el.gtxStatusBadge.textContent = 'READY';
+        return;
+      }
+
+      const rolled = Number(data.topSpeedMult ?? data.rolled ?? 1);
+      const trackPct = Math.max(18, Math.min(96, Math.round((rolled / Math.max(targetMultiplier, 5)) * 88)));
+      if (el.gtxTrackFill) el.gtxTrackFill.style.width = `${trackPct}%`;
+      if (el.gtxResultValue) el.gtxResultValue.textContent = `${rolled.toFixed(2)}x`;
+      if (el.gtxKmhPill) el.gtxKmhPill.textContent = `${data.peakKmh || 240} KM/H`;
+      if (el.gtxStatusBadge) {
+        el.gtxStatusBadge.textContent = data.won ? `WIN +${Number(data.targetMultiplier).toFixed(2)}x` : 'BLOWN';
+      }
+      if (el.gtxResultSub) {
+        el.gtxResultSub.textContent = data.won
+          ? `🏁 Top Speed ${data.peakKmh} km/h! Beat ${Number(data.targetMultiplier).toFixed(2)}x → Won +${fmtMoney(data.payout, data.currencyMode)}`
+          : `💥 Dyno topped at ${rolled.toFixed(2)}x (${data.peakKmh} km/h), short of ${Number(data.targetMultiplier).toFixed(2)}x.`;
+      }
+      if (data.won) audio.playArcadeWin('gtx-turbo');
+      if (Array.isArray(data.gtxHistory)) state.arcade.gtxHistory = data.gtxHistory;
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      renderHistory();
+      renderSidebar();
+    } catch {
+      showToast('Network error racing GTX Neon Turbo.', true);
+    } finally {
+      state.gtxBusy = false;
+      el.gtxPlayBtn.disabled = false;
+    }
+  });
+
+  // ==========================================================================
+  // 18) Sky Bird Official Extended Controllers (Carousel, Wheel, Tx, Notifs, Account)
+  // ==========================================================================
+  // Balance Hide / Show Eye Toggle
+  el.toggleBalanceVisBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.hideBalances = !state.hideBalances;
+    lsSet('skywing_hide_bal', state.hideBalances ? '1' : '0');
+    updateModeAndWalletUI();
+    updateUserUI();
+    showToast(state.hideBalances ? 'Balances hidden' : 'Balances visible');
+  });
+
+  // Popular Games More / Show Less Toggle
+  el.toggleMoreGamesBtn?.addEventListener('click', () => {
+    state.showAllGames = !state.showAllGames;
+    syncGamesLobbyUI();
+  });
+
+  // 5-Slide Promotional Carousel
+  const TOTAL_PROMO_SLIDES = 5;
+  function setPromoSlide(idx) {
+    state.promoSlide = ((idx % TOTAL_PROMO_SLIDES) + TOTAL_PROMO_SLIDES) % TOTAL_PROMO_SLIDES;
+    if (el.promoSlidesTrack) {
+      el.promoSlidesTrack.style.transform = `translateX(-${state.promoSlide * 100}%)`;
+    }
+    el.promoDots?.querySelectorAll('.promo-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === state.promoSlide);
+    });
+  }
+
+  el.promoPrevBtn?.addEventListener('click', () => setPromoSlide(state.promoSlide - 1));
+  el.promoNextBtn?.addEventListener('click', () => setPromoSlide(state.promoSlide + 1));
+  el.promoDots?.querySelectorAll('.promo-dot').forEach((dot) => {
+    dot.addEventListener('click', () => setPromoSlide(Number(dot.dataset.slideIdx || 0)));
+  });
+
+  setInterval(() => {
+    if (!document.body.classList.contains('in-game-mode') && el.promoSlidesTrack) {
+      setPromoSlide(state.promoSlide + 1);
+    }
+  }, 5500);
+
+  el.promoCarousel?.querySelectorAll('[data-promo-cta]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cta = btn.dataset.promoCta;
+      if (cta === 'wheel') openPromoWheelModal();
+      else if (cta === 'promo') openModal('promoCodeModal');
+      else if (cta === 'rewards' || cta === 'affiliate') openRewardsFlow();
+    });
+  });
+  el.tickerCashbackBtn?.addEventListener('click', () => openRewardsFlow());
+
+  // Notifications Modal
+  function renderNotificationsModal() {
+    const unread = state.notifications.filter((n) => !n.read).length;
+    if (el.notifBadgeCount) {
+      el.notifBadgeCount.textContent = String(unread);
+      el.notifBadgeCount.classList.toggle('hidden', unread === 0);
+    }
+    if (el.notificationsList) {
+      el.notificationsList.innerHTML = state.notifications
+        .map(
+          (n) => `
+          <div class="notif-item ${n.read ? 'is-read' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${escapeHtml(n.title)}</strong>
+              <span style="font-size:0.7rem;color:#F5B731;">${escapeHtml(n.time)}</span>
+            </div>
+            <span>${escapeHtml(n.body)}</span>
+          </div>
+        `
+        )
+        .join('');
+    }
+  }
+  renderNotificationsModal();
+
+  el.headerNotifBtn?.addEventListener('click', () => {
+    renderNotificationsModal();
+    openModal('notificationsModal');
+  });
+
+  el.markNotifsReadBtn?.addEventListener('click', () => {
+    state.notifications = state.notifications.map((n) => ({ ...n, read: true }));
+    renderNotificationsModal();
+    showToast('All notifications marked as read.');
+  });
+
+  // Dedicated Transaction History Screen
+  function renderTransactionModalList() {
+    if (!el.txModalList) return;
+    el.txTabDeposit?.classList.toggle('active', state.txModalTab === 'deposit');
+    el.txTabWithdraw?.classList.toggle('active', state.txModalTab === 'withdraw');
+
+    const rows = (state.transactions || []).filter((tx) => {
+      const t = String(tx.type || 'deposit').toLowerCase();
+      return state.txModalTab === 'withdraw' ? t.includes('withdraw') : !t.includes('withdraw');
+    });
+
+    if (!rows.length) {
+      el.txModalList.innerHTML = `<div class="empty-state">No ${state.txModalTab} records found yet. Submit a ${state.txModalTab} to track it live here.</div>`;
+      return;
+    }
+
+    el.txModalList.innerHTML = rows
+      .map((tx) => {
+        const st = String(tx.status || 'pending').toLowerCase();
+        const stCls = st.includes('approv') || st.includes('comp') ? 'approved' : st.includes('rej') ? 'rejected' : 'pending';
+        const stLabel = stCls === 'approved' ? 'Success' : stCls === 'rejected' ? 'Rejected' : 'Processing';
+        const orderId = String(tx.transactionId || tx.orderId || tx._id || 'SB000001');
+        const ts = new Date(tx.createdAt || Date.now()).toLocaleString();
+        return `
+          <div class="tx-modal-card">
+            <div>
+              <div class="tx-order-row">
+                <span>Order ID: ${escapeHtml(orderId)}</span>
+                <button type="button" class="tx-copy-mini" data-copy-tx="${escapeHtml(orderId)}">Copy</button>
+              </div>
+              <div class="tabular-nums" style="font-size:0.74rem; color:var(--text-muted); margin-top:3px;">
+                ${escapeHtml(tx.method || 'Gateway')} · ${escapeHtml(ts)}
+              </div>
+            </div>
+            <div class="tx-right-col">
+              <span class="tx-status-pill ${stCls}">${stLabel}</span>
+              <strong class="tx-amt-bold tabular-nums">Rs ${Number(tx.amount || 0).toLocaleString()}</strong>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    el.txModalList.querySelectorAll('[data-copy-tx]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const oid = btn.getAttribute('data-copy-tx') || '';
+        if (!oid) return;
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(oid);
+        } catch {
+          // ignore clipboard permission fallback
+        }
+        const orig = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => {
+          btn.textContent = orig;
+        }, 1400);
+        showToast(`Order ID copied: ${oid}`);
+      });
+    });
+  }
+
+  async function openTransactionModal(defaultTab = 'deposit') {
+    if (!state.user) {
+      openAuthModal('login');
+      return;
+    }
+    state.txModalTab = defaultTab === 'withdraw' ? 'withdraw' : 'deposit';
+    openModal('transactionModal');
+    renderTransactionModalList();
+    await fetchMyTransactions();
+    renderTransactionModalList();
+  }
+
+  el.txTabDeposit?.addEventListener('click', () => {
+    state.txModalTab = 'deposit';
+    renderTransactionModalList();
+  });
+  el.txTabWithdraw?.addEventListener('click', () => {
+    state.txModalTab = 'withdraw';
+    renderTransactionModalList();
+  });
+
+  // Promo Code Claim Modal
+  el.promoCodeClaimBtn?.addEventListener('click', () => {
+    const code = String(el.promoCodeInput?.value || '').trim().toUpperCase();
+    if (!el.promoCodeStatus) return;
+    if (!code) {
+      el.promoCodeStatus.textContent = 'Enter a promo code (e.g. SKYBIRD100 or WELCOME50).';
+      el.promoCodeStatus.className = 'alert-error';
+      el.promoCodeStatus.classList.remove('hidden');
+      return;
+    }
+    if (state.claimedPromoCodes.includes(code)) {
+      el.promoCodeStatus.textContent = `Promo code ${code} already claimed in this session.`;
+      el.promoCodeStatus.className = 'alert-error';
+      el.promoCodeStatus.classList.remove('hidden');
+      return;
+    }
+    const validRewards = { SKYBIRD100: 100, WELCOME50: 50, VIP450: 450 };
+    const rewardFc = validRewards[code];
+    if (!rewardFc) {
+      el.promoCodeStatus.textContent = 'Invalid or expired promo code. Try SKYBIRD100 or WELCOME50.';
+      el.promoCodeStatus.className = 'alert-error';
+      el.promoCodeStatus.classList.remove('hidden');
+      return;
+    }
+    state.claimedPromoCodes.push(code);
+    if (state.user) {
+      state.user.funBalance = Math.round((Number(state.user.funBalance || 0) + rewardFc) * 100) / 100;
+      updateUserUI();
+    }
+    el.promoCodeStatus.textContent = `Success! Credited +${rewardFc} Virtual FC bonus to Fun Credits.`;
+    el.promoCodeStatus.className = 'alert-success';
+    el.promoCodeStatus.classList.remove('hidden');
+    showToast(`Promo Code ${code} claimed: +${rewardFc} FC!`);
+  });
+
+  // 10-Segment Promo Lucky Wheel (Check-In / Bonus Rain Wheel)
+  const PROMO_WHEEL_PRIZES = [
+    { label: 'Rs 20', value: 20, color: '#10B981' },
+    { label: 'Rs 50', value: 50, color: '#1E293B' },
+    { label: 'Rs 100', value: 100, color: '#F5B731' },
+    { label: 'Rs 30', value: 30, color: '#1E293B' },
+    { label: 'Rs 200', value: 200, color: '#059669' },
+    { label: 'Try Again', value: 0, color: '#334155' },
+    { label: 'Rs 500', value: 500, color: '#D97706' },
+    { label: 'Rs 1,000', value: 1000, color: '#0284C7' },
+    { label: 'Rs 75', value: 75, color: '#1E293B' },
+    { label: 'Rs 10,000', value: 10000, color: '#DC2626' },
+  ];
+
+  function drawPromoWheel(rotationRad = state.promoWheelAngle) {
+    const canvas = el.promoWheelCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = Math.min(cx, cy) - 10;
+    const count = PROMO_WHEEL_PRIZES.length;
+    const slice = (Math.PI * 2) / count;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rotationRad - Math.PI / 2);
+
+    PROMO_WHEEL_PRIZES.forEach((seg, idx) => {
+      const a0 = idx * slice;
+      const a1 = a0 + slice;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = seg.color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(a0 + slice / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = 'bold 12px Outfit, sans-serif';
+      ctx.fillText(seg.label, r - 14, 4);
+      ctx.restore();
+    });
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fillStyle = '#0D0F12';
+    ctx.fill();
+    ctx.strokeStyle = '#F5B731';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  let promoWheelCountdownSecs = 19399;
+  const PROMO_WHEEL_WINNERS_POOL = [
+    { user: '1012****', amt: 'Rs 50' },
+    { user: '1016****', amt: 'Rs 20' },
+    { user: '1018****', amt: 'Rs 100' },
+    { user: '1024****', amt: 'Rs 200' },
+    { user: '1031****', amt: 'Rs 500' },
+    { user: '1045****', amt: 'Rs 75' },
+  ];
+  let promoWheelWinnerOffset = 0;
+
+  function updatePromoWheelTimerAndFeed() {
+    if (el.promoWheelTimer) {
+      promoWheelCountdownSecs = promoWheelCountdownSecs > 0 ? promoWheelCountdownSecs - 1 : 19399;
+      const hrs = Math.floor(promoWheelCountdownSecs / 3600);
+      const mins = Math.floor((promoWheelCountdownSecs % 3600) / 60);
+      const secs = promoWheelCountdownSecs % 60;
+      el.promoWheelTimer.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+    if (el.promoWheelWinnersFeed && promoWheelCountdownSecs % 4 === 0) {
+      promoWheelWinnerOffset = (promoWheelWinnerOffset + 1) % PROMO_WHEEL_WINNERS_POOL.length;
+      const rows = [];
+      for (let i = 0; i < 3; i += 1) {
+        const w = PROMO_WHEEL_WINNERS_POOL[(promoWheelWinnerOffset + i) % PROMO_WHEEL_WINNERS_POOL.length];
+        rows.push(`<div class="lw-winner-row"><span>${escapeHtml(w.user)}</span><strong class="lw-win-amt">🪙 ${escapeHtml(w.amt)}</strong></div>`);
+      }
+      el.promoWheelWinnersFeed.innerHTML = rows.join('');
+    }
+  }
+  setInterval(updatePromoWheelTimerAndFeed, 1000);
+
+  function openPromoWheelModal() {
+    drawPromoWheel(state.promoWheelAngle);
+    openModal('promoWheelModal');
+  }
+
+  el.floatingWheelTrigger?.addEventListener('click', openPromoWheelModal);
+  el.promoWheelRulesBtn?.addEventListener('click', () => {
+    showToast('Recharge Rs 2,000 or invite 1 valid friend for 1 Lucky Wheel spin. Prizes credit Virtual FC rewards.');
+  });
+  el.wheelGoDepositBtn?.addEventListener('click', () => {
+    closeModal('promoWheelModal');
+    openDepositFlow();
+  });
+  el.wheelGoReferBtn?.addEventListener('click', () => {
+    closeModal('promoWheelModal');
+    openRewardsFlow();
+  });
+
+  el.promoWheelSpinBtn?.addEventListener('click', () => {
+    if (state.promoWheelBusy) return;
+    state.promoWheelBusy = true;
+    el.promoWheelSpinBtn.disabled = true;
+    if (el.promoWheelResult) el.promoWheelResult.textContent = 'Spinning the Lucky Wheel...';
+
+    const count = PROMO_WHEEL_PRIZES.length;
+    const winIdx = Math.floor(Math.random() * 9); // fair demo slice
+    const slice = (Math.PI * 2) / count;
+    const targetSectorAngle = (count - winIdx - 0.5) * slice;
+    const extraSpins = Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
+    const startAngle = state.promoWheelAngle;
+    const normStart = ((startAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const finalAngle = startAngle - normStart + extraSpins + targetSectorAngle;
+    const startMs = performance.now();
+    const durMs = 3200;
+
+    function tickWheel(now) {
+      const t = Math.min(1, (now - startMs) / durMs);
+      const ease = 1 - Math.pow(1 - t, 3);
+      state.promoWheelAngle = startAngle + (finalAngle - startAngle) * ease;
+      drawPromoWheel(state.promoWheelAngle);
+      if (t < 1) {
+        requestAnimationFrame(tickWheel);
+      } else {
+        state.promoWheelBusy = false;
+        el.promoWheelSpinBtn.disabled = false;
+        const prize = PROMO_WHEEL_PRIZES[winIdx];
+        if (prize.value > 0) {
+          if (state.user) {
+            state.user.funBalance = Math.round((Number(state.user.funBalance || 0) + prize.value) * 100) / 100;
+            updateUserUI();
+          }
+          if (el.promoWheelResult) {
+            el.promoWheelResult.textContent = `🎉 You Won ${prize.label} (Virtual Fun Credits)!`;
+          }
+          showToast(`Lucky Wheel Prize: +${prize.label} Virtual FC!`);
+        } else {
+          if (el.promoWheelResult) el.promoWheelResult.textContent = 'Spin landed on Try Again — Spin again anytime!';
+        }
+      }
+    }
+    requestAnimationFrame(tickWheel);
+  });
+
+  // Theme & Language (English / اردو) Controllers
+  function applyThemePreference(themeName) {
+    state.theme = themeName === 'midnight-gold' ? 'midnight-gold' : 'classic';
+    lsSet('skywing_theme', state.theme);
+    document.body.classList.toggle('theme-midnight-gold', state.theme === 'midnight-gold');
+    if (el.accThemeValue) {
+      el.accThemeValue.textContent = state.theme === 'midnight-gold' ? 'Midnight Gold ›' : 'Classic ›';
+    }
+  }
+  applyThemePreference(state.theme);
+
+  const URDU_NAV_DICT = {
+    en: {
+      nav_home: 'Home',
+      nav_promo: 'Promotions',
+      nav_affiliate: 'Affiliate',
+      nav_deposit: 'Deposit',
+      popular_heading: 'Popular Games',
+    },
+    ur: {
+      nav_home: 'ہوم',
+      nav_promo: 'پروموشنز',
+      nav_affiliate: 'ریفرل',
+      nav_deposit: 'ڈپازٹ',
+      popular_heading: 'مقبول گیمز',
+    },
+  };
+
+  function applyLanguagePreference(langCode) {
+    state.lang = langCode === 'ur' ? 'ur' : 'en';
+    lsSet('skywing_lang', state.lang);
+    const dict = URDU_NAV_DICT[state.lang] || URDU_NAV_DICT.en;
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      const k = node.getAttribute('data-i18n');
+      if (k && dict[k]) node.textContent = dict[k];
+    });
+    if (el.popularGamesHeading) el.popularGamesHeading.textContent = dict.popular_heading;
+    if (el.accLangValue) el.accLangValue.textContent = state.lang === 'ur' ? 'اردو (Urdu) ›' : 'English ›';
+  }
+  applyLanguagePreference(state.lang);
+
+  // Account Drawer Menu Actions
+  el.editDisplayNameBtn?.addEventListener('click', () => {
+    if (!state.user) return;
+    let editor = document.getElementById('inlineDisplayNameEditor');
+    if (editor) {
+      editor.remove();
+      return;
+    }
+    const parentSub = el.profileName?.closest('div');
+    if (!parentSub) return;
+    editor = document.createElement('div');
+    editor.id = 'inlineDisplayNameEditor';
+    editor.className = 'inline-name-editor';
+    editor.innerHTML = `
+      <input type="text" class="form-input" id="inlineNameInput" maxlength="24" value="${escapeHtml(state.user.displayName || '')}" style="padding:5px 8px;font-size:0.78rem;width:140px;" />
+      <button type="button" class="btn btn-emerald btn-xs" id="inlineNameSaveBtn">Save</button>
+    `;
+    parentSub.appendChild(editor);
+    document.getElementById('inlineNameSaveBtn')?.addEventListener('click', () => {
+      const nextName = String(document.getElementById('inlineNameInput')?.value || '').trim();
+      if (nextName.length >= 2) {
+        state.user.displayName = nextName;
+        saveSessionVault(state.token, state.user);
+        updateUserUI();
+        showToast(`Display name updated to ${nextName}`);
+      }
+      editor.remove();
+    });
+  });
+
+  el.profileRefreshBtn?.addEventListener('click', async () => {
+    await fetchCurrentUser();
+    showToast('Account & balances refreshed!');
+  });
+  el.bonusInfoBtn?.addEventListener('click', () => {
+    showToast('Bonus balance tracks weekly VIP cashback & referral rewards.');
+  });
+  el.profileTxShortcutBtn?.addEventListener('click', () => {
+    closeModal('profileModal');
+    openTransactionModal('deposit');
+  });
+  el.profileBetHistBtn?.addEventListener('click', () => {
+    closeModal('profileModal');
+    if (!state.activeGameId) switchActiveGame('skywing-crash');
+    setSidebarTab('mine');
+    el.tabMyBets?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  el.profileRolloverShortcutBtn?.addEventListener('click', () => {
+    closeModal('profileModal');
+    openWithdrawFlow();
+  });
+  el.profileVipClubBtn?.addEventListener('click', () => {
+    closeModal('profileModal');
+    openRewardsFlow();
+  });
+  el.accMenuBonusBtn?.addEventListener('click', () => {
+    closeModal('profileModal');
+    returnToGameLobby();
+    state.lobbyCategory = 'bonus';
+    el.lobbyCategoryFilters?.querySelectorAll('[data-lobby-cat]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.lobbyCat === 'bonus');
+    });
+    syncGamesLobbyUI();
+  });
+  el.accMenuAffiliateBtn?.addEventListener('click', () => {
+    closeModal('profileModal');
+    openRewardsFlow();
+  });
+  el.accMenuPromoBtn?.addEventListener('click', () => {
+    closeModal('profileModal');
+    openModal('promoCodeModal');
+  });
+  el.accMenuThemeBtn?.addEventListener('click', () => {
+    applyThemePreference(state.theme === 'classic' ? 'midnight-gold' : 'classic');
+    showToast(`Theme switched to ${state.theme === 'midnight-gold' ? 'Midnight Gold' : 'Classic Dark'}`);
+  });
+  el.accMenuSettingsBtn?.addEventListener('click', () => {
+    el.profileAudioSettingsSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  el.accMenuLangBtn?.addEventListener('click', () => {
+    applyLanguagePreference(state.lang === 'en' ? 'ur' : 'en');
+    showToast(state.lang === 'ur' ? 'زبان اردو میں تبدیل ہو گئی' : 'Language switched to English');
+  });
+
+  // Support Quick Bar Shortcuts
+  el.supQuickAppealBtn?.addEventListener('click', () => {
+    el.newTicketForm?.classList.remove('hidden');
+    if (el.newTicketSubject) el.newTicketSubject.value = 'Deposit Appeal / TID Verification';
+    el.newTicketText?.focus();
+  });
+  el.supQuickFeedbackBtn?.addEventListener('click', () => {
+    el.newTicketForm?.classList.remove('hidden');
+    if (el.newTicketSubject) el.newTicketSubject.value = 'Player Feedback & Suggestion';
+    el.newTicketText?.focus();
+  });
+
+  // ==========================================================================
+  // Initial Load (Guest-Visible Lobby + Session Restore)
   // ==========================================================================
   if (urlRefCode && el.regRefCode) {
     el.regRefCode.value = urlRefCode;
