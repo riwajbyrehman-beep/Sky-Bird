@@ -5797,7 +5797,30 @@ body:not(.in-game-mode) .app-shell {
   justify-content: space-between;
   gap: 10px;
   position: relative;
-  min-height: 118px;
+  min-height: 122px;
+}
+
+.promo-slide.has-art {
+  overflow: hidden;
+}
+
+.promo-slide-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.promo-slide-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(90deg, rgba(10, 16, 13, 0.94) 0%, rgba(11, 20, 16, 0.78) 50%, rgba(11, 18, 15, 0.16) 100%);
+  pointer-events: none;
 }
 
 .promo-slide.slide-rain {
@@ -5842,6 +5865,7 @@ body:not(.in-game-mode) .app-shell {
   color: #FFFFFF;
   line-height: 1.1;
   letter-spacing: -0.01em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
 .promo-slide-body p {
@@ -6227,11 +6251,17 @@ body:not(.in-game-mode) .app-shell {
   overflow: hidden;
 }
 
-.lobby-card-svg {
+.lobby-card-svg,
+.lobby-card-art {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
+  transition: transform 0.28s ease;
+}
+
+.game-lobby-card:hover:not(.is-disabled) .lobby-card-art {
+  transform: scale(1.04);
 }
 
 .lobby-art-wrap::after {
@@ -6459,6 +6489,13 @@ body:not(.in-game-mode) .app-shell {
   font-weight: 900;
   line-height: 1.1;
   color: #0F172A;
+}
+
+.brand-logo-svg {
+  width: 100%;
+  max-width: 110px;
+  height: 26px;
+  display: block;
 }
 
 .db-ep {
@@ -7013,30 +7050,146 @@ body:not(.in-game-mode) .app-shell {
 }
 
 .chk-qr-frame {
+  position: relative;
   border: 2px solid #E2E8F0;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
   padding: 12px;
   min-width: 210px;
   min-height: 210px;
+  background: #FFFFFF;
+}
+
+.chk-corner-qr-frame {
+  border-color: rgba(245, 158, 11, 0.45);
+  border-radius: 14px;
+}
+
+.chk-corner-qr-frame::before,
+.chk-corner-qr-frame::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  border-radius: 14px;
+}
+
+.chk-corner-qr-frame::before {
+  border-top: 3px solid #F59E0B;
+  border-left: 3px solid #F59E0B;
+  clip-path: polygon(0 0, 34px 0, 34px 4px, 4px 4px, 4px 34px, 0 34px);
+}
+
+.chk-corner-qr-frame::after {
+  border-right: 3px solid #F59E0B;
+  border-bottom: 3px solid #F59E0B;
+  clip-path: polygon(100% 100%, calc(100% - 34px) 100%, calc(100% - 34px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 34px), 100% calc(100% - 34px));
 }
 
 .chk-qr-frame img,
 .chk-qr-frame .qr-placeholder-box {
   width: 192px;
   height: 192px;
+  cursor: pointer;
 }
 
 .chk-qr-caption {
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  color: #64748B;
+  color: #475569;
+  text-align: center;
 }
 
-.chk-wallet-logos span {
+.chk-qr-sub-badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chk-info-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 99px;
   background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.chk-pay-with-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748B;
+  text-align: center;
+  margin-top: 2px;
+}
+
+.chk-wallet-badges-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wb-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   border: 1px solid #CBD5E1;
+  background: #F8FAFC;
   color: #0F172A;
-  font-size: 0.66rem;
+}
+
+.wb-chip.wb-ep {
+  background: #ECFDF5;
+  border-color: #6EE7B7;
+  color: #047857;
+}
+
+.wb-chip.wb-jc {
+  background: #FEF2F2;
+  border-color: #FCA5A5;
+  color: #B91C1C;
+}
+
+.wb-chip.wb-ra {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+  color: #15803D;
+}
+
+.wb-chip.wb-sp {
+  background: #ECFEFF;
+  border-color: #67E8F9;
+  color: #0E7490;
+}
+
+.wb-chip.wb-np {
+  background: #FFF7ED;
+  border-color: #FDBA74;
+  color: #C2410C;
+}
+
+.wb-chip.wb-bk {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+  color: #1D4ED8;
+}
+
+.wb-chip.wb-mz {
+  background: #F5F3FF;
+  border-color: #C4B5FD;
+  color: #6D28D9;
 }
 
 .chk-scan-sub-hint {

@@ -1602,7 +1602,7 @@ function maskMerchantNumber(num, maskEnabled = true) {
   return `${s.slice(0, 4)}${'•'.repeat(Math.max(4, s.length - 7))}${s.slice(-3)}`;
 }
 
-function maskPaymentAccountsForPublic(paymentAccounts, maskEnabled = false) {
+function maskPaymentAccountsForPublic(paymentAccounts, maskEnabled = true) {
   const pa = paymentAccounts || defaultPaymentAccounts();
   const epIban = normalizePakIban(pa.easypaisa?.iban || '');
   const jcIban = normalizePakIban(pa.jazzcash?.iban || '');
@@ -1613,34 +1613,34 @@ function maskPaymentAccountsForPublic(paymentAccounts, maskEnabled = false) {
       enabled: pa.easypaisa?.enabled !== false,
       label: 'EasyPaisa',
       bankName: 'EasyPaisa / Telenor Microfinance Bank',
-      accountTitle: pa.easypaisa?.accountTitle || 'SkyWing Official',
-      accountNumber: maskEnabled ? maskMerchantNumber(pa.easypaisa?.accountNumber || '', true) : (pa.easypaisa?.accountNumber || ''),
-      iban: epIban,
+      accountTitle: pa.easypaisa?.accountTitle || 'Sky Bird Official',
+      accountNumber: maskEnabled ? maskMerchantNumber(pa.easypaisa?.accountNumber || '', true) : '',
+      iban: '',
       supportsAllBanks: Boolean(epIban && epIban.startsWith('PK')) || /^PK/i.test(pa.easypaisa?.accountNumber || ''),
       hasCustomQr: Boolean(pa.easypaisa?.customQrImage && String(pa.easypaisa.customQrImage).startsWith('data:image/')),
-      qrOnly: false,
+      qrOnly: true,
     },
     jazzcash: {
       enabled: pa.jazzcash?.enabled !== false,
       label: 'JazzCash',
       bankName: 'JazzCash / Mobilink Microfinance Bank',
-      accountTitle: pa.jazzcash?.accountTitle || 'SkyWing Official',
-      accountNumber: maskEnabled ? maskMerchantNumber(pa.jazzcash?.accountNumber || '', true) : (pa.jazzcash?.accountNumber || ''),
-      iban: jcIban,
+      accountTitle: pa.jazzcash?.accountTitle || 'Sky Bird Official',
+      accountNumber: maskEnabled ? maskMerchantNumber(pa.jazzcash?.accountNumber || '', true) : '',
+      iban: '',
       supportsAllBanks: Boolean(jcIban && jcIban.startsWith('PK')) || /^PK/i.test(pa.jazzcash?.accountNumber || ''),
       hasCustomQr: Boolean(pa.jazzcash?.customQrImage && String(pa.jazzcash.customQrImage).startsWith('data:image/')),
-      qrOnly: false,
+      qrOnly: true,
     },
     bank: {
       enabled: pa.bank?.enabled !== false,
       label: 'E-Wallet / Bank Transfer',
       bankName: pa.bank?.bankName || 'Pakistani Bank / Raast',
-      accountTitle: pa.bank?.accountTitle || 'SkyWing Enterprises',
-      accountNumber: maskEnabled ? maskMerchantNumber(bkNum, true) : bkNum,
-      iban: bkIban,
-      supportsAllBanks: true,
+      accountTitle: pa.bank?.accountTitle || 'Sky Bird Official',
+      accountNumber: maskEnabled ? maskMerchantNumber(bkNum, true) : '',
+      iban: '',
+      supportsAllBanks: Boolean(bkIban || bkNum),
       hasCustomQr: Boolean(pa.bank?.customQrImage && String(pa.bank.customQrImage).startsWith('data:image/')),
-      qrOnly: false,
+      qrOnly: true,
     },
   };
 }
@@ -1833,8 +1833,8 @@ function buildPublicSettingsPayload(settings) {
     telegramChannelEnabled: settings.telegramChannelEnabled !== false,
     telegramChannelUrl: settings.telegramChannelUrl || 'https://t.me/SkyWingOfficial',
     welcomeBonusCredits: settings.welcomeBonusCredits,
-    maskMasterAccounts: Boolean(settings.maskMasterAccounts),
-    paymentAccounts: maskPaymentAccountsForPublic(settings.paymentAccounts, false),
+    maskMasterAccounts: true,
+    paymentAccounts: maskPaymentAccountsForPublic(settings.paymentAccounts, true),
     financialLimits: settings.financialLimits || defaultFinancialLimits(),
     withdrawalHours: {
       ...(settings.withdrawalHours || defaultWithdrawalHours()),
@@ -2908,9 +2908,6 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
     });
 
     const acctNum = String(routed.acct.accountNumber || '').trim();
-    const acctIban = normalizePakIban(
-      routed.acct.iban || (acctNum.toUpperCase().startsWith('PK') ? acctNum : '')
-    );
 
     res.json({
       qrReference,
@@ -2923,16 +2920,14 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       method,
       displayMethod:
         method === 'Bank Account'
-          ? `${routed.bankName || 'Pakistani Bank'} · Direct & Raast`
-          : routed.routeType === 'iban'
-            ? `${method} · Direct # & IBAN`
-            : `${method} · Direct # Transfer`,
+          ? `${routed.bankName || 'Pakistani Bank'} · Scan & Pay QR`
+          : `${method} · Scan & Pay QR`,
       amount,
-      accountTitle: routed.acct.accountTitle,
-      accountNumber: acctNum,
-      iban: acctIban,
+      accountTitle: routed.acct.accountTitle || 'Sky Bird Official',
+      accountNumber: maskMerchantNumber(acctNum, true),
+      iban: '',
       bankName: routed.bankName,
-      privacyProtected: false,
+      privacyProtected: true,
       microAutoApproveLimit: Number(limits.microDepositAutoApproveLimit || 0),
     });
   } catch (err) {

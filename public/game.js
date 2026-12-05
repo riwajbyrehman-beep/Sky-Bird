@@ -294,7 +294,7 @@
     notifications: [
       { id: 'n1', title: 'Bonus Rain 3x Daily', body: 'Join at 13:00, 21:00 & 23:00 for Bonus Rain rewards up to Rs 10,000!', time: 'Today', read: false },
       { id: 'n2', title: 'New Arcades: Chicken Road & GTX', body: 'Play Chicken Road (4 difficulty modes) & GTX Neon Turbo up to 50x!', time: 'Live', read: false },
-      { id: 'n3', title: 'Fast Direct & QR Deposits', body: 'Pay via EasyPaisa, JazzCash, Raast QR or Direct IBAN with instant TID check.', time: 'Info', read: false },
+      { id: 'n3', title: 'Fast Scan & Pay QR Deposits', body: 'Generate & save your EasyPaisa, JazzCash, Raast, or Bank QR code with instant TID check.', time: 'Info', read: false },
     ],
     claimedPromoCodes: [],
     otpMode: false,
@@ -928,16 +928,7 @@
     depSenderNumber: document.getElementById('depSenderNumber'),
     depLimitInfoText: document.getElementById('depLimitInfoText'),
     depLiveQrCard: document.getElementById('depLiveQrCard'),
-    depTabDirectBtn: document.getElementById('depTabDirectBtn'),
-    depTabQrBtn: document.getElementById('depTabQrBtn'),
-    depDirectPanel: document.getElementById('depDirectPanel'),
     depQrPanel: document.getElementById('depQrPanel'),
-    depDirectBank: document.getElementById('depDirectBank'),
-    depDirectTitle: document.getElementById('depDirectTitle'),
-    depDirectNumber: document.getElementById('depDirectNumber'),
-    depDirectIbanRow: document.getElementById('depDirectIbanRow'),
-    depDirectIban: document.getElementById('depDirectIban'),
-    depDirectAmount: document.getElementById('depDirectAmount'),
     depQrGatewayBadge: document.getElementById('depQrGatewayBadge'),
     depQrAmountBadge: document.getElementById('depQrAmountBadge'),
     depQrRefBadge: document.getElementById('depQrRefBadge'),
@@ -1949,31 +1940,21 @@
       cards.push({
         meta: getGatewayBrandMeta('EasyPaisa'),
         label: 'EasyPaisa',
-        subtitle: acc.easypaisa.accountNumber
-          ? `${acc.easypaisa.accountNumber} · Instant`
-          : acc.easypaisa.supportsAllBanks
-            ? 'Direct # & IBAN · All Banks'
-            : 'Direct # · Instant',
+        subtitle: 'Scan & Pay QR · Privacy Protected',
       });
     }
     if (acc.jazzcash?.enabled) {
       cards.push({
         meta: getGatewayBrandMeta('JazzCash'),
         label: 'JazzCash',
-        subtitle: acc.jazzcash.accountNumber
-          ? `${acc.jazzcash.accountNumber} · Instant`
-          : acc.jazzcash.supportsAllBanks
-            ? 'Direct # & IBAN · All Banks'
-            : 'Direct # · Instant',
+        subtitle: 'Scan & Pay QR · Privacy Protected',
       });
     }
     if (acc.bank?.enabled) {
       cards.push({
         meta: getGatewayBrandMeta('Bank Account'),
-        label: acc.bank.bankName || 'E-Wallet / Bank Transfer',
-        subtitle: acc.bank.accountNumber
-          ? `${acc.bank.accountNumber}`
-          : 'All Pakistani Banks · Raast',
+        label: acc.bank.bankName || 'Pakistani Bank / Raast QR',
+        subtitle: 'All Pakistani Banks · Raast QR',
       });
     }
 
@@ -2658,7 +2639,7 @@
   const ANNOUNCEMENTS = [
     'Welcome to Sky Bird Official! Check out live Aviator rounds, daily check-in rewards up to Rs 450, and new arcade releases.',
     'NEW ARCADES LIVE: Cross lanes in Chicken Road (Easy / Medium / Hard / Hardcore) & race GTX Neon Turbo up to 50x!',
-    'Instant Deposits & Fast Payouts: Use Direct Number / IBAN or scan Official QR inside the Deposit Wallet anytime.',
+    'Instant Deposits & Fast Payouts: Generate & download Official Bank, EasyPaisa, JazzCash or Raast QR inside the Deposit Wallet anytime.',
   ];
   let announcementIdx = 0;
   setInterval(() => {
@@ -3338,91 +3319,31 @@
     showToast('Downloading QR code...');
   });
 
-  function setDepositTransferTab(tabName) {
-    const showQr = tabName === 'qr';
-    el.depTabDirectBtn?.classList.toggle('active', !showQr);
-    el.depTabQrBtn?.classList.toggle('active', showQr);
-    el.depDirectPanel?.classList.toggle('hidden', showQr);
-    el.depQrPanel?.classList.toggle('hidden', !showQr);
-  }
-
-  el.depTabDirectBtn?.addEventListener('click', () => setDepositTransferTab('direct'));
-  el.depTabQrBtn?.addEventListener('click', () => setDepositTransferTab('qr'));
-
-  function syncDirectPanelFromSettings(method, amount, override = null) {
-    const pa = state.publicSettings.paymentAccounts || {};
-    const acct = method === 'EasyPaisa' ? pa.easypaisa : method === 'JazzCash' ? pa.jazzcash : pa.bank;
-    const meta = getGatewayBrandMeta(method);
-    const bankLabel = override?.bankName || acct?.bankName || (method === 'EasyPaisa' ? 'EasyPaisa / Telenor Bank' : method === 'JazzCash' ? 'JazzCash / Mobilink Bank' : 'Pakistani Bank / Raast');
-    const title = override?.accountTitle || acct?.accountTitle || 'SkyWing Official';
-    const acctNumber = override?.accountNumber || acct?.accountNumber || 'Contact Support';
-    const iban = override?.iban !== undefined ? override.iban : (acct?.iban || '');
-
-    if (el.depDirectBank) el.depDirectBank.textContent = bankLabel;
-    if (el.depDirectTitle) el.depDirectTitle.textContent = title;
-    if (el.depDirectNumber) el.depDirectNumber.textContent = acctNumber;
-    if (el.depDirectIbanRow && el.depDirectIban) {
-      if (iban) {
-        el.depDirectIban.textContent = iban;
-        el.depDirectIbanRow.classList.remove('hidden');
-      } else {
-        el.depDirectIban.textContent = '';
-        el.depDirectIbanRow.classList.add('hidden');
-      }
+  el.depQrImg?.addEventListener('click', () => {
+    if (el.depSaveQrBtn && !el.depSaveQrBtn.classList.contains('hidden')) {
+      el.depSaveQrBtn.click();
+    } else {
+      showToast('Generating QR code, please wait...');
     }
-    if (el.depDirectAmount) {
-      el.depDirectAmount.textContent = Number.isFinite(amount) && amount > 0 ? `${amount.toLocaleString()} PKR` : '0 PKR';
-    }
-    if (el.depQrGatewayBadge && !override) {
-      el.depQrGatewayBadge.textContent = `${meta.name} · Direct Transfer`;
-    }
-  }
-
-  document.querySelectorAll('.dep-copy-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const targetId = btn.dataset.copyTarget;
-      const targetEl = targetId ? document.getElementById(targetId) : null;
-      if (!targetEl) return;
-      let text = String(targetEl.textContent || '').trim();
-      if (btn.dataset.copyRaw === 'amount') {
-        text = String(Math.round(Number(el.depAmount?.value || 0) || 0));
-      }
-      if (!text || text === 'Loading...' || text === '---') return;
-      let copied = false;
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(text);
-          copied = true;
-        }
-      } catch {
-        copied = false;
-      }
-      if (!copied) {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          copied = document.execCommand('copy');
-          ta.remove();
-        } catch {
-          copied = false;
-        }
-      }
-      if (copied) {
-        const orig = btn.textContent;
-        btn.textContent = 'Copied ✓';
-        setTimeout(() => {
-          btn.textContent = orig;
-        }, 1600);
-        showToast(`Copied: ${text}`);
-      } else {
-        showToast('Long-press the number to copy.', true);
-      }
-    });
   });
+
+  function renderCheckoutGatewayBadge(channel) {
+    const ch = String(channel || 'Easypaisa');
+    const low = ch.toLowerCase();
+    let iconSvg = '';
+    if (low.includes('jazzcash')) {
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#D71920"/><path d="M14.5 5.5v8.2c0 2.5-1.4 3.8-3.7 3.8-1.4 0-2.5-.6-3.2-1.5l1.5-1.7c.4.6 1 .9 1.6.9.9 0 1.4-.6 1.4-1.6V5.5h2.4Z" fill="#FFC72C"/></svg>';
+    } else if (low.includes('raast')) {
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0B7A4B"/><path d="M7 18V6h5.5c2.4 0 3.8 1.2 3.8 3.2 0 1.5-.8 2.6-2.2 3l2.6 5.8h-2.8l-2.3-5.2H9.6V18H7Zm2.6-7.2h2.6c1 0 1.6-.5 1.6-1.3s-.6-1.3-1.6-1.3H9.6v2.6Z" fill="#FFFFFF"/></svg>';
+    } else if (low.includes('usdt')) {
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#26A17B"/><path d="M7.5 8h9v2.2h-3.3V17h-2.4v-6.8H7.5V8Z" fill="#FFFFFF"/></svg>';
+    } else if (low.includes('bank')) {
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1D4ED8"/><path d="M12 5 5 9v1.5h14V9l-7-4Zm-5 6.8V17h2.2v-5.2H7Zm4 0V17h2v-5.2h-2Zm4 0V17h2.2v-5.2H15ZM5 18.2V20h14v-1.8H5Z" fill="#FFFFFF"/></svg>';
+    } else {
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#00A859"/><path d="M7.2 12.2c0-2.9 2.2-5 5.2-5 2.9 0 4.8 1.9 4.8 4.8v.9H9.7c.3 1.3 1.4 2.1 3 2.1 1.1 0 2.1-.3 3-1l1.1 1.8c-1.1.9-2.5 1.3-4.2 1.3-3.2 0-5.4-2.1-5.4-4.9Zm2.6-1.2h5.1c-.2-1.2-1.1-1.9-2.4-1.9-1.4 0-2.4.7-2.7 1.9Z" fill="#FFFFFF"/></svg>';
+    }
+    return `${iconSvg}<span>${escapeHtml(ch)}</span>`;
+  }
 
   async function requestDynamicDepositQr() {
     if (!state.token || !state.user) return;
@@ -3431,14 +3352,13 @@
     const minDep = Number(state.publicSettings.financialLimits?.minDeposit || 50);
     const meta = getGatewayBrandMeta(method);
 
-    syncDirectPanelFromSettings(method, amount, null);
-    if (el.depQrGatewayBadge) el.depQrGatewayBadge.textContent = `${meta.name} · Direct & QR`;
+    if (el.depQrGatewayBadge) el.depQrGatewayBadge.textContent = `${meta.name} · Scan & Pay QR`;
     if (el.depQrAmountBadge) {
       el.depQrAmountBadge.textContent = Number.isFinite(amount) && amount > 0 ? `${amount.toLocaleString()} PKR` : '0 PKR';
     }
 
     if (!Number.isFinite(amount) || amount < minDep || amount > 1000000) {
-      setQrLoadingState(`Enter at least ${minDep} PKR to generate your payment QR.`);
+      setQrLoadingState(`Enter at least ${minDep} PKR to generate your secure payment QR.`);
       if (el.depMicroHint) el.depMicroHint.textContent = '';
       return;
     }
@@ -3463,7 +3383,6 @@
         return;
       }
 
-      syncDirectPanelFromSettings(method, amount, data);
       state.qrDepositRef = data.qrReference;
       state.lastQrDataUrl = data.qrDataUrl || '';
       state.qrDownloadUrl = data.downloadUrl || '';
@@ -3473,23 +3392,19 @@
       }
       if (el.depSaveQrBtn && data.downloadUrl) {
         el.depSaveQrBtn.href = data.downloadUrl;
-        el.depSaveQrBtn.setAttribute('download', `SkyBird-Deposit-QR-${Math.round(Number(data.amount || amount))}PKR.png`);
+        const safeMethodSlug = String(state.selectedDepositChannel || method).replace(/[^a-zA-Z0-9]+/g, '-');
+        el.depSaveQrBtn.setAttribute('download', `SkyBird-${safeMethodSlug}-QR-${Math.round(Number(data.amount || amount))}PKR.png`);
         el.depSaveQrBtn.classList.remove('hidden');
       }
       if (el.depQrPlaceholder) el.depQrPlaceholder.classList.add('hidden');
       if (el.depQrRefBadge) el.depQrRefBadge.textContent = `REF: ${data.qrReference}`;
       if (el.depQrGatewayBadge) {
-        el.depQrGatewayBadge.textContent = data.displayMethod || `${meta.name} · Direct & QR`;
+        el.depQrGatewayBadge.textContent = data.displayMethod || `${meta.name} · Scan & Pay QR`;
       }
       if (el.depQrAmountBadge) el.depQrAmountBadge.textContent = `${Number(data.amount).toLocaleString()} PKR`;
       if (el.depQrScanHint) {
-        if (data.hasCustomQr) {
-          el.depQrScanHint.innerHTML =
-            'Official Account QR ready! Scan with <strong>EasyPaisa, JazzCash, SadaPay, NayaPay or any Bank App</strong>, or use <strong>Direct Number / IBAN</strong> above.';
-        } else {
-          el.depQrScanHint.innerHTML =
-            'Note: Many Pakistani apps only accept official merchant QR or direct transfer. Use <strong>Direct Number / IBAN</strong> above for 100% instant success on every bank app!';
-        }
+        el.depQrScanHint.innerHTML =
+          'Privacy-protected Bank/Wallet QR ready! Tap <strong>Save QR code</strong> and scan from Gallery in <strong>EasyPaisa, JazzCash, Raast, SadaPay, NayaPay or any Bank App</strong>.';
       }
       if (el.depMicroHint) {
         const isMicro = data.microAutoApproveLimit > 0 && amount <= data.microAutoApproveLimit;
@@ -3499,7 +3414,7 @@
       }
     } catch {
       if (seq === state.qrRequestSeq) {
-        setQrLoadingState('Network error generating QR. Use Direct Number / IBAN tab above.');
+        setQrLoadingState('Network error generating QR. Please tap Confirm account again.');
       }
     }
   }
@@ -3555,7 +3470,7 @@
         el.depAmount.placeholder = `Min ${state.selectedDepositMin} PKR`;
       }
       if (state.depositStep === 2) {
-        setDepositTransferTab(state.selectedDepositChannel.toLowerCase().includes('qr') ? 'qr' : 'direct');
+        el.depQrPanel?.classList.remove('hidden');
         scheduleDynamicQrUpdate(true);
       }
     });
@@ -3614,7 +3529,7 @@
     el.depGoStep2Btn?.classList.toggle('is-blue-btn', isBlue);
     el.depSaveQrBtn?.classList.toggle('is-blue-btn', isBlue);
 
-    if (el.depCardGatewayPill) el.depCardGatewayPill.textContent = channel;
+    if (el.depCardGatewayPill) el.depCardGatewayPill.innerHTML = renderCheckoutGatewayBadge(channel);
     if (el.depCardAmountVal) {
       const amt = Number(el.depAmount?.value || 0);
       el.depCardAmountVal.textContent = `PKR ${Number.isFinite(amt) ? amt.toLocaleString() : '0'}`;
@@ -3675,7 +3590,7 @@
 
   el.depTopScanPill?.addEventListener('click', () => {
     if (state.depositStep === 2) {
-      setDepositTransferTab('qr');
+      el.depQrPanel?.classList.remove('hidden');
       el.depQrImg?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else {
       showToast('Confirm your account number first to view the QR code.');
@@ -3713,7 +3628,7 @@
       return;
     }
     setDepositStep(2);
-    setDepositTransferTab(state.selectedDepositChannel.toLowerCase().includes('qr') ? 'qr' : 'direct');
+    el.depQrPanel?.classList.remove('hidden');
     scheduleDynamicQrUpdate(true);
   });
 
