@@ -44,14 +44,28 @@ const userSchema = new mongoose.Schema(
   {
     phoneNumber: {
       type: String,
-      required: [true, 'Pakistani mobile number is required'],
       unique: true,
-      index: true,
+      sparse: true,
       trim: true,
-      match: [
-        /^03[0-9]{9}$/,
-        'Mobile number must be an 11-digit Pakistani number starting with 03 (e.g. 03001234567)',
-      ],
+      validate: {
+        validator: function (v) {
+          return !v || /^03[0-9]{9}$/.test(v);
+        },
+        message: 'Mobile number must be an 11-digit Pakistani number starting with 03 (e.g. 03001234567)',
+      },
+    },
+    accountHandle: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      lowercase: true,
+    },
+    email: {
+      type: String,
+      sparse: true,
+      trim: true,
+      lowercase: true,
     },
     displayName: {
       type: String,
@@ -152,6 +166,32 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    bonusRainLastClaimAt: {
+      type: Date,
+      default: null,
+    },
+    rakebackClaimedTotal: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    affiliateWithdrawnTotal: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    affiliateWithdrawHistory: {
+      type: [
+        new mongoose.Schema(
+          {
+            amount: { type: Number, required: true },
+            createdAt: { type: Date, default: Date.now },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
     savedPayoutAccounts: {
       type: [payoutAccountSchema],
       default: [],
@@ -215,7 +255,8 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-userSchema.index({ phoneNumber: 1 }, { unique: true });
+userSchema.index({ phoneNumber: 1 }, { unique: true, sparse: true });
+userSchema.index({ accountHandle: 1 }, { unique: true, sparse: true });
 
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 export default User;

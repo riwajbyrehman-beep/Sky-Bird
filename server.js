@@ -760,6 +760,16 @@ async function attemptMongoConnect(isRetry = false) {
     useMongo = true;
     lastMongoError = '';
     await User.init();
+    try {
+      const idxs = await User.collection.indexes();
+      const phoneIdx = idxs.find((ix) => ix.name === 'phoneNumber_1');
+      if (phoneIdx && !phoneIdx.sparse) {
+        await User.collection.dropIndex('phoneNumber_1');
+        await User.syncIndexes();
+      }
+    } catch {
+      // non-fatal index migration
+    }
     await Settings.init();
     await Transaction.init();
     await SupportTicket.init();
@@ -987,12 +997,40 @@ const db = {
   },
 
   async findUserByPhone(phoneNumber) {
+    if (!phoneNumber) return null;
     if (isMongoReady()) {
       const doc = await User.findOne({ phoneNumber });
       return doc ? doc.toObject() : null;
     }
     const found = localStore.users.find((u) => u.phoneNumber === phoneNumber);
     return found ? { ...found } : null;
+  },
+
+  async findUserByAccountHandle(handle) {
+    const clean = String(handle || '').trim().toLowerCase();
+    if (!clean) return null;
+    if (isMongoReady()) {
+      const doc = await User.findOne({
+        $or: [{ accountHandle: clean }, { email: clean }],
+      });
+      return doc ? doc.toObject() : null;
+    }
+    const found = localStore.users.find(
+      (u) =>
+        String(u.accountHandle || '').toLowerCase() === clean ||
+        String(u.email || '').toLowerCase() === clean
+    );
+    return found ? { ...found } : null;
+  },
+
+  async findUsersByReferredBy(referralCode) {
+    const clean = String(referralCode || '').trim().toUpperCase();
+    if (!clean) return [];
+    if (isMongoReady()) {
+      const docs = await User.find({ referredBy: clean }).select('-passwordHash').limit(100);
+      return docs.map((d) => d.toObject());
+    }
+    return localStore.users.filter((u) => String(u.referredBy || '').toUpperCase() === clean).slice(0, 100);
   },
 
   async findUsersByIdentifier(identifier) {
@@ -1003,7 +1041,7 @@ const db = {
     const seenIds = new Set();
     const pushUnique = (u) => {
       if (!u) return;
-      const id = String(u._id || u.phoneNumber);
+      const id = String(u._id || u.phoneNumber || u.accountHandle);
       if (!seenIds.has(id)) {
         seenIds.add(id);
         out.push(u);
@@ -1016,17 +1054,22 @@ const db = {
     if (raw !== normalizedPhone) {
       pushUnique(await this.findUserByPhone(raw));
     }
+    pushUnique(await this.findUserByAccountHandle(raw));
 
     if (isMongoReady()) {
       const exactCi = new RegExp(`^${escapeRegex(raw)}$`, 'i');
-      const docs = await User.find({ displayName: exactCi }).limit(10);
+      const docs = await User.find({ $or: [{ displayName: exactCi }, { accountHandle: raw.toLowerCase() }, { email: raw.toLowerCase() }] }).limit(10);
       for (const d of docs) {
         pushUnique(d.toObject());
       }
     } else {
       const lower = raw.toLowerCase();
       for (const u of localStore.users) {
-        if (String(u.displayName || '').trim().toLowerCase() === lower) {
+        if (
+          String(u.displayName || '').trim().toLowerCase() === lower ||
+          String(u.accountHandle || '').trim().toLowerCase() === lower ||
+          String(u.email || '').trim().toLowerCase() === lower
+        ) {
           pushUnique({ ...u });
         }
       }
@@ -1106,7 +1149,9 @@ const db = {
   },
 
   async createUser({
-    phoneNumber,
+    phoneNumber = '',
+    accountHandle = '',
+    email = '',
     displayName,
     passwordHash,
     funBalance,
@@ -1118,9 +1163,12 @@ const db = {
     bonusRestricted = false,
     restrictionReason = '',
   }) {
+    const cleanPhone = String(phoneNumber || '').trim();
+    const cleanHandle = String(accountHandle || '').trim().toLowerCase();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+
     if (isMongoReady()) {
-      const doc = await User.create({
-        phoneNumber,
+      const docPayload = {
         displayName,
         cnic,
         passwordHash,
@@ -1137,17 +1185,28 @@ const db = {
         acceptedTermsAt: new Date(),
         lastLoginAt: new Date(),
         lastActiveAt: new Date(),
-      });
+      };
+      if (cleanPhone) docPayload.phoneNumber = cleanPhone;
+      if (cleanHandle) docPayload.accountHandle = cleanHandle;
+      if (cleanEmail) docPayload.email = cleanEmail;
+      const doc = await User.create(docPayload);
       return doc.toObject();
     }
-    if (localStore.users.some((u) => u.phoneNumber === phoneNumber)) {
+    if (cleanPhone && localStore.users.some((u) => u.phoneNumber === cleanPhone)) {
       const err = new Error('Duplicate phoneNumber');
+      err.code = 11000;
+      throw err;
+    }
+    if (cleanHandle && localStore.users.some((u) => u.accountHandle === cleanHandle)) {
+      const err = new Error('Duplicate accountHandle');
       err.code = 11000;
       throw err;
     }
     const user = {
       _id: crypto.randomBytes(12).toString('hex'),
-      phoneNumber,
+      phoneNumber: cleanPhone || undefined,
+      accountHandle: cleanHandle || undefined,
+      email: cleanEmail || undefined,
       displayName,
       cnic,
       passwordHash,
@@ -1865,8 +1924,10 @@ function sanitizeUser(user) {
 
   return {
     id: String(user._id),
-    phoneNumber: user.phoneNumber,
-    displayName: user.displayName || maskPhone(user.phoneNumber),
+    phoneNumber: user.phoneNumber || '',
+    accountHandle: user.accountHandle || '',
+    email: user.email || '',
+    displayName: user.displayName || user.accountHandle || maskPhone(user.phoneNumber),
     cnic: user.cnic || '',
     funBalance,
     realBalance,
@@ -1885,6 +1946,9 @@ function sanitizeUser(user) {
     referralCode: user.referralCode || '',
     referredBy: user.referredBy || '',
     referralEarnings: Math.round(Number(user.referralEarnings || 0) * 100) / 100,
+    affiliateWithdrawnTotal: Math.round(Number(user.affiliateWithdrawnTotal || 0) * 100) / 100,
+    rakebackClaimedTotal: Math.round(Number(user.rakebackClaimedTotal || 0) * 100) / 100,
+    bonusRainLastClaimAt: user.bonusRainLastClaimAt || null,
     firstDepositRewarded: Boolean(user.firstDepositRewarded),
     savedPayoutAccounts: Array.isArray(user.savedPayoutAccounts) ? user.savedPayoutAccounts : [],
     bonusRestricted: Boolean(user.bonusRestricted),
@@ -1897,7 +1961,7 @@ function sanitizeUser(user) {
     lastLoginStreakDate: user.lastLoginStreakDate || '',
     streakTotalFunEarned: Math.round(Number(user.streakTotalFunEarned || 0) * 100) / 100,
     isBanned: Boolean(user.isBanned),
-    recentBets: (user.recentBets || []).slice(0, 20),
+    recentBets: (user.recentBets || []).slice(0, 30),
     createdAt: user.createdAt,
   };
 }
@@ -2139,10 +2203,14 @@ app.get('/api/public-settings', async (req, res) => {
   }
 });
 
-// User Registration (Strict Pakistani 03XX, 18+ Agreement, Referral & Anti-Fraud)
+// User Registration (Pakistani +92/03XX Phone Number OR Account Email/Username + 18+ Agreement)
 app.post('/api/auth/register', registerRateLimit, async (req, res) => {
   try {
+    const rawMode = String(req.body.authTab || req.body.mode || '').trim().toLowerCase();
     const phoneNumber = normalizePakistaniPhone(req.body.phoneNumber);
+    const rawAccount = String(req.body.accountHandle || req.body.email || req.body.username || '').trim();
+    const accountHandle = rawAccount.toLowerCase();
+    const email = rawAccount.includes('@') ? rawAccount.toLowerCase() : '';
     const password = String(req.body.password || '');
     const displayName = String(req.body.displayName || '').trim().slice(0, 24);
     const referralInput = String(req.body.referralCode || '').trim().toUpperCase();
@@ -2157,22 +2225,46 @@ app.post('/api/auth/register', registerRateLimit, async (req, res) => {
         error: 'You must confirm you are 18+ and accept the User Agreement to register.',
       });
     }
-    if (!isValidPakistaniPhone(phoneNumber)) {
+
+    const isAccountMode = rawMode === 'account' || (!phoneNumber && Boolean(accountHandle));
+    if (isAccountMode) {
+      if (!accountHandle || accountHandle.length < 3 || accountHandle.length > 48) {
+        return res.status(400).json({
+          error: 'Enter a valid email address or account username (3–48 characters).',
+        });
+      }
+      if (phoneNumber && !isValidPakistaniPhone(phoneNumber)) {
+        return res.status(400).json({
+          error: 'If provided, mobile number must be an 11-digit Pakistani number starting with 03.',
+        });
+      }
+    } else if (!isValidPakistaniPhone(phoneNumber)) {
       return res.status(400).json({
         error: 'Enter a valid 11-digit Pakistani mobile number starting with 03 (e.g. 03001234567).',
       });
     }
+
     if (password.length < 6) {
       return res.status(400).json({
         error: 'Password must be at least 6 characters long.',
       });
     }
 
-    const existing = await db.findUserByPhone(phoneNumber);
-    if (existing) {
-      return res.status(409).json({
-        error: 'This mobile number is already registered. Only one account per number is allowed.',
-      });
+    if (phoneNumber) {
+      const existingPhone = await db.findUserByPhone(phoneNumber);
+      if (existingPhone) {
+        return res.status(409).json({
+          error: 'This mobile number is already registered. Only one account per number is allowed.',
+        });
+      }
+    }
+    if (accountHandle) {
+      const existingHandle = await db.findUserByAccountHandle(accountHandle);
+      if (existingHandle) {
+        return res.status(409).json({
+          error: 'This email or username is already registered. Please log in instead.',
+        });
+      }
     }
 
     let validReferredBy = '';
@@ -2183,7 +2275,6 @@ app.post('/api/auth/register', registerRateLimit, async (req, res) => {
       }
     }
 
-    // Real-time Anti-Fraud IP & Device Fingerprint multi-account screening
     const matches = await db.findUsersByIpOrFingerprint({
       ip: clientIp,
       fingerprint: deviceFingerprint,
@@ -2197,10 +2288,13 @@ app.post('/api/auth/register', registerRateLimit, async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const startingCredits = bonusRestricted ? 100 : Number(settings.welcomeBonusCredits ?? 1000);
     const referralCode = generateReferralCode();
+    const fallbackName = displayName || (accountHandle ? accountHandle.split('@')[0].slice(0, 24) : maskPhone(phoneNumber));
 
     const created = await db.createUser({
-      phoneNumber,
-      displayName: displayName || maskPhone(phoneNumber),
+      phoneNumber: isValidPakistaniPhone(phoneNumber) ? phoneNumber : '',
+      accountHandle,
+      email,
+      displayName: fallbackName,
       cnic: '',
       passwordHash,
       funBalance: startingCredits,
@@ -2216,7 +2310,7 @@ app.post('/api/auth/register', registerRateLimit, async (req, res) => {
       await logSecurityEvent(
         'Multi-Account Registration Flagged',
         'warning',
-        `${phoneNumber} matched existing IP/Device (${matches.map((m) => m.phoneNumber).join(', ')})`,
+        `${phoneNumber || accountHandle} matched existing IP/Device (${matches.map((m) => m.phoneNumber || m.accountHandle).join(', ')})`,
         clientIp
       );
     }
@@ -2230,7 +2324,7 @@ app.post('/api/auth/register', registerRateLimit, async (req, res) => {
   } catch (err) {
     if (err && err.code === 11000) {
       return res.status(409).json({
-        error: 'This mobile number is already registered. Only one account per number is allowed.',
+        error: 'This mobile number or account is already registered. Only one account is allowed.',
       });
     }
     console.error('[Auth Register Error]', err);
@@ -2630,6 +2724,19 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
     refreshedToken: signUserToken(user),
     publicSettings: buildPublicSettingsPayload(settings),
   });
+});
+
+app.put('/api/auth/display-name', requireAuth, async (req, res) => {
+  try {
+    const nextName = String(req.body.displayName || '').trim().slice(0, 24);
+    if (nextName.length < 2) {
+      return res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+    }
+    const updated = await db.updateUserById(req.user._id, { $set: { displayName: nextName } });
+    res.json({ ok: true, user: sanitizeUser(updated || { ...req.user, displayName: nextName }) });
+  } catch {
+    res.status(500).json({ error: 'Failed to update display name.' });
+  }
 });
 
 // ============================================================================
@@ -3084,8 +3191,8 @@ app.post('/api/transactions/deposit', requireAuth, async (req, res) => {
 
     const tx = await db.createTransaction({
       userId: String(req.user._id),
-      phoneNumber: req.user.phoneNumber,
-      displayName: req.user.displayName || maskPhone(req.user.phoneNumber),
+      phoneNumber: req.user.phoneNumber || req.user.accountHandle || String(req.user._id),
+      displayName: req.user.displayName || req.user.accountHandle || maskPhone(req.user.phoneNumber),
       type: 'deposit',
       amount,
       feeAmount: 0,
@@ -3210,8 +3317,8 @@ app.post('/api/transactions/withdraw', requireAuth, async (req, res) => {
 
     const tx = await db.createTransaction({
       userId: String(req.user._id),
-      phoneNumber: req.user.phoneNumber,
-      displayName: req.user.displayName || maskPhone(req.user.phoneNumber),
+      phoneNumber: req.user.phoneNumber || req.user.accountHandle || String(req.user._id),
+      displayName: req.user.displayName || req.user.accountHandle || maskPhone(req.user.phoneNumber),
       type: 'withdrawal',
       amount,
       feeAmount,
@@ -3471,6 +3578,317 @@ app.post('/api/rewards/weekly', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('[Weekly Cashback Error]', err);
     res.status(500).json({ error: 'Failed to claim weekly cashback.' });
+  }
+});
+
+// Real-Time Bet History API (Filterable by days, game, payout status)
+app.get('/api/games/history/my', requireAuth, async (req, res) => {
+  try {
+    const user = await db.findUserById(String(req.user._id));
+    const bets = Array.isArray(user?.recentBets) ? user.recentBets : [];
+    const daysParam = String(req.query.days || 'all').trim();
+    const gameParam = String(req.query.game || 'all').trim().toLowerCase();
+    const statusParam = String(req.query.status || 'all').trim().toLowerCase();
+    const now = Date.now();
+    const cutoffMs =
+      daysParam === '1'
+        ? now - 24 * 3600 * 1000
+        : daysParam === '7'
+          ? now - 7 * 24 * 3600 * 1000
+          : daysParam === '30'
+            ? now - 30 * 24 * 3600 * 1000
+            : 0;
+
+    const filtered = bets.filter((b) => {
+      const ts = new Date(b.createdAt || Date.now()).getTime();
+      if (cutoffMs && ts < cutoffMs) return false;
+      const g = String(b.game || 'skywing-crash').toLowerCase();
+      if (gameParam !== 'all' && !g.includes(gameParam)) return false;
+      const won = Number(b.payout || 0) > 0;
+      if (statusParam === 'won' && !won) return false;
+      if (statusParam === 'lost' && won) return false;
+      return true;
+    });
+
+    res.json({ bets: filtered });
+  } catch {
+    res.status(500).json({ error: 'Failed to load bet history.' });
+  }
+});
+
+// Rollover & Wagering Progress API (Deposits, VIP Bonuses, Streak, Cashback, Affiliate)
+app.get('/api/rollover/my', requireAuth, async (req, res) => {
+  try {
+    const user = await db.findUserById(String(req.user._id));
+    const txs = await db.listUserTransactions(String(req.user._id), 40);
+    const totalDep = Math.round(Number(user?.totalDeposited || 0) * 100) / 100;
+    const totalWagered = Math.round(Number(user?.totalWageredReal || 0) * 100) / 100;
+    let remainingWagerCredit = totalWagered;
+
+    const items = [];
+    const depositTxs = txs
+      .filter((t) => String(t.type || '') === 'deposit')
+      .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+
+    for (const tx of depositTxs) {
+      const reqAmt = Math.round(Number(tx.amount || 0) * 100) / 100;
+      let status = 'in_progress';
+      let prog = 0;
+      if (tx.status === 'rejected') {
+        status = 'canceled';
+      } else if (tx.status === 'pending') {
+        status = 'in_progress';
+      } else {
+        prog = Math.min(reqAmt, remainingWagerCredit);
+        remainingWagerCredit = Math.max(0, Math.round((remainingWagerCredit - prog) * 100) / 100);
+        status = prog >= reqAmt ? 'completed' : 'in_progress';
+      }
+      items.push({
+        id: String(tx._id),
+        type: 'Deposit',
+        label: `Deposit (${tx.method || 'QR'})`,
+        requiredAmount: reqAmt,
+        completedAmount: prog,
+        status,
+        createdAt: tx.createdAt,
+      });
+    }
+
+    if (Number(user?.streakTotalFunEarned || 0) > 0) {
+      items.push({
+        id: 'streak-rollover',
+        type: 'Check-in',
+        label: `7-Day Check-In Rewards (${user.loginStreakCount || 1}d)`,
+        requiredAmount: Math.round(Number(user.streakTotalFunEarned || 0)),
+        completedAmount: Math.round(Number(user.streakTotalFunEarned || 0)),
+        status: 'completed',
+        createdAt: user.updatedAt || user.createdAt,
+      });
+    }
+
+    if (Number(user?.rakebackClaimedTotal || 0) > 0) {
+      items.push({
+        id: 'rakeback-rollover',
+        type: 'Rakeback',
+        label: 'Real-Time Rakeback Bonus',
+        requiredAmount: Math.round(Number(user.rakebackClaimedTotal || 0)),
+        completedAmount: Math.round(Number(user.rakebackClaimedTotal || 0)),
+        status: 'completed',
+        createdAt: user.updatedAt || user.createdAt,
+      });
+    }
+
+    if (user?.lastWeeklyClaimAt) {
+      items.push({
+        id: 'vip-cashback-rollover',
+        type: 'VIP bonuses',
+        label: 'VIP Weekly Cashback Bonus',
+        requiredAmount: Math.max(10, Math.round(Number(user.totalWageredReal || 0) * 0.05)),
+        completedAmount: Math.max(10, Math.round(Number(user.totalWageredReal || 0) * 0.05)),
+        status: 'completed',
+        createdAt: user.lastWeeklyClaimAt,
+      });
+    }
+
+    items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    res.json({
+      items,
+      summary: {
+        totalRequired: totalDep,
+        totalCompleted: Math.min(totalDep, totalWagered),
+        remaining: Math.max(0, Math.round((totalDep - totalWagered) * 100) / 100),
+        wageringRequirementMet: totalWagered >= totalDep,
+      },
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to load rollover tracking.' });
+  }
+});
+
+// Affiliate Summary & Withdraw to Wallet API
+app.get('/api/affiliate/summary', requireAuth, async (req, res) => {
+  try {
+    const user = await db.findUserById(String(req.user._id));
+    const refCode = String(user?.referralCode || '').toUpperCase();
+    const friends = refCode ? await db.findUsersByReferredBy(refCode) : [];
+    const validFriends = friends.filter((f) => Number(f.totalDeposited || 0) > 0).length;
+    const totalFriends = friends.length;
+
+    let tier = 'Bronze';
+    let commissionPct = 10;
+    let nextTier = 'Silver';
+    let nextTarget = 5;
+    if (validFriends >= 30) {
+      tier = 'Platinum';
+      commissionPct = 15;
+      nextTier = 'Max';
+      nextTarget = 30;
+    } else if (validFriends >= 15) {
+      tier = 'Gold';
+      commissionPct = 13;
+      nextTier = 'Platinum';
+      nextTarget = 30;
+    } else if (validFriends >= 5) {
+      tier = 'Silver';
+      commissionPct = 12;
+      nextTier = 'Gold';
+      nextTarget = 15;
+    }
+
+    const totalEarned = Math.round((Number(user?.referralEarnings || 0) + Number(user?.affiliateWithdrawnTotal || 0)) * 100) / 100;
+    const availableToWithdraw = Math.round(Number(user?.referralEarnings || 0) * 100) / 100;
+
+    res.json({
+      referralCode: refCode,
+      tier,
+      commissionPct,
+      nextTier,
+      nextTarget,
+      validFriends,
+      totalFriends,
+      todayIncome: 0,
+      yesterdayIncome: 0,
+      availableToWithdraw,
+      totalEarned,
+      withdrawnTotal: Math.round(Number(user?.affiliateWithdrawnTotal || 0) * 100) / 100,
+      history: Array.isArray(user?.affiliateWithdrawHistory) ? user.affiliateWithdrawHistory.slice(0, 20) : [],
+      friendsList: friends.slice(0, 20).map((f) => ({
+        name: f.displayName || f.accountHandle || maskPhone(f.phoneNumber),
+        deposited: Number(f.totalDeposited || 0) > 0,
+        joinedAt: f.createdAt,
+      })),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to load affiliate dashboard.' });
+  }
+});
+
+app.post('/api/affiliate/withdraw', requireAuth, async (req, res) => {
+  try {
+    const user = await db.findUserById(String(req.user._id));
+    const available = Math.round(Number(user?.referralEarnings || 0) * 100) / 100;
+    if (available < 10) {
+      return res.status(400).json({
+        error: 'Minimum 10 PKR in affiliate referral rewards required to withdraw to wallet.',
+      });
+    }
+    await db.adjustBalanceAtomic(String(user._id), 'real', available);
+    const updated = await db.updateUserById(String(user._id), {
+      $set: { referralEarnings: 0 },
+      $inc: { affiliateWithdrawnTotal: available },
+      $push: {
+        affiliateWithdrawHistory: {
+          $each: [{ amount: available, createdAt: new Date() }],
+          $position: 0,
+          $slice: 20,
+        },
+      },
+    });
+    if (updated) emitUserBalances(updated);
+    res.json({
+      ok: true,
+      transferred: available,
+      user: sanitizeUser(updated),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to transfer affiliate rewards.' });
+  }
+});
+
+// Bonus Rain Drop Claim & Bonus Center Claim All API
+app.post('/api/rewards/bonus-rain', requireAuth, async (req, res) => {
+  try {
+    const user = await db.findUserById(String(req.user._id));
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    if (user.bonusRestricted) {
+      return res.status(403).json({ error: 'Account is restricted from promotional bonuses.' });
+    }
+    const lastClaim = user.bonusRainLastClaimAt ? new Date(user.bonusRainLastClaimAt).getTime() : 0;
+    const cooldownMs = 4 * 3600 * 1000;
+    if (Date.now() - lastClaim < cooldownMs) {
+      const minsLeft = Math.ceil((cooldownMs - (Date.now() - lastClaim)) / 60000);
+      return res.status(429).json({
+        error: `Bonus Rain already claimed for this drop window. Next drop available in ~${minsLeft} mins.`,
+      });
+    }
+    const dropFun = 100;
+    await db.adjustBalanceAtomic(String(user._id), 'fun', dropFun);
+    const updated = await db.updateUserById(String(user._id), {
+      $set: { bonusRainLastClaimAt: new Date() },
+    });
+    if (updated) emitUserBalances(updated);
+    res.json({
+      ok: true,
+      awardedFun: dropFun,
+      user: sanitizeUser(updated),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to claim Bonus Rain.' });
+  }
+});
+
+app.post('/api/rewards/claim-all', requireAuth, async (req, res) => {
+  try {
+    let user = await db.findUserById(String(req.user._id));
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    if (user.bonusRestricted) {
+      return res.status(403).json({ error: 'Account is restricted from promotional bonuses.' });
+    }
+
+    let claimedFun = 0;
+    let claimedReal = 0;
+    const claimedLabels = [];
+
+    // 1. Check daily streak
+    const streakState = computeLoginStreakState(user);
+    if (streakState.readyToClaim) {
+      const rewardFun = streakState.nextRewardFun || 50;
+      await db.adjustBalanceAtomic(String(user._id), 'fun', rewardFun);
+      const nextStreak = (user.lastLoginStreakDate === getYesterdayKey() ? Number(user.loginStreakCount || 0) : 0) + 1;
+      user = await db.updateUserById(String(user._id), {
+        $set: { loginStreakCount: nextStreak, lastLoginStreakDate: getTodayKey() },
+        $inc: { streakTotalFunEarned: rewardFun },
+      });
+      claimedFun += rewardFun;
+      claimedLabels.push(`Day ${streakState.cycleDay} Check-In (+${rewardFun} FC)`);
+    }
+
+    // 2. Check Bonus Rain
+    const lastRain = user.bonusRainLastClaimAt ? new Date(user.bonusRainLastClaimAt).getTime() : 0;
+    if (Date.now() - lastRain >= 4 * 3600 * 1000) {
+      await db.adjustBalanceAtomic(String(user._id), 'fun', 100);
+      user = await db.updateUserById(String(user._id), {
+        $set: { bonusRainLastClaimAt: new Date() },
+      });
+      claimedFun += 100;
+      claimedLabels.push('Bonus Rain (+100 FC)');
+    }
+
+    // 3. Check VIP Daily Bonus if eligible
+    const hasDep = Number(user.totalDeposited || 0) > 0;
+    const lastDaily = user.lastDailyClaimAt ? new Date(user.lastDailyClaimAt).getTime() : 0;
+    if (hasDep && Date.now() >= lastDaily + 24 * 3600 * 1000) {
+      const vip = computeVipTier(user.totalWageredReal);
+      await db.adjustBalanceAtomic(String(user._id), 'fun', vip.dailyFun);
+      await db.adjustBalanceAtomic(String(user._id), 'real', vip.dailyReal);
+      user = await db.updateUserById(String(user._id), {
+        $set: { lastDailyClaimAt: new Date() },
+      });
+      claimedFun += vip.dailyFun;
+      claimedReal += vip.dailyReal;
+      claimedLabels.push(`VIP Daily (+${vip.dailyFun} FC, +${vip.dailyReal} PKR)`);
+    }
+
+    if (user) emitUserBalances(user);
+    res.json({
+      ok: true,
+      claimedFun,
+      claimedReal,
+      claimedLabels,
+      user: sanitizeUser(user),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to claim available bonuses.' });
   }
 });
 
@@ -5914,8 +6332,8 @@ app.post('/api/support/tickets', requireAuth, async (req, res) => {
     }
     const ticket = await db.createSupportTicket({
       userId: req.user._id,
-      phoneNumber: req.user.phoneNumber,
-      displayName: req.user.displayName || maskPhone(req.user.phoneNumber),
+      phoneNumber: req.user.phoneNumber || req.user.accountHandle || String(req.user._id),
+      displayName: req.user.displayName || req.user.accountHandle || maskPhone(req.user.phoneNumber),
       subject,
       text,
       imageData,

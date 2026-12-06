@@ -194,6 +194,7 @@
         const compactCache = JSON.stringify({
           id: uid,
           phoneNumber: phone,
+          accountHandle: user.accountHandle || '',
           displayName: uname,
           funBalance: Number(user.funBalance ?? 0),
           realBalance: Number(user.realBalance ?? 0),
@@ -280,15 +281,20 @@
     lobbySearch: '',
     showAllGames: false,
     hideBalances: lsGet('skywing_hide_bal') === '1',
-    theme: lsGet('skywing_theme') === 'midnight-gold' ? 'midnight-gold' : 'classic',
+    theme: lsGet('skywing_theme') === 'midnight-gold' || lsGet('skywing_theme') === 'new-skin' ? 'new-skin' : 'classic',
     lang: lsGet('skywing_lang') === 'ur' ? 'ur' : 'en',
     promoSlide: 0,
     depositStep: 0,
+    depSpeed: 'normal',
     selectedDepositChannel: 'Easypaisa',
     selectedDepositMin: 100,
     selectedDepositMax: 100000,
     depositOrderNo: '',
     txModalTab: 'deposit',
+    loginMode: 'account',
+    regMode: 'phone',
+    rolloverFilter: 'all',
+    affTab: 'overview',
     promoWheelAngle: 0,
     promoWheelBusy: false,
     notifications: [
@@ -800,10 +806,16 @@
 
     // Auth Modal
     authModal: document.getElementById('authModal'),
+    authLangEnBtn: document.getElementById('authLangEnBtn'),
+    authLangUrBtn: document.getElementById('authLangUrBtn'),
     authTabLogin: document.getElementById('authTabLogin'),
     authTabRegister: document.getElementById('authTabRegister'),
     authErrorBox: document.getElementById('authErrorBox'),
     loginForm: document.getElementById('loginForm'),
+    loginSubTabs: document.getElementById('loginSubTabs'),
+    loginAccountFieldGroup: document.getElementById('loginAccountFieldGroup'),
+    loginAccountInput: document.getElementById('loginAccountInput'),
+    loginPhoneFieldGroup: document.getElementById('loginPhoneFieldGroup'),
     loginPhone: document.getElementById('loginPhone'),
     loginPassword: document.getElementById('loginPassword'),
     loginRememberCheck: document.getElementById('loginRememberCheck'),
@@ -815,6 +827,10 @@
     instantDemoLoginBtn: document.getElementById('instantDemoLoginBtn'),
     openForgotResetBtn: document.getElementById('openForgotResetBtn'),
     registerForm: document.getElementById('registerForm'),
+    regSubTabs: document.getElementById('regSubTabs'),
+    regAccountFieldGroup: document.getElementById('regAccountFieldGroup'),
+    regAccountInput: document.getElementById('regAccountInput'),
+    regPhoneFieldGroup: document.getElementById('regPhoneFieldGroup'),
     regPhone: document.getElementById('regPhone'),
     regName: document.getElementById('regName'),
     regRefCode: document.getElementById('regRefCode'),
@@ -841,6 +857,7 @@
     profileAvatarInitial: document.getElementById('profileAvatarInitial'),
     editDisplayNameBtn: document.getElementById('editDisplayNameBtn'),
     profileUserId: document.getElementById('profileUserId'),
+    profileCopyIdBtn: document.getElementById('profileCopyIdBtn'),
     profileRefreshBtn: document.getElementById('profileRefreshBtn'),
     profileRolloverStatus: document.getElementById('profileRolloverStatus'),
     profileSavedPayoutCount: document.getElementById('profileSavedPayoutCount'),
@@ -895,8 +912,10 @@
     depositSuccessBox: document.getElementById('depositSuccessBox'),
     depositForm: document.getElementById('depositForm'),
     depStep0: document.getElementById('depStep0'),
+    depSpeedToggle: document.getElementById('depSpeedToggle'),
     dep8MethodGrid: document.getElementById('dep8MethodGrid'),
     depGoStep1Btn: document.getElementById('depGoStep1Btn'),
+    depCreatingOverlay: document.getElementById('depCreatingOverlay'),
     depCheckoutLightSheet: document.getElementById('depCheckoutLightSheet'),
     depLangEnBtn: document.getElementById('depLangEnBtn'),
     depLangUrBtn: document.getElementById('depLangUrBtn'),
@@ -1003,6 +1022,7 @@
 
     newTicketToggleBtn: document.getElementById('newTicketToggleBtn'),
     newTicketForm: document.getElementById('newTicketForm'),
+    supportCatGrid: document.getElementById('supportCatGrid'),
     newTicketSubject: document.getElementById('newTicketSubject'),
     newTicketText: document.getElementById('newTicketText'),
     newTicketImage: document.getElementById('newTicketImage'),
@@ -1060,6 +1080,77 @@
     wheelGoDepositBtn: document.getElementById('wheelGoDepositBtn'),
     wheelGoReferBtn: document.getElementById('wheelGoReferBtn'),
     floatingWheelTrigger: document.getElementById('floatingWheelTrigger'),
+
+    // 8 Dedicated Screen Modals (Rules, Bet History, Rollover, Promos, Bonus Center, Rain, Check-In, Affiliate)
+    wheelRulesModal: document.getElementById('wheelRulesModal'),
+    betHistoryModal: document.getElementById('betHistoryModal'),
+    bhDaysSelect: document.getElementById('bhDaysSelect'),
+    bhGameSelect: document.getElementById('bhGameSelect'),
+    bhStatusSelect: document.getElementById('bhStatusSelect'),
+    bhTotalCount: document.getElementById('bhTotalCount'),
+    bhTotalWager: document.getElementById('bhTotalWager'),
+    bhTotalPayout: document.getElementById('bhTotalPayout'),
+    betHistoryList: document.getElementById('betHistoryList'),
+
+    rolloverModal: document.getElementById('rolloverModal'),
+    rolloverFilterTabs: document.getElementById('rolloverFilterTabs'),
+    rolloverRemainingAmt: document.getElementById('rolloverRemainingAmt'),
+    rolloverUnlockState: document.getElementById('rolloverUnlockState'),
+    rolloverList: document.getElementById('rolloverList'),
+
+    promotionsModal: document.getElementById('promotionsModal'),
+    promotionsCardsGrid: document.getElementById('promotionsCardsGrid'),
+
+    bonusCenterModal: document.getElementById('bonusCenterModal'),
+    bonusClaimAllBtn: document.getElementById('bonusClaimAllBtn'),
+    bcPromoInput: document.getElementById('bcPromoInput'),
+    bcPromoClaimBtn: document.getElementById('bcPromoClaimBtn'),
+    bcOpenWheelBtn: document.getElementById('bcOpenWheelBtn'),
+    bcRainCountdown: document.getElementById('bcRainCountdown'),
+    bcOpenRainBtn: document.getElementById('bcOpenRainBtn'),
+    bcCheckinStatus: document.getElementById('bcCheckinStatus'),
+    bcOpenCheckinBtn: document.getElementById('bcOpenCheckinBtn'),
+    bcGoDepositBtn: document.getElementById('bcGoDepositBtn'),
+    bcVipTierTag: document.getElementById('bcVipTierTag'),
+    bcVipProgressFill: document.getElementById('bcVipProgressFill'),
+    bcVipProgressText: document.getElementById('bcVipProgressText'),
+    bcRakebackAmt: document.getElementById('bcRakebackAmt'),
+    bcClaimRakebackBtn: document.getElementById('bcClaimRakebackBtn'),
+    bcWeeklyAmt: document.getElementById('bcWeeklyAmt'),
+    bcOpenVipBtn: document.getElementById('bcOpenVipBtn'),
+
+    bonusRainModal: document.getElementById('bonusRainModal'),
+    bonusRainCountdown: document.getElementById('bonusRainCountdown'),
+    bonusRainStatusBox: document.getElementById('bonusRainStatusBox'),
+    claimBonusRainBtn: document.getElementById('claimBonusRainBtn'),
+
+    checkinModal: document.getElementById('checkinModal'),
+    ciStreakBadge: document.getElementById('ciStreakBadge'),
+    ciTotalDaysText: document.getElementById('ciTotalDaysText'),
+    ciTotalEarnedText: document.getElementById('ciTotalEarnedText'),
+    ci7DayGrid: document.getElementById('ci7DayGrid'),
+    ciClaimTodayBtn: document.getElementById('ciClaimTodayBtn'),
+
+    affiliateModal: document.getElementById('affiliateModal'),
+    affLevelBadge: document.getElementById('affLevelBadge'),
+    affTabsBar: document.getElementById('affTabsBar'),
+    affTabOverview: document.getElementById('affTabOverview'),
+    affTabRewards: document.getElementById('affTabRewards'),
+    affTabRules: document.getElementById('affTabRules'),
+    affProgressText: document.getElementById('affProgressText'),
+    affProgressFill: document.getElementById('affProgressFill'),
+    affTodayIncome: document.getElementById('affTodayIncome'),
+    affYesterdayIncome: document.getElementById('affYesterdayIncome'),
+    affTotalRewards: document.getElementById('affTotalRewards'),
+    affTotalFriends: document.getElementById('affTotalFriends'),
+    affReferralLinkInput: document.getElementById('affReferralLinkInput'),
+    affCopyLinkBtn: document.getElementById('affCopyLinkBtn'),
+    affShareWaBtn: document.getElementById('affShareWaBtn'),
+    affShareFbBtn: document.getElementById('affShareFbBtn'),
+    affShareTgBtn: document.getElementById('affShareTgBtn'),
+    affAvailBalance: document.getElementById('affAvailBalance'),
+    affWithdrawBtn: document.getElementById('affWithdrawBtn'),
+    affHistoryList: document.getElementById('affHistoryList'),
   };
 
   // ==========================================================================
@@ -1296,7 +1387,7 @@
     showToast(`Switched to ${state.currencyMode === 'real' ? 'Real Money (PKR)' : 'Fun Credits (FC)'}`);
   });
   el.headerRewardsBtn?.addEventListener('click', () => {
-    openRewardsFlow();
+    openBonusCenterModal();
   });
 
   // ==========================================================================
@@ -1597,9 +1688,10 @@
     }
 
     if (el.toggleMoreGamesBtn) {
+      const totalCards = el.gameLobbyBar ? el.gameLobbyBar.querySelectorAll('.game-lobby-card').length : 30;
       const canToggleMore = state.lobbyCategory === 'all' && !q;
       el.toggleMoreGamesBtn.classList.toggle('hidden', !canToggleMore);
-      el.toggleMoreGamesBtn.textContent = state.showAllGames ? 'Show Less ‹' : 'More (29) ›';
+      el.toggleMoreGamesBtn.textContent = state.showAllGames ? 'Show Less ‹' : `More (${totalCards}) ›`;
     }
 
     if (el.lobbyEmptySearch) {
@@ -2253,10 +2345,49 @@
     return null;
   }
 
+  function setLoginSubMode(mode) {
+    state.loginMode = mode === 'phone' ? 'phone' : 'account';
+    el.loginSubTabs?.querySelectorAll('[data-login-mode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.loginMode === state.loginMode);
+    });
+    el.loginAccountFieldGroup?.classList.toggle('hidden', state.loginMode !== 'account');
+    el.loginPhoneFieldGroup?.classList.toggle('hidden', state.loginMode !== 'phone');
+  }
+
+  function setRegSubMode(mode) {
+    state.regMode = mode === 'account' ? 'account' : 'phone';
+    el.regSubTabs?.querySelectorAll('[data-reg-mode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.regMode === state.regMode);
+    });
+    el.regAccountFieldGroup?.classList.toggle('hidden', state.regMode !== 'account');
+    el.regPhoneFieldGroup?.classList.toggle('hidden', state.regMode !== 'phone');
+  }
+
+  el.loginSubTabs?.querySelectorAll('[data-login-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      el.authErrorBox?.classList.add('hidden');
+      setLoginSubMode(btn.dataset.loginMode);
+    });
+  });
+  el.regSubTabs?.querySelectorAll('[data-reg-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      el.authErrorBox?.classList.add('hidden');
+      setRegSubMode(btn.dataset.regMode);
+    });
+  });
+
   function applyRememberedCredentialsToForm() {
     const saved = readRememberedCredentials();
     if (saved) {
-      if (el.loginPhone && !el.loginPhone.value) el.loginPhone.value = saved.phone || '';
+      const idVal = String(saved.phone || '');
+      const isPhoneCred = /^(\+?92|0?3)\d{9}$/.test(idVal.replace(/[\s\-()]/g, ''));
+      if (isPhoneCred) {
+        if (el.loginPhone && !el.loginPhone.value) el.loginPhone.value = idVal;
+        setLoginSubMode('phone');
+      } else {
+        if (el.loginAccountInput && !el.loginAccountInput.value) el.loginAccountInput.value = idVal;
+        setLoginSubMode('account');
+      }
       if (el.loginPassword && !el.loginPassword.value) el.loginPassword.value = saved.password || '';
       if (el.loginRememberCheck) el.loginRememberCheck.checked = true;
     }
@@ -2289,6 +2420,8 @@
     if (savedRef && el.regRefCode && !el.regRefCode.value) {
       el.regRefCode.value = savedRef;
     }
+    setLoginSubMode(state.loginMode || 'account');
+    setRegSubMode(state.regMode || 'phone');
     applyRememberedCredentialsToForm();
     if (defaultTab === 'register') {
       el.authTabRegister?.click();
@@ -2301,7 +2434,7 @@
   function updateUserUI() {
     const isAuthed = Boolean(state.user);
     if (state.user) {
-      const displayName = String(state.user.displayName || state.user.phoneNumber || 'Player').trim();
+      const displayName = String(state.user.displayName || state.user.accountHandle || state.user.phoneNumber || 'Player').trim();
       const shortId = String(state.user.id || state.user._id || '---').slice(-6).toUpperCase();
       if (el.headerAccountName) {
         el.headerAccountName.textContent = displayName;
@@ -2311,7 +2444,7 @@
       if (el.profileAvatarInitial) {
         el.profileAvatarInitial.textContent = String(displayName || 'S').trim().charAt(0).toUpperCase() || 'S';
       }
-      if (el.profilePhone) el.profilePhone.textContent = state.user.phoneNumber || '-';
+      if (el.profilePhone) el.profilePhone.textContent = state.user.phoneNumber || state.user.accountHandle || '-';
       if (el.profileName) el.profileName.textContent = state.user.displayName || displayName;
       if (el.profileUserId) el.profileUserId.textContent = `ID ${shortId}`;
       if (el.profileFunBalance) {
@@ -2535,9 +2668,11 @@
   });
 
   el.sendOtpBtn?.addEventListener('click', () => {
-    const idVal = String(el.loginPhone?.value || '').trim();
+    const idVal = state.loginMode === 'phone'
+      ? String(el.loginPhone?.value || '').trim()
+      : String(el.loginAccountInput?.value || '').trim();
     if (!idVal) {
-      showAuthError('Enter your mobile number or email first.');
+      showAuthError(state.loginMode === 'phone' ? 'Enter your +92 / 03XX mobile number first.' : 'Enter your email or username first.');
       return;
     }
     if (el.otpStatusHint) {
@@ -2576,8 +2711,12 @@
         });
         syncGamesLobbyUI();
         el.gameLobbyBar?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (target === 'promotions') {
+        openPromotionsModal();
       } else if (target === 'bonuses') {
-        openRewardsFlow();
+        openBonusCenterModal();
+      } else if (target === 'rain') {
+        openBonusRainModal();
       } else if (target === 'crash') {
         returnToGameLobby();
         state.lobbyCategory = 'crash';
@@ -2587,14 +2726,17 @@
         syncGamesLobbyUI();
         el.gameLobbyBar?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else if (target === 'affiliate') {
-        if (!state.user) openAuthModal('register');
-        else openRewardsFlow();
+        openAffiliateModal();
       } else if (target === 'deposit') {
         openDepositFlow();
       } else if (target === 'withdraw') {
         openWithdrawFlow();
       } else if (target === 'transactions') {
         openTransactionModal('deposit');
+      } else if (target === 'bethistory') {
+        openBetHistoryModal();
+      } else if (target === 'rollover') {
+        openRolloverModal();
       } else if (target === 'support') {
         openSupportFlow();
       } else if (target === 'settings') {
@@ -2612,10 +2754,9 @@
         returnToGameLobby();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (target === 'promotions') {
-        openRewardsFlow();
+        openPromotionsModal();
       } else if (target === 'affiliate') {
-        if (!state.user) openAuthModal('register');
-        else openRewardsFlow();
+        openAffiliateModal();
       } else if (target === 'deposit') {
         openDepositFlow();
       } else if (target === 'account') {
@@ -2685,10 +2826,13 @@
   el.loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     el.authErrorBox?.classList.add('hidden');
-    const rawIdentifier = String(el.loginPhone?.value || '').trim();
+    const rawIdentifier =
+      state.loginMode === 'phone'
+        ? normalizePakPhone(el.loginPhone?.value) || String(el.loginPhone?.value || '').trim()
+        : String(el.loginAccountInput?.value || '').trim();
     const password = String(el.loginPassword?.value || '');
     if (!rawIdentifier) {
-      showAuthError('Enter your mobile number or username.');
+      showAuthError(state.loginMode === 'phone' ? 'Enter your +92 / 03XX mobile number.' : 'Enter your email or username.');
       return;
     }
     if (!password) {
@@ -2696,7 +2840,7 @@
       return;
     }
     const submitBtn = document.getElementById('loginSubmitBtn') || el.loginForm.querySelector('button[type="submit"]');
-    const origLabel = submitBtn ? submitBtn.textContent : 'Log In & Play';
+    const origLabel = submitBtn ? submitBtn.textContent : 'Login & Play';
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Logging in...';
@@ -2731,7 +2875,7 @@
             ? 'Too many login attempts. Please wait a minute and try again.'
             : res.status >= 500
               ? 'Server busy during login. Please try again in a moment.'
-              : 'Invalid mobile number/username or password.';
+              : 'Invalid account/mobile number or password.';
         showAuthError(data.error || fallbackErr);
         return;
       }
@@ -2795,7 +2939,7 @@
       ['authModal', 'forgotPasswordModal', 'termsModal', 'playModeSelectModal'].forEach(closeModal);
       updateUserUI();
       fetchMyTransactions();
-      showToast(`Welcome back, ${state.user.displayName || state.user.phoneNumber}!`);
+      showToast(`Welcome back, ${state.user.displayName || state.user.accountHandle || state.user.phoneNumber}!`);
     } catch (err) {
       if (err && err.name === 'AbortError') {
         showAuthError('Login timed out. Please check your connection and try again.');
@@ -2820,17 +2964,47 @@
       showToast(msg, true);
       return;
     }
-    const cleanPhone = normalizePakPhone(el.regPhone?.value);
-    if (!PK_PHONE_REGEX.test(cleanPhone)) {
-      showAuthError('Enter a valid 11-digit Pakistani mobile number starting with 03 (e.g. 03001234567).');
-      return;
+
+    let registerPayload = null;
+    if (state.regMode === 'account') {
+      const acct = String(el.regAccountInput?.value || '').trim();
+      if (acct.length < 4 || acct.length > 48) {
+        showAuthError('Enter a valid email or username (at least 4 characters).');
+        return;
+      }
+      registerPayload = {
+        mode: 'account',
+        accountHandle: acct.toLowerCase(),
+        email: acct.includes('@') ? acct.toLowerCase() : undefined,
+        displayName: el.regName?.value || acct.split('@')[0],
+        referralCode: String(el.regRefCode?.value || '').trim().toUpperCase(),
+        password: el.regPassword?.value || '',
+        acceptedTerms: true,
+        deviceFingerprint: DEVICE_FINGERPRINT,
+      };
+    } else {
+      const cleanPhone = normalizePakPhone(el.regPhone?.value);
+      if (!PK_PHONE_REGEX.test(cleanPhone)) {
+        showAuthError('Enter a valid Pakistani mobile number starting with 03 or +92 3XX (e.g. 3001234567).');
+        return;
+      }
+      registerPayload = {
+        mode: 'phone',
+        phoneNumber: cleanPhone,
+        displayName: el.regName?.value || '',
+        referralCode: String(el.regRefCode?.value || '').trim().toUpperCase(),
+        password: el.regPassword?.value || '',
+        acceptedTerms: true,
+        deviceFingerprint: DEVICE_FINGERPRINT,
+      };
     }
+
     if ((el.regPassword?.value || '').length < 6) {
       showAuthError('Password must be at least 6 characters.');
       return;
     }
-    const submitBtn = el.registerForm.querySelector('button[type="submit"]');
-    const origLabel = submitBtn ? submitBtn.textContent : 'Create Account & Claim Bonus';
+    const submitBtn = document.getElementById('regSubmitBtn') || el.registerForm.querySelector('button[type="submit"]');
+    const origLabel = submitBtn ? submitBtn.textContent : 'Sign Up & Claim Bonus';
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Creating Account...';
@@ -2845,14 +3019,7 @@
           'Content-Type': 'application/json',
           'x-device-fingerprint': DEVICE_FINGERPRINT,
         },
-        body: JSON.stringify({
-          phoneNumber: cleanPhone,
-          displayName: el.regName?.value || '',
-          referralCode: String(el.regRefCode?.value || '').trim().toUpperCase(),
-          password: el.regPassword?.value || '',
-          acceptedTerms: true,
-          deviceFingerprint: DEVICE_FINGERPRINT,
-        }),
+        body: JSON.stringify(registerPayload),
       });
       const text = await res.text();
       let data = {};
@@ -2884,7 +3051,7 @@
       if (state.user.bonusRestricted) {
         showToast('Account created (Bonus privileges restricted due to multi-device match).');
       } else {
-        showToast(`Account created! Welcome to SkyWing, ${state.user.displayName}.`);
+        showToast(`Account created! Welcome to SkyWings Crash, ${state.user.displayName}.`);
       }
     } catch (err) {
       if (err && err.name === 'AbortError') {
@@ -3511,6 +3678,7 @@
     state.depositStep = step;
     const isLight = step >= 1;
 
+    el.depCreatingOverlay?.classList.add('hidden');
     el.depositModalCard?.classList.toggle('is-checkout-light', isLight);
     el.depositDarkHeader?.classList.toggle('hidden', isLight);
     el.depStep0?.classList.toggle('hidden', step !== 0);
@@ -3561,6 +3729,16 @@
     }
   }
 
+  el.depSpeedToggle?.querySelectorAll('[data-dep-speed]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.depSpeed = btn.dataset.depSpeed === 'fast' ? 'fast' : 'normal';
+      el.depSpeedToggle.querySelectorAll('[data-dep-speed]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      showToast(state.depSpeed === 'fast' ? '⚡ Fast Priority QR channel selected' : 'Normal QR channel selected');
+    });
+  });
+
   el.depGoStep1Btn?.addEventListener('click', () => {
     el.depositErrorBox?.classList.add('hidden');
     const amount = Number(el.depAmount?.value || 0);
@@ -3571,14 +3749,18 @@
       el.depositErrorBox.classList.remove('hidden');
       return;
     }
-    state.depositOrderNo = `SB${Date.now().toString().slice(-8)}`;
+    state.depositOrderNo = `SW${Date.now().toString().slice(-8)}`;
     depCountdownSecs = 600;
     renderDepCountdown();
     if (el.depStep1Channel) el.depStep1Channel.textContent = state.selectedDepositChannel;
     if (el.depStep1Amt) el.depStep1Amt.textContent = `${amount.toLocaleString()} PKR`;
     if (el.depOrderNo) el.depOrderNo.textContent = `No ${state.depositOrderNo}`;
-    setDepositStep(1);
-    startDepositCountdown();
+    el.depStep0?.classList.add('hidden');
+    el.depCreatingOverlay?.classList.remove('hidden');
+    setTimeout(() => {
+      setDepositStep(1);
+      startDepositCountdown();
+    }, 420);
   });
 
   el.depBackToStep0Btn?.addEventListener('click', () => setDepositStep(0));
@@ -8159,6 +8341,17 @@
     el.newTicketForm?.classList.toggle('hidden');
   });
 
+  el.supportCatGrid?.querySelectorAll('.support-cat-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      el.supportCatGrid.querySelectorAll('.support-cat-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      const cat = btn.dataset.supCat || btn.textContent.trim();
+      if (el.newTicketSubject) {
+        el.newTicketSubject.value = `${cat}: `;
+        el.newTicketSubject.focus();
+      }
+    });
+  });
+
   el.newTicketForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const subject = el.newTicketSubject.value.trim();
@@ -8618,12 +8811,15 @@
   el.promoCarousel?.querySelectorAll('[data-promo-cta]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const cta = btn.dataset.promoCta;
-      if (cta === 'wheel') openPromoWheelModal();
+      if (cta === 'rain') openBonusRainModal();
+      else if (cta === 'wheel') openPromoWheelModal();
       else if (cta === 'promo') openModal('promoCodeModal');
-      else if (cta === 'rewards' || cta === 'affiliate') openRewardsFlow();
+      else if (cta === 'bonus') openBonusCenterModal();
+      else if (cta === 'affiliate') openAffiliateModal();
+      else if (cta === 'rewards') openRewardsFlow();
     });
   });
-  el.tickerCashbackBtn?.addEventListener('click', () => openRewardsFlow());
+  el.tickerCashbackBtn?.addEventListener('click', () => openBonusCenterModal());
 
   // Notifications Modal
   function renderNotificationsModal() {
@@ -8879,9 +9075,9 @@
     openModal('promoWheelModal');
   }
 
-  el.floatingWheelTrigger?.addEventListener('click', openPromoWheelModal);
+  el.floatingWheelTrigger?.addEventListener('click', openCheckinModal);
   el.promoWheelRulesBtn?.addEventListener('click', () => {
-    showToast('Recharge Rs 2,000 or invite 1 valid friend for 1 Lucky Wheel spin. Prizes credit Virtual FC rewards.');
+    openModal('wheelRulesModal');
   });
   el.wheelGoDepositBtn?.addEventListener('click', () => {
     closeModal('promoWheelModal');
@@ -8889,7 +9085,7 @@
   });
   el.wheelGoReferBtn?.addEventListener('click', () => {
     closeModal('promoWheelModal');
-    openRewardsFlow();
+    openAffiliateModal();
   });
 
   el.promoWheelSpinBtn?.addEventListener('click', () => {
@@ -8939,11 +9135,13 @@
 
   // Theme & Language (English / اردو) Controllers
   function applyThemePreference(themeName) {
-    state.theme = themeName === 'midnight-gold' ? 'midnight-gold' : 'classic';
+    const isNewSkin = themeName === 'new-skin' || themeName === 'midnight-gold';
+    state.theme = isNewSkin ? 'new-skin' : 'classic';
     lsSet('skywing_theme', state.theme);
-    document.body.classList.toggle('theme-midnight-gold', state.theme === 'midnight-gold');
+    document.body.classList.toggle('theme-new-skin', isNewSkin);
+    document.body.classList.toggle('theme-midnight-gold', isNewSkin);
     if (el.accThemeValue) {
-      el.accThemeValue.textContent = state.theme === 'midnight-gold' ? 'Midnight Gold ›' : 'Classic ›';
+      el.accThemeValue.textContent = isNewSkin ? 'New ›' : 'Classic ›';
     }
   }
   applyThemePreference(state.theme);
@@ -8975,10 +9173,29 @@
     });
     if (el.popularGamesHeading) el.popularGamesHeading.textContent = dict.popular_heading;
     if (el.accLangValue) el.accLangValue.textContent = state.lang === 'ur' ? 'اردو (Urdu) ›' : 'English ›';
+    el.authLangEnBtn?.classList.toggle('active', state.lang === 'en');
+    el.authLangUrBtn?.classList.toggle('active', state.lang === 'ur');
+    el.depLangEnBtn?.classList.toggle('active', state.lang === 'en');
+    el.depLangUrBtn?.classList.toggle('active', state.lang === 'ur');
   }
   applyLanguagePreference(state.lang);
 
+  el.authLangEnBtn?.addEventListener('click', () => {
+    applyLanguagePreference('en');
+    showToast('Language set to English');
+  });
+  el.authLangUrBtn?.addEventListener('click', () => {
+    applyLanguagePreference('ur');
+    showToast('زبان اردو میں تبدیل ہو گئی');
+  });
+
   // Account Drawer Menu Actions
+  el.profileCopyIdBtn?.addEventListener('click', () => {
+    const idText = String(el.profileUserId?.textContent || '').trim();
+    if (!idText) return;
+    copyValueWithButton(el.profileCopyIdBtn, idText, 'Copied');
+  });
+
   el.editDisplayNameBtn?.addEventListener('click', () => {
     if (!state.user) return;
     let editor = document.getElementById('inlineDisplayNameEditor');
@@ -8996,15 +9213,35 @@
       <button type="button" class="btn btn-emerald btn-xs" id="inlineNameSaveBtn">Save</button>
     `;
     parentSub.appendChild(editor);
-    document.getElementById('inlineNameSaveBtn')?.addEventListener('click', () => {
+    document.getElementById('inlineNameSaveBtn')?.addEventListener('click', async () => {
       const nextName = String(document.getElementById('inlineNameInput')?.value || '').trim();
-      if (nextName.length >= 2) {
-        state.user.displayName = nextName;
+      if (nextName.length < 2) {
+        showToast('Display name must be at least 2 characters.', true);
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/display-name', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${state.token}`,
+          },
+          body: JSON.stringify({ displayName: nextName }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.error || 'Could not save display name.', true);
+          return;
+        }
+        state.user = data.user || { ...state.user, displayName: nextName };
         saveSessionVault(state.token, state.user);
         updateUserUI();
-        showToast(`Display name updated to ${nextName}`);
+        showToast(`Display name updated to ${state.user.displayName || nextName}`);
+      } catch {
+        showToast('Network error saving display name.', true);
+      } finally {
+        editor.remove();
       }
-      editor.remove();
     });
   });
 
@@ -9021,13 +9258,11 @@
   });
   el.profileBetHistBtn?.addEventListener('click', () => {
     closeModal('profileModal');
-    if (!state.activeGameId) switchActiveGame('skywing-crash');
-    setSidebarTab('mine');
-    el.tabMyBets?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    openBetHistoryModal();
   });
   el.profileRolloverShortcutBtn?.addEventListener('click', () => {
     closeModal('profileModal');
-    openWithdrawFlow();
+    openRolloverModal();
   });
   el.profileVipClubBtn?.addEventListener('click', () => {
     closeModal('profileModal');
@@ -9035,24 +9270,19 @@
   });
   el.accMenuBonusBtn?.addEventListener('click', () => {
     closeModal('profileModal');
-    returnToGameLobby();
-    state.lobbyCategory = 'bonus';
-    el.lobbyCategoryFilters?.querySelectorAll('[data-lobby-cat]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.lobbyCat === 'bonus');
-    });
-    syncGamesLobbyUI();
+    openBonusCenterModal();
   });
   el.accMenuAffiliateBtn?.addEventListener('click', () => {
     closeModal('profileModal');
-    openRewardsFlow();
+    openAffiliateModal();
   });
   el.accMenuPromoBtn?.addEventListener('click', () => {
     closeModal('profileModal');
     openModal('promoCodeModal');
   });
   el.accMenuThemeBtn?.addEventListener('click', () => {
-    applyThemePreference(state.theme === 'classic' ? 'midnight-gold' : 'classic');
-    showToast(`Theme switched to ${state.theme === 'midnight-gold' ? 'Midnight Gold' : 'Classic Dark'}`);
+    applyThemePreference(state.theme === 'classic' ? 'new-skin' : 'classic');
+    showToast(`Theme switched to ${state.theme === 'new-skin' ? 'New Skin' : 'Classic'}`);
   });
   el.accMenuSettingsBtn?.addEventListener('click', () => {
     el.profileAudioSettingsSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -9060,6 +9290,581 @@
   el.accMenuLangBtn?.addEventListener('click', () => {
     applyLanguagePreference(state.lang === 'en' ? 'ur' : 'en');
     showToast(state.lang === 'ur' ? 'زبان اردو میں تبدیل ہو گئی' : 'Language switched to English');
+  });
+
+  // ==========================================================================
+  // 19) Dedicated Screens: Bet History, Rollover, Promotions, Bonus Center, Rain, Check-In, Affiliate
+  // ==========================================================================
+  function normalizeBhGameParam(val) {
+    const lower = String(val || 'all').toLowerCase();
+    if (lower === 'all') return 'all';
+    if (lower.includes('crash')) return 'skywing-crash';
+    if (lower.includes('chicken')) return 'chicken-road';
+    if (lower.includes('gtx')) return 'gtx';
+    if (lower.includes('plinko')) return 'plinko';
+    if (lower.includes('mines')) return 'mines';
+    if (lower.includes('slot')) return 'slots';
+    if (lower.includes('roulette')) return 'roulette';
+    return lower;
+  }
+
+  async function loadAndRenderBetHistory() {
+    if (!state.token || !el.betHistoryList) return;
+    const days = String(el.bhDaysSelect?.value || '7');
+    const game = normalizeBhGameParam(el.bhGameSelect?.value || 'all');
+    const rawSt = String(el.bhStatusSelect?.value || 'all');
+    const status = rawSt === 'win' ? 'won' : rawSt === 'loss' ? 'lost' : 'all';
+
+    el.betHistoryList.innerHTML = '<span class="form-hint">Loading bet records...</span>';
+    try {
+      const res = await fetch(
+        `/api/games/history/my?days=${encodeURIComponent(days)}&game=${encodeURIComponent(game)}&status=${encodeURIComponent(status)}`,
+        { headers: { Authorization: `Bearer ${state.token}` } }
+      );
+      const data = await res.json();
+      const bets = Array.isArray(data.bets) ? data.bets : [];
+
+      let sumWager = 0;
+      let sumPayout = 0;
+      bets.forEach((b) => {
+        sumWager += Number(b.betAmount || 0);
+        sumPayout += Number(b.payout || 0);
+      });
+      if (el.bhTotalCount) el.bhTotalCount.textContent = String(bets.length);
+      if (el.bhTotalWager) el.bhTotalWager.textContent = `Rs ${sumWager.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+      if (el.bhTotalPayout) el.bhTotalPayout.textContent = `Rs ${sumPayout.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+      if (!bets.length) {
+        el.betHistoryList.innerHTML = '<div class="empty-state">No bets match the selected filters yet.</div>';
+        return;
+      }
+
+      el.betHistoryList.innerHTML = bets
+        .map((b) => {
+          const won = Number(b.payout || 0) > 0;
+          const mult = b.cashoutMultiplier || b.crashedAt || 1;
+          const gLabel = GAME_LABELS[b.game || 'skywing-crash'] || b.game || 'SkyWings Crash';
+          const ts = new Date(b.createdAt || Date.now()).toLocaleString();
+          return `
+            <div class="bh-bet-row">
+              <div>
+                <strong>${escapeHtml(gLabel)}</strong>
+                <span class="bh-meta tabular-nums">#${escapeHtml(String(b.roundNumber || '-'))} · ${escapeHtml(ts)} · ${escapeHtml(String(b.currencyMode || 'fun').toUpperCase())}</span>
+              </div>
+              <div class="bh-right-col tabular-nums">
+                <span class="tx-status-pill ${won ? 'approved' : 'rejected'}">${won ? `Won ${Number(mult).toFixed(2)}x` : 'Crashed'}</span>
+                <strong>${won ? `+${Number(b.payout).toLocaleString()}` : `-${Number(b.betAmount || 0).toLocaleString()}`}</strong>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    } catch {
+      el.betHistoryList.innerHTML = '<div class="empty-state">Could not load bet history. Please try again.</div>';
+    }
+  }
+
+  function openBetHistoryModal() {
+    if (!state.user) {
+      openAuthModal('login');
+      return;
+    }
+    openModal('betHistoryModal');
+    loadAndRenderBetHistory();
+  }
+
+  el.bhDaysSelect?.addEventListener('change', loadAndRenderBetHistory);
+  el.bhGameSelect?.addEventListener('change', loadAndRenderBetHistory);
+  el.bhStatusSelect?.addEventListener('change', loadAndRenderBetHistory);
+
+  // Rollover Modal Controller
+  function renderRolloverList(items) {
+    if (!el.rolloverList) return;
+    const filtered = (items || []).filter((item) => {
+      if (state.rolloverFilter === 'all') return true;
+      return item.status === state.rolloverFilter;
+    });
+    if (!filtered.length) {
+      el.rolloverList.innerHTML = '<div class="empty-state">No rollover records for this status yet.</div>';
+      return;
+    }
+    el.rolloverList.innerHTML = filtered
+      .map((item) => {
+        const req = Math.max(1, Number(item.requiredAmount || 0));
+        const comp = Math.min(req, Number(item.completedAmount || 0));
+        const pct = Math.min(100, Math.round((comp / req) * 100));
+        const stCls = item.status === 'completed' ? 'approved' : item.status === 'canceled' ? 'rejected' : 'pending';
+        const stText = item.status === 'completed' ? 'Completed' : item.status === 'canceled' ? 'Canceled' : 'In Progress';
+        return `
+          <div class="rollover-item-card tabular-nums">
+            <div class="rollover-item-top">
+              <div>
+                <strong>${escapeHtml(item.label || item.type || 'Rollover')}</strong>
+                <span style="display:block;font-size:0.72rem;color:#94a3b8;">${escapeHtml(new Date(item.createdAt || Date.now()).toLocaleDateString())}</span>
+              </div>
+              <span class="tx-status-pill ${stCls}">${stText}</span>
+            </div>
+            <div class="vip-progress-track" style="margin:6px 0 4px;">
+              <div class="vip-progress-fill" style="width:${pct}%;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:#cbd5e1;">
+              <span>Wagered: Rs ${comp.toLocaleString()}</span>
+              <span>Target: Rs ${Number(item.requiredAmount || 0).toLocaleString()} (${pct}%)</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  let cachedRolloverItems = [];
+  async function openRolloverModal() {
+    if (!state.user) {
+      openAuthModal('login');
+      return;
+    }
+    openModal('rolloverModal');
+    if (el.rolloverList) el.rolloverList.innerHTML = '<span class="form-hint">Loading rollover tracker...</span>';
+    try {
+      const res = await fetch('/api/rollover/my', {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      const data = await res.json();
+      cachedRolloverItems = Array.isArray(data.items) ? data.items : [];
+      const sum = data.summary || {};
+      if (el.rolloverRemainingAmt) {
+        el.rolloverRemainingAmt.textContent = `Rs ${Number(sum.remaining || 0).toLocaleString()}`;
+      }
+      if (el.rolloverUnlockState) {
+        const met = Boolean(sum.wageringRequirementMet);
+        el.rolloverUnlockState.textContent = met ? 'Withdraw Ready ✓' : 'Wager Needed';
+        el.rolloverUnlockState.style.color = met ? '#22C55E' : '#F59E0B';
+      }
+      renderRolloverList(cachedRolloverItems);
+    } catch {
+      if (el.rolloverList) el.rolloverList.innerHTML = '<div class="empty-state">Could not load rollover progress.</div>';
+    }
+  }
+
+  el.rolloverFilterTabs?.querySelectorAll('[data-roll-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.rolloverFilter = btn.dataset.rollTab || 'all';
+      el.rolloverFilterTabs.querySelectorAll('[data-roll-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderRolloverList(cachedRolloverItems);
+    });
+  });
+
+  // Promotions Center Controller
+  function openPromotionsModal() {
+    openModal('promotionsModal');
+  }
+
+  el.promotionsCardsGrid?.querySelectorAll('[data-promo-detail]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.promoDetail;
+      closeModal('promotionsModal');
+      if (target === 'checkin') openCheckinModal();
+      else if (target === 'bonus') openBonusCenterModal();
+      else if (target === 'affiliate') openAffiliateModal();
+      else if (target === 'rain') openBonusRainModal();
+      else if (target === 'vip') openRewardsFlow();
+      else if (target === 'wheel') openPromoWheelModal();
+      else if (target === 'deposit') openDepositFlow();
+    });
+  });
+
+  // Live Bonus Rain Drop Countdown Timer (13:00 / 21:00 / 23:00 PKT)
+  function getNextRainCountdownText() {
+    const now = new Date();
+    const pktNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
+    const hours = [13, 21, 23];
+    let nextTarget = null;
+    for (const h of hours) {
+      const candidate = new Date(pktNow);
+      candidate.setHours(h, 0, 0, 0);
+      if (candidate > pktNow) {
+        nextTarget = candidate;
+        break;
+      }
+    }
+    if (!nextTarget) {
+      nextTarget = new Date(pktNow);
+      nextTarget.setDate(nextTarget.getDate() + 1);
+      nextTarget.setHours(hours[0], 0, 0, 0);
+    }
+    const diffSecs = Math.max(0, Math.floor((nextTarget.getTime() - pktNow.getTime()) / 1000));
+    const hh = Math.floor(diffSecs / 3600);
+    const mm = Math.floor((diffSecs % 3600) / 60);
+    const ss = diffSecs % 60;
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  }
+
+  setInterval(() => {
+    const txt = getNextRainCountdownText();
+    if (el.bcRainCountdown) el.bcRainCountdown.textContent = txt;
+    if (el.bonusRainCountdown) el.bonusRainCountdown.textContent = txt;
+  }, 1000);
+
+  // Bonus Center Controller
+  async function refreshBonusCenterUI() {
+    if (!state.token || !state.user) return;
+    try {
+      const res = await fetch('/api/rewards/status', {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const vip = data.vip || {};
+      if (el.bcVipTierTag) el.bcVipTierTag.textContent = `${vip.tier || 'Bronze'} VIP`;
+      if (el.bcVipProgressFill) el.bcVipProgressFill.style.width = `${vip.progressPct || 0}%`;
+      if (el.bcVipProgressText) {
+        el.bcVipProgressText.textContent = vip.nextTier
+          ? `Wager ${Number(vip.nextTarget || 0).toLocaleString()} PKR to reach ${vip.nextTier} VIP`
+          : 'Maximum Platinum VIP Achieved';
+      }
+      if (el.bcCheckinStatus && data.loginStreak) {
+        el.bcCheckinStatus.textContent = data.loginStreak.claimedToday
+          ? `Day ${data.loginStreak.cycleDay} claimed (${data.loginStreak.streakCount}d streak)`
+          : `Day ${data.loginStreak.cycleDay} ready: +${data.loginStreak.nextRewardFun} FC`;
+      }
+      const estCash = Number(data.estimatedCashback || 0);
+      if (el.bcWeeklyAmt) el.bcWeeklyAmt.textContent = `Cashback: Rs ${estCash.toLocaleString()}`;
+      if (el.bcRakebackAmt) {
+        const rakeEst = Math.max(0, Math.round(Number(state.user.totalWageredReal || 0) * 0.01));
+        el.bcRakebackAmt.textContent = `Available: Rs ${rakeEst.toLocaleString()}`;
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
+  function openBonusCenterModal() {
+    openModal('bonusCenterModal');
+    if (el.bcRainCountdown) el.bcRainCountdown.textContent = getNextRainCountdownText();
+    if (state.user) refreshBonusCenterUI();
+  }
+
+  el.bcOpenWheelBtn?.addEventListener('click', () => {
+    closeModal('bonusCenterModal');
+    openPromoWheelModal();
+  });
+  el.bcOpenRainBtn?.addEventListener('click', () => {
+    closeModal('bonusCenterModal');
+    openBonusRainModal();
+  });
+  el.bcOpenCheckinBtn?.addEventListener('click', () => {
+    closeModal('bonusCenterModal');
+    openCheckinModal();
+  });
+  el.bcGoDepositBtn?.addEventListener('click', () => {
+    closeModal('bonusCenterModal');
+    openDepositFlow();
+  });
+  el.bcOpenVipBtn?.addEventListener('click', () => {
+    closeModal('bonusCenterModal');
+    openRewardsFlow();
+  });
+
+  el.bcPromoClaimBtn?.addEventListener('click', () => {
+    const code = String(el.bcPromoInput?.value || '').trim().toUpperCase();
+    if (!code) {
+      showToast('Enter a promo code (e.g. SKYBIRD100 or WELCOME50).', true);
+      return;
+    }
+    if (el.promoCodeInput) el.promoCodeInput.value = code;
+    el.promoCodeClaimBtn?.click();
+  });
+
+  el.bcClaimRakebackBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) {
+      openAuthModal('login');
+      return;
+    }
+    try {
+      const res = await fetch('/api/rewards/weekly', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Play in Real PKR to unlock Weekly Cashback & Rakeback.', true);
+        return;
+      }
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      audio.playCashout();
+      showToast(`Cashback & Rakeback claimed: +${data.awardedReal || 0} PKR!`);
+      refreshBonusCenterUI();
+    } catch {
+      showToast('Network error claiming cashback.', true);
+    }
+  });
+
+  el.bonusClaimAllBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) {
+      openAuthModal('login');
+      return;
+    }
+    el.bonusClaimAllBtn.disabled = true;
+    try {
+      const res = await fetch('/api/rewards/claim-all', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not claim bonuses right now.', true);
+        return;
+      }
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      const labels = Array.isArray(data.claimedLabels) ? data.claimedLabels : [];
+      if (labels.length) {
+        audio.playCashout();
+        showToast(`Claimed: ${labels.join(' · ')}`);
+      } else {
+        showToast('All available bonuses are already claimed for this window!');
+      }
+      refreshBonusCenterUI();
+    } catch {
+      showToast('Network error claiming available bonuses.', true);
+    } finally {
+      el.bonusClaimAllBtn.disabled = false;
+    }
+  });
+
+  // Bonus Rain Controller
+  function openBonusRainModal() {
+    if (el.bonusRainStatusBox) el.bonusRainStatusBox.classList.add('hidden');
+    if (el.bonusRainCountdown) el.bonusRainCountdown.textContent = getNextRainCountdownText();
+    openModal('bonusRainModal');
+  }
+
+  el.claimBonusRainBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) {
+      openAuthModal('login');
+      return;
+    }
+    el.claimBonusRainBtn.disabled = true;
+    try {
+      const res = await fetch('/api/rewards/bonus-rain', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (el.bonusRainStatusBox) {
+          el.bonusRainStatusBox.textContent = data.error || 'Wait for next rain window.';
+          el.bonusRainStatusBox.className = 'alert-error';
+          el.bonusRainStatusBox.classList.remove('hidden');
+        }
+        showToast(data.error || 'Wait for next Bonus Rain window.', true);
+        return;
+      }
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      if (el.bonusRainStatusBox) {
+        el.bonusRainStatusBox.textContent = `🌧️ Success! +${data.awardedFun || 100} FC credited from Bonus Rain!`;
+        el.bonusRainStatusBox.className = 'alert-success';
+        el.bonusRainStatusBox.classList.remove('hidden');
+      }
+      audio.playCashout();
+      showToast(`Bonus Rain Claimed: +${data.awardedFun || 100} FC!`);
+    } catch {
+      showToast('Network error claiming Bonus Rain.', true);
+    } finally {
+      el.claimBonusRainBtn.disabled = false;
+    }
+  });
+
+  // 7-DAYS Check-In Controller
+  function renderCheckinModalData(streak) {
+    if (!streak || typeof streak !== 'object') return;
+    const count = Number(streak.streakCount || 0);
+    const earned = Number(streak.totalEarnedFun || 0);
+    if (el.ciStreakBadge) el.ciStreakBadge.textContent = `${count} Days`;
+    if (el.ciTotalDaysText) el.ciTotalDaysText.textContent = `${count} Days`;
+    if (el.ciTotalEarnedText) el.ciTotalEarnedText.textContent = `${earned.toLocaleString()} FC`;
+
+    if (el.ci7DayGrid && Array.isArray(streak.days)) {
+      el.ci7DayGrid.innerHTML = streak.days
+        .map((d) => {
+          const isClaimed = Boolean(d.claimed || d.completed);
+          const isReady = Boolean(d.isToday && streak.readyToClaim);
+          const cls = ['ci-day-tile', isClaimed ? 'is-claimed' : '', isReady ? 'is-ready' : ''].filter(Boolean).join(' ');
+          return `
+            <div class="${cls}">
+              <span class="ci-day-label">Day ${d.day}</span>
+              <strong class="ci-day-amt tabular-nums">+${d.rewardFun} FC</strong>
+              <span class="ci-day-state">${isClaimed ? '✓ Claimed' : isReady ? 'Claim' : 'Locked'}</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+    if (el.ciClaimTodayBtn) {
+      el.ciClaimTodayBtn.disabled = !streak.readyToClaim;
+      el.ciClaimTodayBtn.textContent = streak.claimedToday
+        ? `Day ${streak.cycleDay} Already Claimed Today`
+        : `Claim Day ${streak.cycleDay} (+${streak.nextRewardFun || 50} FC)`;
+    }
+  }
+
+  async function openCheckinModal() {
+    if (!state.token || !state.user) {
+      openAuthModal('login');
+      return;
+    }
+    openModal('checkinModal');
+    try {
+      const res = await fetch('/api/rewards/status', {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.loginStreak) renderCheckinModalData(data.loginStreak);
+    } catch {
+      // non-fatal
+    }
+  }
+
+  el.ciClaimTodayBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) return;
+    el.ciClaimTodayBtn.disabled = true;
+    try {
+      const res = await fetch('/api/rewards/streak', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not claim check-in.', true);
+        return;
+      }
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      if (data.loginStreak) renderCheckinModalData(data.loginStreak);
+      audio.playCashout();
+      showToast(`Day ${data.cycleDay} Check-In Claimed: +${data.awardedFun} FC!`);
+    } catch {
+      showToast('Network error claiming check-in.', true);
+    }
+  });
+
+  // Affiliate Partner Modal Controller
+  function setAffiliateTab(tab) {
+    state.affTab = tab === 'rewards' || tab === 'rules' ? tab : 'overview';
+    el.affTabsBar?.querySelectorAll('[data-aff-tab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.affTab === state.affTab);
+    });
+    el.affTabOverview?.classList.toggle('hidden', state.affTab !== 'overview');
+    el.affTabRewards?.classList.toggle('hidden', state.affTab !== 'rewards');
+    el.affTabRules?.classList.toggle('hidden', state.affTab !== 'rules');
+  }
+
+  el.affTabsBar?.querySelectorAll('[data-aff-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => setAffiliateTab(btn.dataset.affTab));
+  });
+
+  async function refreshAffiliateModal() {
+    const shareUrl = getReferralShareUrl();
+    if (el.affReferralLinkInput) el.affReferralLinkInput.value = shareUrl;
+    const encoded = encodeURIComponent(`Join me on SkyWings Crash! Play & earn up to 15% Affiliate Rewards: ${shareUrl}`);
+    if (el.affShareWaBtn) el.affShareWaBtn.href = `https://wa.me/?text=${encoded}`;
+    if (el.affShareFbBtn) el.affShareFbBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+    if (el.affShareTgBtn) el.affShareTgBtn.href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}`;
+
+    if (!state.token || !state.user) return;
+    try {
+      const res = await fetch('/api/affiliate/summary', {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const target = Math.max(1, Number(data.nextTarget || 5));
+      const valid = Number(data.validFriends || 0);
+      const pct = Math.min(100, Math.round((valid / target) * 100));
+
+      if (el.affLevelBadge) el.affLevelBadge.textContent = `${data.tier || 'Bronze'} · ${data.commissionPct || 10}%`;
+      if (el.affProgressText) el.affProgressText.textContent = `${valid} / ${target} Friends`;
+      if (el.affProgressFill) el.affProgressFill.style.width = `${pct}%`;
+      if (el.affTodayIncome) el.affTodayIncome.textContent = `Rs ${Number(data.todayIncome || 0).toLocaleString()}`;
+      if (el.affYesterdayIncome) el.affYesterdayIncome.textContent = `Rs ${Number(data.yesterdayIncome || 0).toLocaleString()}`;
+      if (el.affTotalRewards) el.affTotalRewards.textContent = `Rs ${Number(data.totalEarned || 0).toLocaleString()}`;
+      if (el.affTotalFriends) el.affTotalFriends.textContent = String(data.totalFriends || 0);
+      if (el.affAvailBalance) {
+        el.affAvailBalance.textContent = `Rs ${Number(data.availableToWithdraw || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+      if (el.affHistoryList) {
+        const hist = Array.isArray(data.history) ? data.history : [];
+        el.affHistoryList.innerHTML = hist.length
+          ? hist
+              .map(
+                (h) => `
+              <div class="tx-modal-card tabular-nums">
+                <span>Transfer to Wallet</span>
+                <strong style="color:#22C55E;">+Rs ${Number(h.amount || 0).toLocaleString()}</strong>
+              </div>
+            `
+              )
+              .join('')
+          : '<span class="form-hint">No affiliate transfers yet.</span>';
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
+  function openAffiliateModal() {
+    setAffiliateTab('overview');
+    openModal('affiliateModal');
+    refreshAffiliateModal();
+  }
+
+  el.affCopyLinkBtn?.addEventListener('click', () => {
+    if (!state.user) {
+      openAuthModal('register');
+      return;
+    }
+    copyValueWithButton(el.affCopyLinkBtn, el.affReferralLinkInput?.value || getReferralShareUrl(), 'Copied!');
+  });
+
+  el.affWithdrawBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) {
+      openAuthModal('login');
+      return;
+    }
+    el.affWithdrawBtn.disabled = true;
+    try {
+      const res = await fetch('/api/affiliate/withdraw', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Minimum 10 PKR commission needed to withdraw.', true);
+        return;
+      }
+      if (data.user) {
+        state.user = data.user;
+        updateUserUI();
+      }
+      audio.playCashout();
+      showToast(`Transferred Rs ${Number(data.transferred || 0).toLocaleString()} to Real PKR Wallet!`);
+      refreshAffiliateModal();
+    } catch {
+      showToast('Network error withdrawing affiliate commission.', true);
+    } finally {
+      el.affWithdrawBtn.disabled = false;
+    }
   });
 
   // Support Quick Bar Shortcuts
