@@ -75,6 +75,37 @@ function normalizePakIban(raw = '') {
     .slice(0, 34);
 }
 
+function ibanMod97(rearranged) {
+  let rem = 0;
+  for (let i = 0; i < rearranged.length; i++) {
+    const ch = rearranged.charCodeAt(i);
+    if (ch >= 48 && ch <= 57) {
+      rem = (rem * 10 + (ch - 48)) % 97;
+    } else if (ch >= 65 && ch <= 90) {
+      const val = ch - 55; // A=10..Z=35
+      rem = (rem * 100 + val) % 97;
+    } else {
+      return -1;
+    }
+  }
+  return rem;
+}
+
+function isValidPakIban(raw = '') {
+  const s = normalizePakIban(raw);
+  if (!/^PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}$/.test(s)) return false;
+  return ibanMod97(s.slice(4) + s.slice(0, 4)) === 1;
+}
+
+function computePakIbanCheckDigits(bankCode4, bban16) {
+  const bank = String(bankCode4 || 'MEZN').replace(/[^A-Z]/gi, '').toUpperCase().slice(0, 4).padEnd(4, 'X');
+  const acct = String(bban16 || '').replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 16).padStart(16, '0');
+  const mod = ibanMod97(`${bank}${acct}PK00`);
+  if (mod < 0) return '';
+  const check = String(98 - mod).padStart(2, '0');
+  return `PK${check}${bank}${acct}`;
+}
+
 function defaultPaymentAccounts() {
   return {
     easypaisa: {
@@ -82,6 +113,7 @@ function defaultPaymentAccounts() {
       accountTitle: 'SkyWing Official',
       accountNumber: '03451234567',
       iban: '',
+      emvQrPayload: '',
       customQrImage: '',
     },
     jazzcash: {
@@ -89,13 +121,16 @@ function defaultPaymentAccounts() {
       accountTitle: 'SkyWing Official',
       accountNumber: '03001234567',
       iban: '',
+      emvQrPayload: '',
       customQrImage: '',
     },
     bank: {
       enabled: true,
       bankName: 'Meezan Bank',
       accountTitle: 'SkyWing Enterprises',
-      accountNumber: 'PK36MEZN0000000123456789',
+      accountNumber: computePakIbanCheckDigits('MEZN', '0000000123456789'),
+      iban: computePakIbanCheckDigits('MEZN', '0000000123456789'),
+      emvQrPayload: '',
       customQrImage: '',
     },
   };
@@ -1663,42 +1698,44 @@ function maskMerchantNumber(num, maskEnabled = true) {
 
 function maskPaymentAccountsForPublic(paymentAccounts, maskEnabled = true) {
   const pa = paymentAccounts || defaultPaymentAccounts();
-  const epIban = normalizePakIban(pa.easypaisa?.iban || '');
-  const jcIban = normalizePakIban(pa.jazzcash?.iban || '');
+  const epIban = normalizePakIban(pa.easypaisa?.iban || (String(pa.easypaisa?.accountNumber || '').toUpperCase().startsWith('PK') ? pa.easypaisa.accountNumber : ''));
+  const jcIban = normalizePakIban(pa.jazzcash?.iban || (String(pa.jazzcash?.accountNumber || '').toUpperCase().startsWith('PK') ? pa.jazzcash.accountNumber : ''));
   const bkNum = String(pa.bank?.accountNumber || '').trim();
-  const bkIban = bkNum.toUpperCase().startsWith('PK') ? normalizePakIban(bkNum) : '';
+  const bkIban = normalizePakIban(pa.bank?.iban || (bkNum.toUpperCase().startsWith('PK') ? bkNum : ''));
+  const hasQrImg = (img) => Boolean(img && String(img).startsWith('data:image/'));
+  const hasEmv = (p) => Boolean(p && String(p).startsWith('000201'));
   return {
     easypaisa: {
       enabled: pa.easypaisa?.enabled !== false,
       label: 'EasyPaisa',
       bankName: 'EasyPaisa / Telenor Microfinance Bank',
-      accountTitle: pa.easypaisa?.accountTitle || 'Sky Bird Official',
+      accountTitle: pa.easypaisa?.accountTitle || 'SkyWing Official',
       accountNumber: maskEnabled ? maskMerchantNumber(pa.easypaisa?.accountNumber || '', true) : '',
       iban: '',
-      supportsAllBanks: Boolean(epIban && epIban.startsWith('PK')) || /^PK/i.test(pa.easypaisa?.accountNumber || ''),
-      hasCustomQr: Boolean(pa.easypaisa?.customQrImage && String(pa.easypaisa.customQrImage).startsWith('data:image/')),
+      supportsAllBanks: isValidPakIban(epIban) || hasEmv(pa.easypaisa?.emvQrPayload),
+      hasCustomQr: hasQrImg(pa.easypaisa?.customQrImage) || hasEmv(pa.easypaisa?.emvQrPayload),
       qrOnly: true,
     },
     jazzcash: {
       enabled: pa.jazzcash?.enabled !== false,
       label: 'JazzCash',
       bankName: 'JazzCash / Mobilink Microfinance Bank',
-      accountTitle: pa.jazzcash?.accountTitle || 'Sky Bird Official',
+      accountTitle: pa.jazzcash?.accountTitle || 'SkyWing Official',
       accountNumber: maskEnabled ? maskMerchantNumber(pa.jazzcash?.accountNumber || '', true) : '',
       iban: '',
-      supportsAllBanks: Boolean(jcIban && jcIban.startsWith('PK')) || /^PK/i.test(pa.jazzcash?.accountNumber || ''),
-      hasCustomQr: Boolean(pa.jazzcash?.customQrImage && String(pa.jazzcash.customQrImage).startsWith('data:image/')),
+      supportsAllBanks: isValidPakIban(jcIban) || hasEmv(pa.jazzcash?.emvQrPayload),
+      hasCustomQr: hasQrImg(pa.jazzcash?.customQrImage) || hasEmv(pa.jazzcash?.emvQrPayload),
       qrOnly: true,
     },
     bank: {
       enabled: pa.bank?.enabled !== false,
       label: 'E-Wallet / Bank Transfer',
       bankName: pa.bank?.bankName || 'Pakistani Bank / Raast',
-      accountTitle: pa.bank?.accountTitle || 'Sky Bird Official',
-      accountNumber: maskEnabled ? maskMerchantNumber(bkNum, true) : '',
+      accountTitle: pa.bank?.accountTitle || 'SkyWing Enterprises',
+      accountNumber: maskEnabled ? maskMerchantNumber(bkNum || bkIban, true) : '',
       iban: '',
-      supportsAllBanks: Boolean(bkIban || bkNum),
-      hasCustomQr: Boolean(pa.bank?.customQrImage && String(pa.bank.customQrImage).startsWith('data:image/')),
+      supportsAllBanks: isValidPakIban(bkIban) || hasEmv(pa.bank?.emvQrPayload),
+      hasCustomQr: hasQrImg(pa.bank?.customQrImage) || hasEmv(pa.bank?.emvQrPayload),
       qrOnly: true,
     },
   };
@@ -2818,37 +2855,110 @@ app.delete('/api/payout-accounts/:id', requireAuth, async (req, res) => {
 // ============================================================================
 // Universal Pakistani SBP Raast / EMVCo QR Code Gateway & Safe PNG Download
 // ============================================================================
-function emvTlv(tag, val) {
-  const s = String(val || '').replace(/[^\x20-\x7E]/g, '').trim();
-  const byteLen = Buffer.byteLength(s, 'utf8');
-  const len = String(byteLen).padStart(2, '0');
-  return `${tag}${len}${s}`;
-}
-
-function crc16CcittFalse(str) {
+function crc16CcittFalse(str = '') {
   let crc = 0xffff;
   for (let i = 0; i < str.length; i++) {
-    crc ^= str.charCodeAt(i) << 8;
-    for (let j = 0; j < 8; j++) {
-      if ((crc & 0x8000) !== 0) {
-        crc = ((crc << 1) ^ 0x1021) & 0xffff;
-      } else {
-        crc = (crc << 1) & 0xffff;
-      }
+    crc ^= (str.charCodeAt(i) & 0xff) << 8;
+    for (let b = 0; b < 8; b++) {
+      crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
     }
   }
   return crc.toString(16).toUpperCase().padStart(4, '0');
 }
 
-function normalizePakMobileAlias(raw = '') {
-  const digits = String(raw || '').replace(/[^0-9]/g, '');
-  if (/^923[0-9]{9}$/.test(digits)) return `0${digits.slice(2)}`;
-  if (/^00923[0-9]{9}$/.test(digits)) return `0${digits.slice(4)}`;
-  if (/^3[0-9]{9}$/.test(digits)) return `0${digits}`;
-  return digits;
+function emvTlv(tag, value) {
+  const valStr = String(value ?? '');
+  const lenStr = String(valStr.length).padStart(2, '0');
+  return `${String(tag).padStart(2, '0')}${lenStr}${valStr}`;
 }
 
-function resolveGatewayRoutingInfo(settings, method, qrRoute = 'auto') {
+function normalizePakMobileAlias(raw = '') {
+  const digits = String(raw || '').replace(/\D+/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('923') && digits.length === 12) return `0${digits.slice(2)}`;
+  if (digits.startsWith('03') && digits.length === 11) return digits;
+  if (digits.startsWith('3') && digits.length === 10) return `0${digits}`;
+  return digits.slice(0, 15);
+}
+
+function parseEmvTlvTags(rawPayload = '') {
+  const s = String(rawPayload || '').trim();
+  if (!s.startsWith('000201') || s.length < 16) return null;
+  const nodes = [];
+  let idx = 0;
+  while (idx + 4 <= s.length) {
+    const tag = s.slice(idx, idx + 2);
+    const lenStr = s.slice(idx + 2, idx + 4);
+    if (!/^[0-9]{2}$/.test(tag) || !/^[0-9]{2}$/.test(lenStr)) return null;
+    const len = Number(lenStr);
+    const valStart = idx + 4;
+    const valEnd = valStart + len;
+    if (valEnd > s.length) return null;
+    const value = s.slice(valStart, valEnd);
+    nodes.push({ tag, value });
+    idx = valEnd;
+    if (tag === '63') break;
+  }
+  if (!nodes.some((n) => Number(n.tag) >= 26 && Number(n.tag) <= 51)) return null;
+  return nodes;
+}
+
+function sanitizeEmvPayloadInput(rawPayload = '') {
+  const cleaned = String(rawPayload || '').replace(/[\r\n]+/g, '').trim();
+  if (!cleaned) return '';
+  const parsed = parseEmvTlvTags(cleaned);
+  return parsed ? cleaned : '';
+}
+
+function rewriteEmvcoPayloadWithAmount(basePayload, { amount, accountTitle, qrReference }) {
+  const nodes = parseEmvTlvTags(basePayload);
+  if (!nodes) return '';
+  const amountNum = Math.round(Number(amount) * 100) / 100;
+  const amountStr = Number.isInteger(amountNum) ? String(amountNum) : amountNum.toFixed(2);
+  const filtered = nodes.filter((n) => n.tag !== '63');
+  const map = new Map();
+  const order = [];
+  for (const node of filtered) {
+    if (!map.has(node.tag)) order.push(node.tag);
+    map.set(node.tag, node.value);
+  }
+  // Set Point of Initiation Method -> 12 (Dynamic) & Transaction Amount (Tag 54)
+  map.set('01', '12');
+  map.set('54', amountStr);
+  if (!map.has('53')) map.set('53', '586');
+  if (!map.has('58')) map.set('58', 'PK');
+  // Preserve Merchant Name from real QR unless missing
+  if (!map.has('59') && accountTitle) {
+    const cleanTitle = String(accountTitle).replace(/[^\x20-\x7E]/g, '').trim().slice(0, 25);
+    if (cleanTitle) map.set('59', cleanTitle);
+  }
+  if (qrReference && !map.has('62')) {
+    const cleanRef = String(qrReference).replace(/[^A-Za-z0-9-]/g, '').slice(0, 25);
+    if (cleanRef) map.set('62', emvTlv('05', cleanRef));
+  }
+
+  const allTags = Array.from(new Set([...order, '01', '53', '54', '58', '59', '62'])).filter((t) =>
+    map.has(t)
+  );
+  allTags.sort((a, b) => Number(a) - Number(b));
+
+  const bodyWithoutCrc = allTags.map((t) => emvTlv(t, map.get(t))).join('') + '6304';
+  return bodyWithoutCrc + crc16CcittFalse(bodyWithoutCrc);
+}
+
+function extractValidPakIbanFromAcct(acct) {
+  if (!acct) return '';
+  const candidates = [
+    normalizePakIban(acct.iban || ''),
+    normalizePakIban(String(acct.accountNumber || '').toUpperCase().startsWith('PK') ? acct.accountNumber : ''),
+  ];
+  for (const c of candidates) {
+    if (c && isValidPakIban(c)) return c;
+  }
+  return '';
+}
+
+function resolveGatewayRoutingInfo(settings, method) {
   const pa = settings.paymentAccounts || defaultPaymentAccounts();
   const acct =
     method === 'EasyPaisa' ? pa.easypaisa : method === 'JazzCash' ? pa.jazzcash : pa.bank;
@@ -2856,39 +2966,102 @@ function resolveGatewayRoutingInfo(settings, method, qrRoute = 'auto') {
     return { error: `${method} deposits are currently disabled by Admin.` };
   }
 
-  const rawNumber = String(acct.accountNumber || '').trim();
-  const cleanIban = normalizePakIban(acct.iban || (rawNumber.toUpperCase().startsWith('PK') ? rawNumber : ''));
-  const cleanMobile = normalizePakMobileAlias(rawNumber);
-  const hasValidIban = /^PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}$/.test(cleanIban) || (cleanIban.startsWith('PK') && cleanIban.length >= 18);
+  const emvPayload = sanitizeEmvPayloadInput(acct.emvQrPayload || '');
+  const customQr = String(acct.customQrImage || '').trim();
+  const hasCustomQr = customQr.startsWith('data:image/') && customQr.includes(',');
+  const acctIban = extractValidPakIbanFromAcct(acct);
 
-  // Use IBAN whenever configured (so ANY Pakistani Bank app -> EasyPaisa/JazzCash/Bank via Raast scans directly)
-  let destinationId = '';
-  let routeType = 'mobile';
+  // Check if user accidentally put an invalid-checksum PK IBAN
+  const rawIbanCandidate = normalizePakIban(
+    acct.iban || (String(acct.accountNumber || '').toUpperCase().startsWith('PK') ? acct.accountNumber : '')
+  );
+  const invalidIbanAttempt = Boolean(rawIbanCandidate && !acctIban);
 
-  if (qrRoute === 'mobile' && cleanMobile && !rawNumber.toUpperCase().startsWith('PK')) {
-    destinationId = cleanMobile;
-    routeType = 'mobile';
-  } else if (hasValidIban) {
-    destinationId = cleanIban;
-    routeType = 'iban';
-  } else if (cleanMobile) {
-    destinationId = cleanMobile;
-    routeType = 'mobile';
-  } else {
-    destinationId = rawNumber.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 34);
-    routeType = destinationId.startsWith('PK') ? 'iban' : 'account';
+  const bankName =
+    acct.bankName ||
+    (method === 'EasyPaisa'
+      ? 'EasyPaisa / Telenor Microfinance Bank'
+      : method === 'JazzCash'
+        ? 'JazzCash / Mobilink Microfinance Bank'
+        : 'Pakistani Bank / Raast');
+
+  // 1) Priority 1: Admin's real decoded/pasted EMVCo QR Template (zero scan errors + live dynamic amount!)
+  if (emvPayload) {
+    return {
+      acct,
+      mode: 'emv_template',
+      emvPayload,
+      destinationId: acctIban || normalizePakMobileAlias(acct.accountNumber) || 'EMV-QR',
+      routeType: 'emv_template',
+      hasValidIban: Boolean(acctIban),
+      bankName,
+    };
   }
 
-  if (!destinationId) {
-    return { error: `${method} account number is not configured yet.` };
+  // 2) Priority 2: Valid 24-char ISO 7064 MOD-97-10 Pakistani IBAN -> SBP Raast EMVCo Tag 26 QR
+  if (acctIban) {
+    return {
+      acct,
+      mode: 'raast_iban',
+      destinationId: acctIban,
+      routeType: 'iban',
+      hasValidIban: true,
+      bankName,
+    };
+  }
+
+  // 3) Priority 3: Admin uploaded official QR image screenshot (when Browser didn't decode EMV text)
+  if (hasCustomQr) {
+    return {
+      acct,
+      mode: 'custom_image',
+      customQr,
+      destinationId: normalizePakMobileAlias(acct.accountNumber) || 'CUSTOM-QR',
+      routeType: 'custom_qr',
+      hasValidIban: false,
+      bankName,
+    };
+  }
+
+  // 4) Untouched wallet placeholder fallback to verified Bank Raast IBAN so out-of-box preview still produces a valid SBP Raast QR
+  const rawNum = String(acct.accountNumber || '').trim();
+  const isDefaultPlaceholder =
+    (method === 'EasyPaisa' && rawNum === '03451234567' && !acct.iban) ||
+    (method === 'JazzCash' && rawNum === '03001234567' && !acct.iban);
+  if (isDefaultPlaceholder && pa.bank?.enabled !== false) {
+    const bankEmv = sanitizeEmvPayloadInput(pa.bank?.emvQrPayload || '');
+    if (bankEmv) {
+      return {
+        acct,
+        mode: 'emv_template',
+        emvPayload: bankEmv,
+        destinationId: 'BANK-EMV',
+        routeType: 'emv_template',
+        hasValidIban: true,
+        bankName,
+      };
+    }
+    const fallbackBankIban = extractValidPakIbanFromAcct(pa.bank);
+    if (fallbackBankIban) {
+      return {
+        acct: { ...acct, accountTitle: pa.bank?.accountTitle || acct.accountTitle },
+        mode: 'raast_iban',
+        destinationId: fallbackBankIban,
+        routeType: 'iban',
+        hasValidIban: true,
+        bankName: `${bankName} (Raast)`,
+      };
+    }
+  }
+
+  if (invalidIbanAttempt) {
+    return {
+      error: `${method} IBAN "${rawIbanCandidate}" failed 24-character Pakistani IBAN check digits. Please correct the PK IBAN or upload the official ${method} QR in Admin Settings.`,
+    };
   }
 
   return {
-    acct,
-    destinationId,
-    routeType,
-    hasValidIban,
-    bankName: acct.bankName || (method === 'EasyPaisa' ? 'EasyPaisa / Telenor Microfinance Bank' : method === 'JazzCash' ? 'JazzCash / Mobilink Microfinance Bank' : 'Pakistani Bank'),
+    error: `${method} cannot generate a scannable Raast QR from a 03XX phone number alone. Please enter your 24-character PK... IBAN or upload your official ${method} QR in Admin Settings.`,
   };
 }
 
@@ -2898,30 +3071,55 @@ function buildEmvcoRaastQrPayload({ destinationId, accountTitle, amount, qrRefer
       .replace(/[^A-Za-z0-9 .-]/g, '')
       .trim()
       .slice(0, 25) || 'SkyWing Official';
-  const cleanAcct = String(destinationId || '')
-    .replace(/[^A-Za-z0-9]/g, '')
-    .toUpperCase()
-    .slice(0, 34);
-  const amountStr = Number(amount).toFixed(2);
-  // SBP Raast EMVCo MPM Standard: Tag 26 with GUID 'pk.gov.sbp.raast' + Sub-tag 01 IBAN / Raast Alias
-  const mai = emvTlv('00', 'pk.gov.sbp.raast') + emvTlv('01', cleanAcct);
+  const cleanIban = normalizePakIban(destinationId);
+  if (!isValidPakIban(cleanIban)) {
+    throw new Error(`Invalid Pakistani IBAN for SBP Raast QR: ${cleanIban}`);
+  }
+  const amountNum = Math.round(Number(amount) * 100) / 100;
+  const amountStr = Number.isInteger(amountNum) ? String(amountNum) : amountNum.toFixed(2);
+  // SBP Raast P2P/Interoperable EMVCo Standard:
+  // Tag 26: 00 = pk.gov.sbp.raast (16 bytes), 01 = 24-char validated PK IBAN
+  const mai = emvTlv('00', 'pk.gov.sbp.raast') + emvTlv('01', cleanIban);
   const cleanRef = String(qrReference || '')
     .replace(/[^A-Za-z0-9-]/g, '')
     .slice(0, 25);
-  const addData = emvTlv('01', cleanRef);
+  const addData = cleanRef ? emvTlv('05', cleanRef) : '';
   const bodyWithoutCrc =
     emvTlv('00', '01') +
     emvTlv('01', '12') +
     emvTlv('26', mai) +
-    emvTlv('52', '5999') +
+    emvTlv('52', '0000') +
     emvTlv('53', '586') +
     emvTlv('54', amountStr) +
     emvTlv('58', 'PK') +
     emvTlv('59', cleanTitle) +
-    emvTlv('60', 'Lahore') +
-    emvTlv('62', addData) +
+    emvTlv('60', 'Karachi') +
+    (addData ? emvTlv('62', addData) : '') +
     '6304';
   return bodyWithoutCrc + crc16CcittFalse(bodyWithoutCrc);
+}
+
+function buildQrPayloadOrImageForRoute(routed, amount, qrReference) {
+  if (routed.mode === 'emv_template' && routed.emvPayload) {
+    const dynamicEmv = rewriteEmvcoPayloadWithAmount(routed.emvPayload, {
+      amount,
+      accountTitle: routed.acct.accountTitle,
+      qrReference,
+    });
+    if (dynamicEmv) {
+      return { qrPayload: dynamicEmv, format: 'EMVCo-Official-Dynamic' };
+    }
+  }
+  if (routed.mode === 'custom_image' && routed.customQr) {
+    return { customQr: routed.customQr, format: 'Admin-Uploaded-QR' };
+  }
+  const qrPayload = buildEmvcoRaastQrPayload({
+    destinationId: routed.destinationId,
+    accountTitle: routed.acct.accountTitle,
+    amount,
+    qrReference,
+  });
+  return { qrPayload, format: 'EMVCo-SBP-Raast-IBAN' };
 }
 
 function signQrDownloadToken({ method, amount, qrReference, qrRoute = 'auto' }) {
@@ -2957,6 +3155,46 @@ function verifyQrDownloadToken(token) {
   }
 }
 
+app.post('/api/admin/payment-qr/preview', requireAdmin, async (req, res) => {
+  try {
+    const settings = await db.getSettings();
+    const method = String(req.body.method || 'EasyPaisa').trim();
+    const amount = Math.round(Number(req.body.amount || 1000) * 100) / 100;
+    if (!['EasyPaisa', 'JazzCash', 'Bank Account'].includes(method)) {
+      return res.status(400).json({ error: 'Invalid method for preview.' });
+    }
+    const routed = resolveGatewayRoutingInfo(settings, method);
+    if (routed.error) {
+      return res.status(400).json({ error: routed.error });
+    }
+    const ref = `ADM-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+    const built = buildQrPayloadOrImageForRoute(routed, Math.max(100, amount || 1000), ref);
+    let qrDataUrl = '';
+    if (built.customQr) {
+      qrDataUrl = built.customQr;
+    } else {
+      qrDataUrl = await QRCode.toDataURL(built.qrPayload, {
+        errorCorrectionLevel: 'M',
+        width: 420,
+        margin: 4,
+        color: { dark: '#000000', light: '#ffffff' },
+      });
+    }
+    res.json({
+      method,
+      format: built.format,
+      routeType: routed.routeType,
+      destinationMasked: maskMerchantNumber(routed.destinationId, true),
+      accountTitle: routed.acct.accountTitle || '',
+      hasPayload: Boolean(built.qrPayload),
+      qrPayload: built.qrPayload || '',
+      qrDataUrl,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to generate preview QR.' });
+  }
+});
+
 app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
   try {
     const settings = await db.getSettings();
@@ -2976,7 +3214,7 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       });
     }
 
-    const routed = resolveGatewayRoutingInfo(settings, method, qrRoute);
+    const routed = resolveGatewayRoutingInfo(settings, method);
     if (routed.error) {
       return res.status(400).json({ error: routed.error });
     }
@@ -2986,20 +3224,13 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       .toString('hex')
       .toUpperCase()}`;
 
-    const customQr = String(routed.acct.customQrImage || '').trim();
-    const hasCustomQr = customQr.startsWith('data:image/') && customQr.includes(',');
-
+    const built = buildQrPayloadOrImageForRoute(routed, amount, qrReference);
     let qrDataUrl = '';
-    if (hasCustomQr) {
-      qrDataUrl = customQr;
+    const hasCustomQr = Boolean(built.customQr);
+    if (built.customQr) {
+      qrDataUrl = built.customQr;
     } else {
-      const qrPayload = buildEmvcoRaastQrPayload({
-        destinationId: routed.destinationId,
-        accountTitle: routed.acct.accountTitle,
-        amount,
-        qrReference,
-      });
-      qrDataUrl = await QRCode.toDataURL(qrPayload, {
+      qrDataUrl = await QRCode.toDataURL(built.qrPayload, {
         errorCorrectionLevel: 'M',
         width: 520,
         margin: 4,
@@ -3021,16 +3252,16 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       qrDataUrl,
       hasCustomQr,
       downloadUrl: `/api/transactions/deposit/qr/download?token=${encodeURIComponent(dlToken)}`,
-      qrFormat: hasCustomQr ? 'Bank-Verified-QR' : 'EMVCo-SBP-Raast',
+      qrFormat: built.format,
       qrRouteType: routed.routeType,
-      supportsAllBanks: routed.routeType === 'iban',
+      supportsAllBanks: routed.hasValidIban || routed.routeType === 'emv_template',
       method,
       displayMethod:
         method === 'Bank Account'
           ? `${routed.bankName || 'Pakistani Bank'} · Scan & Pay QR`
           : `${method} · Scan & Pay QR`,
       amount,
-      accountTitle: routed.acct.accountTitle || 'Sky Bird Official',
+      accountTitle: routed.acct.accountTitle || 'SkyWing Official',
       accountNumber: maskMerchantNumber(acctNum, true),
       iban: '',
       bankName: routed.bankName,
@@ -3052,34 +3283,26 @@ app.get('/api/transactions/deposit/qr/download', async (req, res) => {
     const method = String(tokenData.method || '');
     const amount = Math.round(Number(tokenData.amount) * 100) / 100;
     const qrReference = String(tokenData.qrReference || '');
-    const qrRoute = String(tokenData.qrRoute || 'auto');
 
     if (!['EasyPaisa', 'JazzCash', 'Bank Account'].includes(method) || !Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ error: 'Invalid QR parameters.' });
     }
 
     const settings = await db.getSettings();
-    const routed = resolveGatewayRoutingInfo(settings, method, qrRoute);
+    const routed = resolveGatewayRoutingInfo(settings, method);
     if (routed.error) {
       return res.status(400).json({ error: routed.error });
     }
 
-    const customQr = String(routed.acct.customQrImage || '').trim();
+    const built = buildQrPayloadOrImageForRoute(routed, amount, qrReference);
     let fileBuffer;
     let fileExt = 'png';
-    if (customQr.startsWith('data:image/') && customQr.includes(',')) {
-      const [header, b64] = customQr.split(',');
+    if (built.customQr) {
+      const [header, b64] = built.customQr.split(',');
       if (/image\/jpe?g/i.test(header)) fileExt = 'jpg';
       fileBuffer = Buffer.from(b64, 'base64');
     } else {
-      const qrPayload = buildEmvcoRaastQrPayload({
-        destinationId: routed.destinationId,
-        accountTitle: routed.acct.accountTitle,
-        amount,
-        qrReference,
-      });
-
-      fileBuffer = await QRCode.toBuffer(qrPayload, {
+      fileBuffer = await QRCode.toBuffer(built.qrPayload, {
         type: 'png',
         errorCorrectionLevel: 'M',
         width: 600,
@@ -3089,7 +3312,7 @@ app.get('/api/transactions/deposit/qr/download', async (req, res) => {
     }
 
     const safeAmtLabel = Math.round(amount);
-    const filename = `SkyBird-Deposit-QR-${safeAmtLabel}PKR.${fileExt}`;
+    const filename = `SkyWing-Deposit-QR-${safeAmtLabel}PKR.${fileExt}`;
     res.setHeader('Content-Type', fileExt === 'jpg' ? 'image/jpeg' : 'image/png');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', String(fileBuffer.length));
@@ -5911,6 +6134,36 @@ function generateChickenLaneTraps(prof) {
   return arr;
 }
 
+function computeChickenMultiplierList(difficulty, houseEdgePct = 4) {
+  const prof = CHICKEN_DIFFICULTY_PROFILES[difficulty] || CHICKEN_DIFFICULTY_PROFILES.easy;
+  return Array.from({ length: prof.lanes }, (_, i) => computeChickenMultiplier(i + 1, difficulty, houseEdgePct));
+}
+
+app.get('/api/games/chicken/active', requireAuth, (req, res) => {
+  const userId = String(req.user._id);
+  const session = activeChickenGames.get(userId);
+  if (!session) {
+    return res.json({ active: false });
+  }
+  const currentMult = session.currentLane > 0
+    ? computeChickenMultiplier(session.currentLane, session.difficulty, session.houseEdgePct)
+    : 1.0;
+  res.json({
+    active: true,
+    difficulty: session.difficulty,
+    lanes: session.lanes,
+    tilesPerLane: session.tilesPerLane,
+    trapsPerLane: session.trapsPerLane,
+    betAmount: session.betAmount,
+    currencyMode: session.currencyMode,
+    currentLane: session.currentLane,
+    revealed: session.revealed,
+    multiplier: currentMult,
+    nextMultiplier: computeChickenMultiplier(session.currentLane + 1, session.difficulty, session.houseEdgePct),
+    multipliers: computeChickenMultiplierList(session.difficulty, session.houseEdgePct),
+  });
+});
+
 app.post('/api/games/chicken/start', requireAuth, async (req, res) => {
   try {
     const userId = String(req.user._id);
@@ -5955,8 +6208,10 @@ app.post('/api/games/chicken/start', requireAuth, async (req, res) => {
       lanes: prof.lanes,
       tilesPerLane: prof.tilesPerLane,
       trapsPerLane: prof.trapsPerLane,
+      betAmount: ctx.amount,
       currentLane: 0,
       nextMultiplier: computeChickenMultiplier(1, difficulty, houseEdgePct),
+      multipliers: computeChickenMultiplierList(difficulty, houseEdgePct),
       user: sanitizeUser(updatedAfterWager || ctx.afterDeduct),
     });
   } catch (err) {
@@ -6588,64 +6843,49 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
 
     const incomingPay = req.body.paymentAccounts || {};
     const curPay = current.paymentAccounts || defaultPaymentAccounts();
-    const sanitizeCustomQr = (val, fallback) => {
-      if (val === undefined) return String(fallback || '');
-      const s = String(val || '').trim();
-      if (!s) return '';
-      if (s.startsWith('data:image/') && s.length <= 650000) return s;
-      return String(fallback || '');
+    const sanitizeCustomQr = (val, fallback, acctChanged) => {
+      if (val !== undefined) {
+        const s = String(val || '').trim();
+        if (!s) return '';
+        if (s.startsWith('data:image/') && s.length <= 650000) return s;
+        return String(fallback || '');
+      }
+      // If Admin updated accountNumber/iban WITHOUT sending a new QR, drop stale QR from previous account!
+      return acctChanged ? '' : String(fallback || '');
+    };
+    const resolveGatewaySave = (inc = {}, cur = {}, includeBankName = false) => {
+      const nextNum = String(inc.accountNumber ?? cur.accountNumber ?? '').trim();
+      const rawIbanInput = inc.iban !== undefined ? inc.iban : cur.iban ?? '';
+      const nextIban = normalizePakIban(
+        rawIbanInput || (nextNum.toUpperCase().startsWith('PK') ? nextNum : '')
+      );
+      const acctChanged =
+        nextNum !== String(cur.accountNumber ?? '').trim() ||
+        nextIban !== normalizePakIban(cur.iban ?? '');
+      const customQrImage = sanitizeCustomQr(inc.customQrImage, cur.customQrImage, acctChanged);
+      let emvQrPayload = '';
+      if (inc.emvQrPayload !== undefined) {
+        emvQrPayload = sanitizeEmvPayloadInput(inc.emvQrPayload);
+      } else {
+        emvQrPayload = acctChanged ? '' : sanitizeEmvPayloadInput(cur.emvQrPayload || '');
+      }
+      const out = {
+        enabled: inc.enabled !== undefined ? Boolean(inc.enabled) : Boolean(cur.enabled),
+        accountTitle: String(inc.accountTitle ?? cur.accountTitle ?? '').trim(),
+        accountNumber: nextNum,
+        iban: nextIban,
+        emvQrPayload,
+        customQrImage,
+      };
+      if (includeBankName) {
+        out.bankName = String(inc.bankName ?? cur.bankName ?? '').trim();
+      }
+      return out;
     };
     const paymentAccounts = {
-      easypaisa: {
-        enabled:
-          incomingPay.easypaisa?.enabled !== undefined
-            ? Boolean(incomingPay.easypaisa.enabled)
-            : Boolean(curPay.easypaisa?.enabled),
-        accountTitle: String(
-          incomingPay.easypaisa?.accountTitle ?? curPay.easypaisa?.accountTitle ?? ''
-        ).trim(),
-        accountNumber: String(
-          incomingPay.easypaisa?.accountNumber ?? curPay.easypaisa?.accountNumber ?? ''
-        ).trim(),
-        iban: normalizePakIban(
-          incomingPay.easypaisa?.iban !== undefined
-            ? incomingPay.easypaisa.iban
-            : curPay.easypaisa?.iban ?? ''
-        ),
-        customQrImage: sanitizeCustomQr(incomingPay.easypaisa?.customQrImage, curPay.easypaisa?.customQrImage),
-      },
-      jazzcash: {
-        enabled:
-          incomingPay.jazzcash?.enabled !== undefined
-            ? Boolean(incomingPay.jazzcash.enabled)
-            : Boolean(curPay.jazzcash?.enabled),
-        accountTitle: String(
-          incomingPay.jazzcash?.accountTitle ?? curPay.jazzcash?.accountTitle ?? ''
-        ).trim(),
-        accountNumber: String(
-          incomingPay.jazzcash?.accountNumber ?? curPay.jazzcash?.accountNumber ?? ''
-        ).trim(),
-        iban: normalizePakIban(
-          incomingPay.jazzcash?.iban !== undefined
-            ? incomingPay.jazzcash.iban
-            : curPay.jazzcash?.iban ?? ''
-        ),
-        customQrImage: sanitizeCustomQr(incomingPay.jazzcash?.customQrImage, curPay.jazzcash?.customQrImage),
-      },
-      bank: {
-        enabled:
-          incomingPay.bank?.enabled !== undefined
-            ? Boolean(incomingPay.bank.enabled)
-            : Boolean(curPay.bank?.enabled),
-        bankName: String(incomingPay.bank?.bankName ?? curPay.bank?.bankName ?? '').trim(),
-        accountTitle: String(
-          incomingPay.bank?.accountTitle ?? curPay.bank?.accountTitle ?? ''
-        ).trim(),
-        accountNumber: String(
-          incomingPay.bank?.accountNumber ?? curPay.bank?.accountNumber ?? ''
-        ).trim(),
-        customQrImage: sanitizeCustomQr(incomingPay.bank?.customQrImage, curPay.bank?.customQrImage),
-      },
+      easypaisa: resolveGatewaySave(incomingPay.easypaisa, curPay.easypaisa, false),
+      jazzcash: resolveGatewaySave(incomingPay.jazzcash, curPay.jazzcash, false),
+      bank: resolveGatewaySave(incomingPay.bank, curPay.bank, true),
     };
 
     const incomingAudio = req.body.audioConfig || {};

@@ -88,6 +88,7 @@ const settingsSchema = new mongoose.Schema(
         accountTitle: { type: String, default: 'SkyWing Official', trim: true },
         accountNumber: { type: String, default: '03451234567', trim: true },
         iban: { type: String, default: '', trim: true },
+        emvQrPayload: { type: String, default: '', trim: true },
         customQrImage: { type: String, default: '' },
       },
       jazzcash: {
@@ -95,6 +96,7 @@ const settingsSchema = new mongoose.Schema(
         accountTitle: { type: String, default: 'SkyWing Official', trim: true },
         accountNumber: { type: String, default: '03001234567', trim: true },
         iban: { type: String, default: '', trim: true },
+        emvQrPayload: { type: String, default: '', trim: true },
         customQrImage: { type: String, default: '' },
       },
       bank: {
@@ -106,6 +108,8 @@ const settingsSchema = new mongoose.Schema(
           default: 'PK36MEZN0000000123456789',
           trim: true,
         },
+        iban: { type: String, default: '', trim: true },
+        emvQrPayload: { type: String, default: '', trim: true },
         customQrImage: { type: String, default: '' },
       },
     },

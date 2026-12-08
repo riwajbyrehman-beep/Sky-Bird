@@ -1888,51 +1888,96 @@
               </div>
             </div>
 
-            <!-- 16th Unified-Pool Game: Chicken Road (Easy / Medium / Hard / Hardcore Steps) -->
-            <div id="chickenArena" class="arcade-panel-card hidden">
-              <div class="arcade-header-row">
-                <div>
-                  <h2 style="margin: 0; font-family: var(--font-display); font-size: 1.12rem;">Chicken Road</h2>
-                  <span style="font-size: 0.78rem; color: var(--text-muted);">Choose Easy, Medium, Hard or Hardcore — guide the Sky Chicken across neon gates &amp; cash out anytime!</span>
+            <!-- 16th Unified-Pool Game: Original Chicken Road / Chicken Cross -->
+            <div id="chickenArena" class="arcade-panel-card cr-arena hidden">
+              <div class="cr-topbar">
+                <div class="cr-brand-block">
+                  <div class="cr-title-row">
+                    <h2 class="cr-title">CHICKEN ROAD</h2>
+                    <span class="cr-meta-sep" aria-hidden="true">·</span>
+                    <span class="cr-provider-txt">INOUT CROSSING</span>
+                  </div>
+                  <div class="cr-subline" id="chickenResultSub">Select difficulty &amp; stake, tap Play, then cross manhole by manhole!</div>
                 </div>
-                <span class="badge-pill tabular-nums" id="chickenMultBadge">1.00x</span>
+                <div class="cr-hud-readout">
+                  <span class="cr-hud-label">MULTIPLIER</span>
+                  <strong class="cr-mult-readout tabular-nums" id="chickenMultBadge">1.00x</strong>
+                </div>
               </div>
 
-              <div class="chicken-diff-bar" id="chickenDiffGroup" role="group" aria-label="Chicken Road Difficulty">
-                <button type="button" class="seg-btn chicken-diff-btn active" data-chicken-diff="easy">Easy · 4 Gates</button>
-                <button type="button" class="seg-btn chicken-diff-btn" data-chicken-diff="medium">Medium · 3 Gates</button>
-                <button type="button" class="seg-btn chicken-diff-btn" data-chicken-diff="hard">Hard · 2 Gates</button>
-                <button type="button" class="seg-btn chicken-diff-btn" data-chicken-diff="hardcore">Hardcore · 2 Fires</button>
-              </div>
-
-              <div class="chicken-stage">
-                <div class="chicken-road-board" id="chickenRoadBoard"></div>
-                <div class="dice-roll-sub" id="chickenResultSub">Select difficulty &amp; stake, press Start Crossing, then tap the safe gate in Lane 1!</div>
-              </div>
-
-              <div class="arcade-bottom-controls">
-                <div class="form-group">
-                  <label class="form-label" for="chickenAmount">Run Stake</label>
-                  <input type="number" class="form-input" id="chickenAmount" value="50" min="10" max="50000" step="1" />
-                  <div class="preset-chips" style="margin-top: 4px;">
-                    <button type="button" class="preset-btn chicken-chip" data-amt="10">10</button>
-                    <button type="button" class="preset-btn chicken-chip" data-amt="50">50</button>
-                    <button type="button" class="preset-btn chicken-chip" data-amt="100">100</button>
-                    <button type="button" class="preset-btn chicken-chip" data-amt="500">500</button>
+              <!-- Horizontal Side-Scrolling Chicken Cross Highway Stage -->
+              <div class="cr-stage">
+                <div class="cr-tunnel-rim" aria-hidden="true">
+                  <div class="cr-arch-lights">
+                    <span class="cr-torch"></span>
+                    <span class="cr-torch"></span>
+                    <span class="cr-torch"></span>
+                    <span class="cr-torch"></span>
+                    <span class="cr-torch"></span>
                   </div>
                 </div>
-                <div class="form-group" style="justify-content: center;">
-                  <span class="form-label">Live Payout</span>
-                  <strong class="tabular-nums" style="color: #34d399; font-size: 1.05rem;" id="chickenCashoutVal">0.00 FC</strong>
-                  <span class="form-hint tabular-nums" id="chickenNextLaneText">Next Gate: 1.28x</span>
+
+                <div class="cr-road-scroll" id="chickenRoadScroll">
+                  <div class="cr-road-board" id="chickenRoadBoard"></div>
                 </div>
-                <div class="arcade-cta-cell" style="display: flex; gap: 8px;">
-                  <button type="button" class="btn btn-primary" id="chickenStartBtn" style="flex: 1; padding: 13px 12px;">
-                    START CROSSING
-                  </button>
-                  <button type="button" class="btn btn-emerald hidden" id="chickenCashoutBtn" style="flex: 1; padding: 13px 12px;">
-                    CASH OUT
-                  </button>
+
+                <div class="cr-stage-footer">
+                  <div class="cr-live-payout">
+                    <span class="cr-footer-lbl">Cashout Value</span>
+                    <strong class="cr-footer-val tabular-nums" id="chickenCashoutVal">0.00 FC</strong>
+                  </div>
+                  <div class="cr-next-step">
+                    <span class="cr-footer-lbl">Next Step</span>
+                    <strong class="cr-next-val tabular-nums" id="chickenNextLaneText">1.28x</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Authentic Chicken Road Bottom Control Deck -->
+              <div class="cr-controls-deck">
+                <div class="cr-diff-row">
+                  <span class="cr-ctrl-label">Difficulty</span>
+                  <div class="cr-diff-bar" id="chickenDiffGroup" role="group" aria-label="Chicken Road Difficulty">
+                    <button type="button" class="cr-diff-btn active" data-chicken-diff="easy">Easy</button>
+                    <button type="button" class="cr-diff-btn" data-chicken-diff="medium">Medium</button>
+                    <button type="button" class="cr-diff-btn" data-chicken-diff="hard">Hard</button>
+                    <button type="button" class="cr-diff-btn" data-chicken-diff="hardcore">Hardcore</button>
+                  </div>
+                </div>
+
+                <div class="cr-bet-and-cta">
+                  <div class="cr-bet-box">
+                    <div class="cr-bet-input-wrap">
+                      <label class="cr-ctrl-label" for="chickenAmount">Bet</label>
+                      <input type="number" class="cr-bet-input tabular-nums" id="chickenAmount" value="50" min="10" max="50000" step="1" />
+                    </div>
+                    <div class="cr-bet-mods">
+                      <button type="button" class="cr-mod-btn" id="chickenMinBtn">MIN</button>
+                      <button type="button" class="cr-mod-btn" id="chickenHalfBtn">1/2</button>
+                      <button type="button" class="cr-mod-btn" id="chickenDoubleBtn">2x</button>
+                      <button type="button" class="cr-mod-btn" id="chickenMaxBtn">MAX</button>
+                    </div>
+                    <div class="cr-quick-chips">
+                      <button type="button" class="preset-btn chicken-chip" data-amt="10">10</button>
+                      <button type="button" class="preset-btn chicken-chip" data-amt="50">50</button>
+                      <button type="button" class="preset-btn chicken-chip" data-amt="100">100</button>
+                      <button type="button" class="preset-btn chicken-chip" data-amt="500">500</button>
+                    </div>
+                  </div>
+
+                  <div class="cr-action-deck">
+                    <button type="button" class="cr-play-btn" id="chickenStartBtn">
+                      PLAY
+                    </button>
+                    <div class="cr-active-btns hidden" id="chickenActiveBtns">
+                      <button type="button" class="cr-cashout-btn" id="chickenCashoutBtn" disabled>
+                        CASH OUT
+                      </button>
+                      <button type="button" class="cr-go-btn" id="chickenGoBtn">
+                        GO
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1941,7 +1986,7 @@
             <div id="gtxArena" class="arcade-panel-card hidden">
               <div class="arcade-header-row">
                 <div>
-                  <h2 style="margin: 0; font-family: var(--font-display); font-size: 1.12rem;">GTX Neon Turbo</h2>
+                  <h2 style="margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800;">GTX NEON TURBO</h2>
                   <span style="font-size: 0.78rem; color: var(--text-muted);">Choose your GTX Boost Tier &amp; outrun the dyno multiplier</span>
                 </div>
                 <span class="badge-pill tabular-nums" id="gtxStatusBadge">READY</span>
@@ -1952,12 +1997,31 @@
                   <div class="gtx-speed-gauge">
                     <span class="gtx-gauge-label">DYNO MULTIPLIER</span>
                     <strong class="gtx-mult-value tabular-nums" id="gtxResultValue">1.00x</strong>
+                  </div>
+                  <div class="gtx-kmh-box">
+                    <span class="gtx-gauge-label">SPEED</span>
                     <span class="gtx-kmh-pill tabular-nums" id="gtxKmhPill">0 KM/H</span>
                   </div>
-                  <div class="gtx-track-strip" aria-hidden="true">
-                    <div class="gtx-track-fill" id="gtxTrackFill" style="width: 14%;"></div>
-                    <div class="gtx-car-sprite" id="gtxCarSprite">🏎️</div>
+                </div>
+
+                <div class="gtx-track-strip" aria-hidden="true">
+                  <div class="gtx-start-gate">START</div>
+                  <div class="gtx-track-lane-dashes"></div>
+                  <div class="gtx-track-fill" id="gtxTrackFill" style="width: 10%;"></div>
+                  <div class="gtx-car-sprite" id="gtxCarSprite" style="left: 10%;">
+                    <svg viewBox="0 0 84 36" width="76" height="32" fill="none">
+                      <ellipse cx="42" cy="31" rx="34" ry="3.5" fill="rgba(0,0,0,0.5)"/>
+                      <path d="M8 22L16 14L34 10L56 11L74 17L78 23L74 26H10L8 22Z" fill="#22c55e" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+                      <path d="M27 12L38 8H52L60 13H27Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/>
+                      <path d="M4 18H13L11 22H4Z" fill="#f59e0b"/>
+                      <circle cx="22" cy="26" r="6" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+                      <circle cx="22" cy="26" r="2.2" fill="#f59e0b"/>
+                      <circle cx="62" cy="26" r="6" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+                      <circle cx="62" cy="26" r="2.2" fill="#f59e0b"/>
+                      <path d="M74 19L81 20L76 23Z" fill="#fde047"/>
+                    </svg>
                   </div>
+                  <div class="gtx-finish-gate"></div>
                 </div>
 
                 <div class="gtx-tiers-grid" id="gtxTierGroup">
@@ -2524,7 +2588,7 @@
     </div>
 
     <!-- ======================================================================
-         2-Step Deposit Checkout Modal (Dark Step 0 -> Light Mode Step 1 & Step 2)
+         Scan-to-Pay Deposit Checkout Modal (Video-Matched Step 0 -> Step 1 -> Step 2 -> Step 3)
          ====================================================================== -->
     <div class="modal-backdrop" id="depositModal" role="dialog" aria-modal="true">
       <div class="modal-card wide" id="depositModalCard">
@@ -2535,8 +2599,8 @@
             <h2 class="modal-title" id="depositModalTitle">Deposit</h2>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <button type="button" class="btn btn-secondary btn-xs" id="depSupportHeaderBtn" title="Support">🎧</button>
             <button type="button" class="btn btn-secondary btn-xs" id="depHistoryHeaderBtn" title="Transaction History">📄</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="depSupportHeaderBtn" title="Support">🎧</button>
           </div>
         </div>
 
@@ -2544,116 +2608,113 @@
         <div id="depositSuccessBox" class="alert-success hidden"></div>
 
         <form id="depositForm" class="form-group" style="gap: 12px;">
-          <!-- STEP 0: Dark Method Grid + Speed Toggle + Presets + VIP Bonus -->
+          <!-- STEP 0: Dark Method Grid (2 EasyPaisa + 2 JazzCash + 3 Bank/Transfer) + Amount Presets -->
           <div id="depStep0" class="dep-step-pane" style="display: flex; flex-direction: column; gap: 12px;">
             <div class="dep-speed-row">
-              <span class="form-label" style="margin:0;">Channel Speed</span>
+              <span class="form-label" style="margin:0;">Deposit Method</span>
               <div class="dep-speed-toggle" id="depSpeedToggle" role="group" aria-label="Channel Speed">
-                <button type="button" class="dep-speed-btn active" data-dep-speed="normal">Normal</button>
-                <button type="button" class="dep-speed-btn" data-dep-speed="fast">⚡ Fast</button>
+                <button type="button" class="dep-speed-btn active" data-dep-speed="normal">Standard</button>
+                <button type="button" class="dep-speed-btn" data-dep-speed="fast">⚡ Instant QR</button>
               </div>
             </div>
 
-            <div class="form-group">
-              <span class="form-label">Deposit Method</span>
-              <div class="dep-8method-grid" id="dep8MethodGrid">
+            <!-- 2 EasyPaisa + 2 JazzCash (4 Wallets in 2x2) + 3 Bank Options (3-col row) -->
+            <div class="dep-method-groups" id="dep8MethodGrid">
+              <div class="dep-wallets-2col">
                 <!-- 1. easypaisa -->
-                <button type="button" class="dep-channel-card active" data-channel="Easypaisa" data-backend="EasyPaisa" data-min="100" data-max="100000">
+                <button type="button" class="dep-channel-card active" data-channel="easypaisa" data-backend="EasyPaisa" data-min="100" data-max="100000">
                   <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 116 28" aria-label="easypaisa">
-                      <circle cx="13" cy="14" r="10.5" fill="#00A859" />
-                      <path d="M8.5 14.2c0-2.6 2-4.5 4.7-4.5 2.6 0 4.3 1.7 4.3 4.3v.8H10.7c.3 1.2 1.3 1.9 2.7 1.9 1 0 1.9-.3 2.7-.9l1 1.6c-1 .8-2.3 1.2-3.8 1.2-2.9 0-4.8-1.9-4.8-4.4Zm2.3-1.1h4.6c-.2-.9-1-1.7-2.2-1.7-1.2 0-2.1.6-2.4 1.7Z" fill="#FFFFFF" />
-                      <text x="27" y="18.5" fill="#111827" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="13.5" letter-spacing="-0.3">easypaisa</text>
+                    <svg class="brand-logo-svg" viewBox="0 0 132 30" aria-label="easypaisa">
+                      <g transform="translate(8,4)">
+                        <path d="M11 1.5c5.8 0 10.2 3.8 10.2 9.2 0 1.4-.3 2.5-.8 3.4H8.6c.4 2 1.8 3.2 4 3.2 1.5 0 2.9-.5 4.2-1.4l1.5 2.4c-1.6 1.2-3.7 1.8-6.1 1.8-5.1 0-8.6-3.4-8.6-8.3 0-5.8 3.6-10.3 7.4-10.3Zm-2.3 8h7.5c-.2-1.9-1.5-3.2-3.6-3.2-2.2 0-3.5 1.3-3.9 3.2Z" fill="#00A859"/>
+                        <circle cx="17.8" cy="4.2" r="2.2" fill="#00A859"/>
+                      </g>
+                      <text x="34" y="20" fill="#0F172A" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="14.5" letter-spacing="-0.4">easypaisa</text>
                     </svg>
                   </div>
                   <span class="dep-range-foot">100-100,000 PKR</span>
                 </button>
+
                 <!-- 2. easypaisa QR -->
-                <button type="button" class="dep-channel-card" data-channel="Easypaisa QR" data-backend="EasyPaisa" data-min="100" data-max="100000">
+                <button type="button" class="dep-channel-card" data-channel="easypaisa QR" data-backend="EasyPaisa" data-min="100" data-max="100000">
                   <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 118 28" aria-label="easypaisa QR">
-                      <circle cx="11" cy="14" r="9.5" fill="#00A859" />
-                      <path d="M7 14.2c0-2.3 1.8-4 4.1-4s3.8 1.5 3.8 3.9v.7H9c.3 1 1.1 1.7 2.3 1.7.9 0 1.7-.3 2.4-.8l.9 1.4c-.9.7-2 1.1-3.4 1.1-2.5 0-4.2-1.7-4.2-4Zm2-1h4c-.2-.9-.9-1.5-1.9-1.5s-1.8.6-2.1 1.5Z" fill="#FFFFFF" />
-                      <text x="23.5" y="18" fill="#111827" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="12" letter-spacing="-0.3">easypaisa</text>
-                      <rect x="88" y="6.5" width="25" height="15" rx="3.5" fill="#00A859" />
-                      <text x="92" y="17" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="900" font-size="9.5">QR</text>
+                    <svg class="brand-logo-svg" viewBox="0 0 132 30" aria-label="easypaisa QR">
+                      <g transform="translate(6,4)">
+                        <path d="M10 1.5c5.2 0 9.1 3.4 9.1 8.3 0 1.2-.2 2.2-.7 3H7.8c.3 1.8 1.6 2.9 3.6 2.9 1.4 0 2.6-.5 3.8-1.3l1.3 2.2c-1.5 1.1-3.4 1.6-5.5 1.6-4.6 0-7.7-3-7.7-7.4 0-5.2 3.2-9.3 6.7-9.3Zm-2 7.2h6.7c-.2-1.7-1.4-2.9-3.2-2.9-2 0-3.1 1.2-3.5 2.9Z" fill="#00A859"/>
+                      </g>
+                      <text x="28" y="16.5" fill="#0F172A" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="13" letter-spacing="-0.4">easypaisa</text>
+                      <rect x="64" y="19" width="26" height="9.5" rx="2.5" fill="#00A859"/>
+                      <text x="70" y="26.3" fill="#FFFFFF" font-family="system-ui,sans-serif" font-weight="900" font-size="7.5">QR</text>
                     </svg>
                   </div>
                   <span class="dep-range-foot">100-100,000 PKR</span>
                 </button>
+
                 <!-- 3. JazzCash P2P -->
                 <button type="button" class="dep-channel-card" data-channel="JazzCash P2P" data-backend="JazzCash" data-min="1000" data-max="200000">
                   <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 120 28" aria-label="JazzCash P2P">
-                      <rect x="2" y="4" width="20" height="20" rx="5" fill="#D71920" />
-                      <path d="M13.8 8v7.6c0 2.2-1.3 3.4-3.4 3.4-1.3 0-2.3-.5-3-1.3l1.4-1.6c.4.5.9.8 1.5.8.8 0 1.2-.5 1.2-1.4V8h2.3Z" fill="#FFC72C" />
-                      <circle cx="17.5" cy="9" r="2" fill="#FFFFFF" />
-                      <text x="25" y="17.5" fill="#111827" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="11.5" letter-spacing="-0.3">Jazz<tspan fill="#D71920">Cash</tspan></text>
-                      <rect x="86" y="7" width="30" height="14" rx="3.5" fill="#111827" />
-                      <text x="91" y="17" fill="#FFC72C" font-family="system-ui, sans-serif" font-weight="900" font-size="8.5">P2P</text>
+                    <svg class="brand-logo-svg" viewBox="0 0 132 30" aria-label="JazzCash P2P">
+                      <rect x="5" y="4" width="22" height="22" rx="5.5" fill="#18181B"/>
+                      <path d="M10 11c2.5-2.5 7.5-2.5 10.5 0l-1.5 2c-2-1.6-5.3-1.6-7.5 0L10 11Z" fill="#EF4444"/>
+                      <path d="M18.5 10v8c0 2.5-1.5 4-4 4-1.6 0-2.8-.6-3.6-1.6l1.6-1.8c.5.6 1.1 1 1.9 1 1 0 1.5-.6 1.5-1.7V10h2.6Z" fill="#FACC15"/>
+                      <text x="31" y="16" fill="#0F172A" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="12.5" letter-spacing="-0.3">Jazz<tspan fill="#DC2626">Cash</tspan></text>
+                      <text x="64" y="25.5" fill="#B91C1C" font-family="system-ui,sans-serif" font-weight="900" font-size="8.5">P2P</text>
                     </svg>
                   </div>
                   <span class="dep-range-foot">1,000-200,000 PKR</span>
                 </button>
-                <!-- 4. easypaisa P2P -->
-                <button type="button" class="dep-channel-card" data-channel="Easypaisa P2P" data-backend="EasyPaisa" data-min="100" data-max="200000">
-                  <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 120 28" aria-label="easypaisa P2P">
-                      <circle cx="11" cy="14" r="9.5" fill="#00A859" />
-                      <path d="M7 14.2c0-2.3 1.8-4 4.1-4s3.8 1.5 3.8 3.9v.7H9c.3 1 1.1 1.7 2.3 1.7.9 0 1.7-.3 2.4-.8l.9 1.4c-.9.7-2 1.1-3.4 1.1-2.5 0-4.2-1.7-4.2-4Zm2-1h4c-.2-.9-.9-1.5-1.9-1.5s-1.8.6-2.1 1.5Z" fill="#FFFFFF" />
-                      <text x="23" y="18" fill="#111827" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="11.5" letter-spacing="-0.3">easypaisa</text>
-                      <rect x="87" y="7" width="29" height="14" rx="3.5" fill="#1E293B" />
-                      <text x="91.5" y="17" fill="#4ADE80" font-family="system-ui, sans-serif" font-weight="900" font-size="8.5">P2P</text>
-                    </svg>
-                  </div>
-                  <span class="dep-range-foot">100-200,000 PKR</span>
-                </button>
-                <!-- 5. JazzCash QR -->
+
+                <!-- 4. JazzCash QR -->
                 <button type="button" class="dep-channel-card" data-channel="JazzCash QR" data-backend="JazzCash" data-min="100" data-max="200000">
                   <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 118 28" aria-label="JazzCash QR">
-                      <rect x="2" y="4" width="20" height="20" rx="5" fill="#D71920" />
-                      <path d="M13.8 8v7.6c0 2.2-1.3 3.4-3.4 3.4-1.3 0-2.3-.5-3-1.3l1.4-1.6c.4.5.9.8 1.5.8.8 0 1.2-.5 1.2-1.4V8h2.3Z" fill="#FFC72C" />
-                      <circle cx="17.5" cy="9" r="2" fill="#FFFFFF" />
-                      <text x="25" y="17.5" fill="#111827" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="11.5" letter-spacing="-0.3">Jazz<tspan fill="#D71920">Cash</tspan></text>
-                      <rect x="88" y="6.5" width="25" height="15" rx="3.5" fill="#D71920" />
-                      <text x="92.5" y="17" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="900" font-size="9.5">QR</text>
+                    <svg class="brand-logo-svg" viewBox="0 0 132 30" aria-label="JazzCash QR">
+                      <rect x="5" y="4" width="22" height="22" rx="5.5" fill="#DC2626"/>
+                      <path d="M17.8 9v8.2c0 2.4-1.4 3.8-3.8 3.8-1.5 0-2.6-.6-3.4-1.5l1.6-1.8c.4.6 1 .9 1.7.9.9 0 1.4-.6 1.4-1.6V9h2.5Z" fill="#FACC15"/>
+                      <circle cx="21.5" cy="9.5" r="2" fill="#FFFFFF"/>
+                      <text x="31" y="16" fill="#0F172A" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="12.5" letter-spacing="-0.3">Jazz<tspan fill="#DC2626">Cash</tspan></text>
+                      <rect x="64" y="18.5" width="24" height="9.5" rx="2.5" fill="#DC2626"/>
+                      <text x="69.5" y="25.8" fill="#FFFFFF" font-family="system-ui,sans-serif" font-weight="900" font-size="7.5">QR</text>
                     </svg>
                   </div>
                   <span class="dep-range-foot">100-200,000 PKR</span>
                 </button>
-                <!-- 6. Raast QR Rapid -->
-                <button type="button" class="dep-channel-card" data-channel="Raast QR Rapid" data-backend="Bank Account" data-min="100" data-max="500000">
+              </div>
+
+              <div class="dep-bank-sublabel">Bank &amp; Instant Transfer (3 Options)</div>
+              <div class="dep-bank-3col">
+                <!-- 5. Raast QR -->
+                <button type="button" class="dep-channel-card" data-channel="Raast QR" data-backend="Bank Account" data-min="100" data-max="500000">
                   <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 118 28" aria-label="Raast QR Rapid">
-                      <rect x="2" y="4" width="20" height="20" rx="5" fill="#0B7A4B" />
-                      <path d="M7.5 19V9h5.2c2.1 0 3.3 1 3.3 2.8 0 1.3-.7 2.2-1.9 2.6l2.3 4.6h-2.6l-2-4.2H9.9V19H7.5Zm2.4-6h2.4c.9 0 1.4-.4 1.4-1.1s-.5-1.1-1.4-1.1H9.9V13Z" fill="#FFFFFF" />
-                      <path d="M16 5l4 4h-4V5Z" fill="#FACC15" />
-                      <text x="25" y="17.5" fill="#065F46" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="12.5">Raast</text>
-                      <rect x="65" y="7" width="48" height="14" rx="3.5" fill="#FEF3C7" />
-                      <text x="69" y="16.8" fill="#B45309" font-family="system-ui, sans-serif" font-weight="900" font-size="8.2">QR Rapid</text>
+                    <svg class="brand-logo-svg" viewBox="0 0 112 30" aria-label="Raast QR">
+                      <path d="M16 4l10 11-10 11L6 15 16 4Z" fill="#047857"/>
+                      <path d="M12.5 19.5V10.5h4.5c1.8 0 2.9.9 2.9 2.4 0 1.1-.6 1.9-1.7 2.2l2 4.4h-2.3l-1.7-4h-1.5v4h-2.2Zm2.2-5.6h2c.8 0 1.2-.4 1.2-1s-.4-1-1.2-1h-2v2Z" fill="#FFFFFF"/>
+                      <text x="31" y="16.5" fill="#065F46" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="13">Raast</text>
+                      <text x="48" y="26" fill="#0F172A" font-family="system-ui,sans-serif" font-weight="900" font-size="8.5">QR</text>
                     </svg>
                   </div>
                   <span class="dep-range-foot">100-500,000 PKR</span>
                 </button>
-                <!-- 7. USDT -->
+
+                <!-- 6. USDT -->
                 <button type="button" class="dep-channel-card" data-channel="USDT" data-backend="Bank Account" data-min="300" data-max="2000000">
                   <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 100 28" aria-label="USDT Tether">
-                      <polygon points="15,3 24,8 24,20 15,25 6,20 6,8" fill="#26A17B" />
-                      <path d="M10.5 9.5h9v2h-3.4v6.5h-2.2v-6.5h-3.4v-2Z" fill="#FFFFFF" />
-                      <text x="31" y="18.5" fill="#0F172A" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="13.5">USDT</text>
+                    <svg class="brand-logo-svg" viewBox="0 0 104 30" aria-label="USDT">
+                      <circle cx="17" cy="15" r="10.5" fill="#26A17B"/>
+                      <path d="M11.5 10h11v2.2h-4.1v7.5h-2.8v-7.5h-4.1V10Z" fill="#FFFFFF"/>
+                      <ellipse cx="17" cy="15.2" rx="6.2" ry="1.6" fill="none" stroke="#FFFFFF" stroke-width="1.3"/>
+                      <text x="33" y="19.5" fill="#0F172A" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="14">USDT</text>
                     </svg>
                   </div>
                   <span class="dep-range-foot">300-2,000,000 PKR</span>
                 </button>
-                <!-- 8. Bank QR / Raast -->
+
+                <!-- 7. Bank -->
                 <button type="button" class="dep-channel-card" data-channel="Bank" data-backend="Bank Account" data-min="1000" data-max="200000">
                   <div class="dep-brand-white-box">
-                    <svg class="brand-logo-svg" viewBox="0 0 104 28" aria-label="Pakistani Bank QR">
-                      <rect x="3" y="4" width="21" height="20" rx="5" fill="#1D4ED8" />
-                      <path d="M13.5 7.5 6.5 11.2v1.3h14v-1.3l-7-3.7Zm-5 6.2v4.8h2v-4.8h-2Zm4 0v4.8h2v-4.8h-2Zm4 0v4.8h2v-4.8h-2Zm-10 5.8v1.5h14v-1.5h-14Z" fill="#FFFFFF" />
-                      <text x="29" y="18.5" fill="#0F172A" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="13.5">Bank <tspan fill="#1D4ED8" font-size="11">QR</tspan></text>
+                    <svg class="brand-logo-svg" viewBox="0 0 104 30" aria-label="Bank">
+                      <circle cx="17" cy="15" r="10.5" fill="#B91C1C"/>
+                      <path d="M17 8.5 10.5 12v1.2h13V12L17 8.5Zm-4.8 5.8v4.5h2v-4.5h-2Zm3.8 0v4.5h2v-4.5h-2Zm3.8 0v4.5h2v-4.5h-2Zm-9.3 5.4v1.4h13v-1.4h-13Z" fill="#FFFFFF"/>
+                      <text x="33" y="19.5" fill="#0F172A" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="14">Bank</text>
                     </svg>
                   </div>
                   <span class="dep-range-foot">1,000-200,000 PKR</span>
@@ -2670,13 +2731,13 @@
             </select>
 
             <div class="form-group">
-              <label class="form-label" for="depAmount">Deposit Amount (PKR)</label>
+              <label class="form-label" for="depAmount">Deposit Amount</label>
               <input
                 type="number"
                 class="form-input tabular-nums"
                 id="depAmount"
                 placeholder="Min 100 PKR"
-                value="1000"
+                value="10000"
                 min="10"
                 max="2000000"
                 step="1"
@@ -2684,17 +2745,16 @@
               />
             </div>
 
-            <div class="dep-9preset-grid dep-10preset-grid" aria-label="Quick Deposit Presets">
-              <button type="button" class="preset-btn dep-amt-chip active" data-amt="1000">Rs 1,000</button>
+            <div class="dep-9preset-grid" aria-label="Quick Deposit Presets">
+              <button type="button" class="preset-btn dep-amt-chip" data-amt="1000">Rs 1,000</button>
               <button type="button" class="preset-btn dep-amt-chip" data-amt="2000">Rs 2,000 <small>+Rs 60</small></button>
               <button type="button" class="preset-btn dep-amt-chip" data-amt="3000">Rs 3,000 <small>+Rs 90</small></button>
               <button type="button" class="preset-btn dep-amt-chip" data-amt="5000">Rs 5,000</button>
-              <button type="button" class="preset-btn dep-amt-chip" data-amt="10000">Rs 10,000</button>
+              <button type="button" class="preset-btn dep-amt-chip active" data-amt="10000">Rs 10,000</button>
               <button type="button" class="preset-btn dep-amt-chip" data-amt="20000">Rs 20,000</button>
               <button type="button" class="preset-btn dep-amt-chip" data-amt="30000">Rs 30,000</button>
               <button type="button" class="preset-btn dep-amt-chip" data-amt="50000">Rs 50,000</button>
               <button type="button" class="preset-btn dep-amt-chip" data-amt="100000">Rs 100,000</button>
-              <button type="button" class="preset-btn dep-amt-chip" data-amt="200000">Rs 200,000</button>
             </div>
 
             <details class="vip-dep-accordion" id="vipDepBonusAccordion">
@@ -2710,224 +2770,255 @@
             <div class="dep-numbered-notes">
               <div>1. Deposit tutorial: <strong style="color:#22C55E;">Scan &amp; Pay QR</strong></div>
               <div>2. Fill in the correct wallet account number on the next screen.</div>
-              <div>3. Save QR code and pay exact amount to unlock instant verification.</div>
+              <div>3. Save QR code and pay the exact PKR amount to avoid delays.</div>
+              <div>4. Admin account numbers stay private — pay via the live QR only.</div>
             </div>
 
-            <span class="form-hint" id="depLimitInfoText">
-              Micro-deposits with valid TID are auto-approved instantly!
-            </span>
+            <span class="form-hint hidden" id="depLimitInfoText"></span>
 
-            <button type="button" class="btn btn-emerald" id="depGoStep1Btn" style="width: 100%; padding: 13px; border-radius: 12px; font-size: 0.96rem;">
-              Continue →
+            <button type="button" class="btn btn-emerald" id="depGoStep1Btn" style="width: 100%; padding: 13px; border-radius: 12px; font-size: 0.98rem; font-weight: 800;">
+              Deposit
             </button>
           </div>
 
-          <!-- Order Creating Overlay -->
+          <!-- Order Creating Overlay (Video 00:24) -->
           <div id="depCreatingOverlay" class="dep-creating-overlay hidden" role="status" aria-live="polite">
             <div class="dep-creating-spinner" aria-hidden="true"></div>
-            <strong>Order is being created...</strong>
+            <strong>Your order is being created...</strong>
             <span>Securing privacy-protected QR gateway</span>
           </div>
 
-          <!-- LIGHT MODE CHECKOUT WRAPPER (Steps 1 & 2 matching video 00:00-00:04 & 00:30-00:45) -->
+          <!-- LIGHT MODE CHECKOUT WRAPPER (Video 00:29 - 01:00 Scan-to-Pay UI) -->
           <div id="depCheckoutLightSheet" class="checkout-light-sheet hidden">
             <div class="checkout-light-topbar">
-              <div class="checkout-lang-pills">
-                <button type="button" class="checkout-lang-btn active" id="depLangEnBtn">English</button>
-                <button type="button" class="checkout-lang-btn" id="depLangUrBtn">اردو</button>
-              </div>
-              <button type="button" class="checkout-scan-pill" id="depTopScanPill">
-                <span>⌖</span>
-                <span>Scan to pay</span>
+              <button type="button" class="checkout-top-title-btn" id="depBackToStep0Btn" title="Change payment method">
+                <span class="chk-scan-ico">⌖</span>
+                <span id="depTopHeaderLabel">Scan-to-pay</span>
               </button>
-              <button type="button" class="checkout-close-pill" data-close="depositModal" aria-label="Close Checkout">×</button>
-            </div>
-
-            <!-- Payment Summary Dark/Blue Card Widget -->
-            <div class="checkout-payment-card" id="depPaymentCardWidget">
-              <div class="cpc-top-row">
-                <span class="cpc-gateway-pill" id="depCardGatewayPill">EasyPaisa</span>
-                <span class="cpc-order-no tabular-nums" id="depOrderNo">No SB000001</span>
-              </div>
-              <div class="cpc-bottom-row">
-                <div>
-                  <span class="cpc-amt-caption">AMOUNT TO PAY</span>
-                  <div class="cpc-amt-val tabular-nums" id="depCardAmountVal">PKR 1,000</div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <div class="checkout-lang-pills">
+                  <button type="button" class="checkout-lang-btn active" id="depLangEnBtn">EN</button>
+                  <button type="button" class="checkout-lang-btn" id="depLangUrBtn">اردو</button>
                 </div>
-                <div class="cpc-countdown-pill tabular-nums" id="depCountdownBadge">
-                  <span class="cpc-clock">◔</span>
-                  <span>Remaining <strong id="depCountdownText">09:47</strong></span>
+                <button type="button" class="checkout-close-pill" data-close="depositModal" aria-label="Close Checkout">×</button>
+              </div>
+            </div>
+
+            <!-- Amount to Pay + Expires In Header Card (Video 00:29) -->
+            <div class="chk-amount-summary-card" id="depPaymentCardWidget">
+              <div>
+                <span class="chk-amt-sub" id="depAmtToPayLabel">Amount to pay</span>
+                <div class="chk-amt-main-row">
+                  <strong class="chk-amt-big tabular-nums" id="depCardAmountVal">PKR 10,000</strong>
+                  <button type="button" class="chk-copy-amt-btn" id="depCopyAmtBtn" title="Copy amount" aria-label="Copy amount">❐</button>
                 </div>
               </div>
-            </div>
-
-            <!-- Horizontal 2-Step Stepper -->
-            <div class="checkout-stepper">
-              <div class="chk-step-item active" id="depStepper1">
-                <span class="chk-step-circle" id="depStep1Num">1</span>
-                <span id="depStep1Label">Your account</span>
-              </div>
-              <div class="chk-step-line"></div>
-              <div class="chk-step-item" id="depStepper2">
-                <span class="chk-step-circle" id="depStep2Num">2</span>
-                <span>Scan and pay</span>
+              <div class="chk-expires-box tabular-nums" id="depCountdownBadge">
+                <span id="depExpiresLabel">Expires in</span>
+                <strong id="depCountdownText">07:00</strong>
               </div>
             </div>
 
-            <!-- STEP 1: Confirm Your Paying Number (White Card) -->
-            <div id="depStep1" class="dep-step-pane checkout-white-card" style="display: flex; flex-direction: column; gap: 12px;">
+            <!-- STEP 1: Your Payment Details (Video 00:29 - 00:37) -->
+            <div id="depStep1" class="dep-step-pane" style="display: flex; flex-direction: column; gap: 11px;">
               <div class="hidden">
-                <strong id="depStep1Channel">Easypaisa</strong>
-                <strong id="depStep1Amt">1,000 PKR</strong>
+                <span id="depOrderNo"></span>
+                <strong id="depStep1Channel">EasyPaisa</strong>
+                <strong id="depStep1Amt">10,000 PKR</strong>
+                <div id="depStepper1"><span id="depStep1Num">1</span><span id="depStep1Label"></span></div>
+                <div id="depStepper2"><span id="depStep2Num">2</span></div>
+                <h3 id="depStep1CardHeading"></h3>
+                <button type="button" id="depTopScanPill"></button>
               </div>
-              <h3 class="chk-card-title" id="depStep1CardHeading">Confirm your Easypaisa account</h3>
-              <p class="chk-card-sub">Pay only from this account. We use this number to match your payment automatically.</p>
 
-              <div class="form-group">
-                <label class="chk-field-label" for="depSenderNumber">Your Easypaisa number</label>
-                <div class="chk-pk-phone-box">
-                  <span class="chk-pk-prefix">PK</span>
-                  <input
-                    type="text"
-                    class="chk-pk-input tabular-nums"
-                    id="depSenderNumber"
-                    name="dep_sender_acct_num"
-                    placeholder="03XX XXXXXXX"
-                    maxlength="32"
-                    autocomplete="off"
-                    data-lpignore="true"
-                    required
-                  />
-                  <span class="chk-edit-ico" aria-hidden="true">✎</span>
+              <div class="chk-section-kicker" id="depStep1SectionTitle">Your payment details</div>
+
+              <div class="checkout-white-card" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="chk-selected-gw-row">
+                  <div class="chk-gw-brand-left" id="depCardGatewayPill">EasyPaisa</div>
+                  <span class="chk-green-radio" aria-hidden="true"><span></span></span>
                 </div>
+
+                <div class="form-group" style="gap:6px;">
+                  <label class="chk-field-label" for="depSenderNumber" id="depWalletMobileLabel">Your wallet mobile number</label>
+                  <div class="chk-pk-phone-box">
+                    <input
+                      type="tel"
+                      class="chk-pk-input tabular-nums"
+                      id="depSenderNumber"
+                      name="dep_sender_acct_num"
+                      placeholder="03XXXXXXXXX"
+                      maxlength="32"
+                      autocomplete="off"
+                      data-lpignore="true"
+                    />
+                  </div>
+                  <span class="chk-helper-micro" id="depWalletHintText">Use your own EasyPaisa wallet number, e.g. 03XXXXXXXXX.</span>
+                </div>
+
+                <!-- Optional Sender Name kept hidden by default to match 1-field video flow cleanly -->
+                <input type="hidden" id="depSenderName" value="" />
               </div>
 
-              <div class="form-group">
-                <label class="chk-field-label" for="depSenderName">Sender Account Holder Name</label>
-                <input
-                  type="text"
-                  class="chk-light-input"
-                  id="depSenderName"
-                  name="dep_sender_acct_name"
-                  placeholder="Enter exact account holder name"
-                  maxlength="60"
-                  autocomplete="off"
-                  data-lpignore="true"
-                  required
-                />
+              <div class="chk-notes-card">
+                <div class="chk-notes-title" id="depNotesTitle">⚠ Payment notes</div>
+                <div class="chk-note-line"><span class="chk-note-idx">1</span><span id="depNote1">One order, one QR. Never reuse a saved QR.</span></div>
+                <div class="chk-note-line"><span class="chk-note-idx">2</span><span id="depNote2">Pay exactly PKR 10,000. No extra or less.</span></div>
+                <div class="chk-note-line"><span class="chk-note-idx">3</span><span id="depNote3">Complete payment before the countdown ends.</span></div>
+                <div class="chk-note-line"><span class="chk-note-idx">4</span><span id="depNote4">New payment? New platform order, fresh QR.</span></div>
               </div>
 
-              <div class="chk-warn-banner">
-                <span>⚠</span>
-                <span>Paying from a different account can't be matched automatically.</span>
-              </div>
-
-              <button type="button" class="chk-primary-pill-btn" id="depGoStep2Btn">Confirm account →</button>
-              <button type="button" class="chk-ghost-pill-btn" id="depBackToStep0Btn">← Change deposit method</button>
+              <div id="depStep1ErrorBox" class="alert-error hidden"></div>
+              <button type="button" class="chk-emerald-cta-btn" id="depGoStep2Btn">Continue to payment</button>
+              <div class="chk-foot-caption" id="depStep1FootNote">Your payment QR will appear next.</div>
             </div>
 
-            <!-- STEP 2: Privacy-Protected Scan & Pay QR Only + Save QR PNG Download (Matching Video 00:00-00:04 & 00:36-00:45) -->
-            <div id="depStep2" class="dep-step-pane checkout-white-card hidden" style="display: flex; flex-direction: column; gap: 12px;">
-              <div class="chk-step2-head">
-                <h3 class="chk-card-title" style="margin:0;">Scan and pay</h3>
-                <p class="chk-card-sub" style="margin:4px 0 8px;">Pay only from <strong id="depConfirmNumDisplay" class="tabular-nums">03XX XXXXXXX</strong></p>
-                <button type="button" class="chk-change-pill" id="depBackToStep1Btn">⇄ Change</button>
+            <!-- STEP 2: Scan & Pay QR + Save QR + App Guide + I've Paid (Video 00:38 - 00:50) -->
+            <div id="depStep2" class="dep-step-pane hidden" style="display: flex; flex-direction: column; gap: 10px;">
+              <!-- Payer Strip with Edit link -->
+              <div class="chk-payer-bar">
+                <div class="chk-payer-left">
+                  <span id="depStep2GatewayInline">EasyPaisa</span>
+                  <strong id="depConfirmNumDisplay" class="tabular-nums">03XXXXXXXXX</strong>
+                </div>
+                <button type="button" class="chk-edit-link" id="depBackToStep1Btn">Edit</button>
               </div>
 
-              <div id="depLiveQrCard" class="chk-qr-panel-wrap">
-                <div class="qr-meta-row hidden">
-                  <span id="depQrGatewayBadge">EasyPaisa</span>
-                  <span id="depQrAmountBadge">1,000 PKR</span>
-                  <span id="depQrRefBadge">REF: ---</span>
+              <!-- Red One-QR Alert Box (Video 00:38) -->
+              <div class="chk-red-alert-box">
+                <strong id="depRedAlertTitle">One QR · One payment only · Repeat payment = lost funds.</strong>
+                <span id="depRedAlertBody">New deposit? New QR. Pay now. No old-QR reuse or private transfers. Losses are yours; no compensation.</span>
+              </div>
+
+              <!-- Blue Privacy Notice Line -->
+              <div class="chk-blue-info-strip" id="depPrivacyStrip">
+                <strong>Privacy Protected :</strong> Scan QR with your selected banking or wallet app. Admin account numbers remain hidden.
+              </div>
+
+              <!-- 3-Step Indicator Bar -->
+              <div class="chk-3step-pill-bar">
+                <span class="chk-3s-item active"><b>1</b> <span id="dep3s1">Save QR</span></span>
+                <span class="chk-3s-item active"><b>2</b> <span id="dep3s2">Scan &amp; pay</span></span>
+                <span class="chk-3s-item"><b>3</b> <span id="dep3s3">Add details</span></span>
+              </div>
+
+              <!-- Split White QR Box (QR Left + Scan & Pay & Save QR Right, Video 00:38) -->
+              <div id="depLiveQrCard" class="chk-split-qr-card">
+                <div class="hidden">
+                  <span id="depQrGatewayBadge"></span>
+                  <span id="depQrAmountBadge"></span>
+                  <span id="depQrRefBadge"></span>
                 </div>
 
-                <!-- Privacy-Protected QR Code Only (No external account numbers revealed) -->
-                <div id="depQrPanel" class="dep-qr-panel">
-                  <div class="qr-img-box chk-qr-frame chk-corner-qr-frame">
+                <div id="depQrPanel" class="chk-split-qr-inner">
+                  <div class="chk-split-qr-left">
                     <img id="depQrImg" class="hidden" alt="Scan and Pay Deposit QR Code" title="Tap QR code to save PNG" />
-                    <div id="depQrPlaceholder" class="qr-placeholder-box">
-                      <span id="depQrLoadingText">Generating secure bank QR code...</span>
+                    <div id="depQrPlaceholder" class="qr-placeholder-box" style="width:140px;height:140px;font-size:0.72rem;">
+                      <span id="depQrLoadingText">Generating secure QR...</span>
                     </div>
                   </div>
-
-                  <div class="chk-qr-caption">Tap the QR code to save it</div>
-
-                  <div class="chk-qr-sub-badges">
-                    <span class="chk-info-chip">ⓘ Enter the amount</span>
-                    <span class="chk-info-chip">ⓘ This order only</span>
+                  <div class="chk-split-qr-right">
+                    <h4 id="depSplitQrHeading">Scan &amp; Pay</h4>
+                    <p id="depQrScanHint">Save QR, then scan in your wallet app</p>
+                    <a
+                      href="#"
+                      download="SkyWing-Deposit-QR.png"
+                      class="chk-navy-save-btn hidden"
+                      id="depSaveQrBtn"
+                    >
+                      ⬇ Save QR
+                    </a>
                   </div>
-
-                  <div class="chk-pay-with-label">Pay with any Pakistani wallet or bank app</div>
-                  <div class="wallet-badges-strip chk-wallet-logos chk-wallet-badges-grid">
-                    <span class="wb-chip wb-ep">easypaisa</span>
-                    <span class="wb-chip wb-jc">JazzCash</span>
-                    <span class="wb-chip wb-ra">Raast</span>
-                    <span class="wb-chip wb-sp">SadaPay</span>
-                    <span class="wb-chip wb-np">NayaPay</span>
-                    <span class="wb-chip wb-bk">HBL</span>
-                    <span class="wb-chip wb-mz">Meezan</span>
-                  </div>
-
-                  <div id="depQrScanHint" class="chk-scan-sub-hint">
-                    Tap <strong>Save QR code</strong>, then open your Banking, EasyPaisa, or JazzCash app &amp; scan from Gallery.
-                  </div>
-
-                  <a
-                    href="#"
-                    download="SkyBird-Deposit-QR.png"
-                    class="chk-save-qr-pill hidden"
-                    id="depSaveQrBtn"
-                  >
-                    ⬇ Save QR code
-                  </a>
                 </div>
-
-                <span class="form-hint" id="depMicroHint" style="color: #059669; text-align:center;"></span>
+                <span class="form-hint" id="depMicroHint" style="color: #059669; text-align:center; display:block; margin-top:4px;"></span>
               </div>
 
-              <div class="chk-how-to-pay">
-                <strong>How to pay</strong>
-                <div class="chk-how-step"><span class="chk-num-dot">1</span><span>Tap <strong>Save QR code</strong> (or tap the QR image) to save it to your phone.</span></div>
-                <div class="chk-how-step"><span class="chk-num-dot">2</span><span>Open your Bank, EasyPaisa, or JazzCash app, tap Scan QR, and pick the saved QR from gallery.</span></div>
-                <div class="chk-how-step"><span class="chk-num-dot">3</span><span>Enter the exact PKR amount shown above, pay, and submit your TID below.</span></div>
-              </div>
-
-              <div class="chk-important-box">
-                <strong>⚠ Important</strong>
-                <ul>
-                  <li>Account number privacy is protected — pay via the verified QR above only.</li>
-                  <li>Enter the exact amount shown above.</li>
-                  <li>Never pay an expired order QR twice.</li>
-                </ul>
-              </div>
-
-              <div class="form-group">
-                <label class="chk-field-label" for="depTid">Transaction ID / TID (Instant Auto-Check on Micro-Deposits)</label>
-                <input
-                  type="text"
-                  class="chk-light-input"
-                  id="depTid"
-                  placeholder="e.g. 12345678901"
-                  maxlength="80"
-                />
-              </div>
-
-              <div class="form-group">
-                <label class="chk-field-label" for="depScreenshot">Payment Screenshot (Optional if TID entered)</label>
-                <input type="file" class="chk-light-input" id="depScreenshot" accept="image/*" />
-                <div id="depPreviewWrap" class="hidden" style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
-                  <img id="depPreviewImg" class="screenshot-preview" alt="Payment screenshot preview" />
-                  <button type="button" class="btn btn-secondary" id="depClearImgBtn" style="padding: 5px 10px; font-size: 0.74rem;">
-                    Remove
-                  </button>
+              <!-- App Guide 3-Tile Strip (Video 00:38) -->
+              <div class="chk-app-guide-card">
+                <div class="chk-guide-head">
+                  <strong id="depGuideTitle">EasyPaisa · app guide</strong>
+                  <span id="depGuideHowBtn">How to pay ›</span>
+                </div>
+                <div class="chk-guide-3grid">
+                  <div class="chk-guide-tile">
+                    <div class="chk-guide-mock">📷 Pay</div>
+                    <span><b>1</b> Tap Pay</span>
+                  </div>
+                  <div class="chk-guide-tile">
+                    <div class="chk-guide-mock dark">🖼 Gallery</div>
+                    <span><b>2</b> Scan from Gallery</span>
+                  </div>
+                  <div class="chk-guide-tile">
+                    <div class="chk-guide-mock">✓ TrxID</div>
+                    <span><b>3</b> Copy Transaction ID</span>
+                  </div>
+                </div>
+                <div class="chk-guide-foot">
+                  <span id="depGuidePayExact">Pay exactly PKR 10,000 · Before expiry</span>
+                  <button type="button" class="chk-edit-link" id="depChangeAcctFooterBtn">Edit</button>
                 </div>
               </div>
 
-              <button type="submit" class="chk-submit-emerald-pill" id="depSubmitBtn">
-                I Have Paid / Submit Proof
+              <!-- Fixed/Anchored Bottom "I've Paid" CTA (Video 00:38) -->
+              <button type="button" class="chk-emerald-cta-btn" id="depOpenAddDetailsBtn">
+                ✓ I've Paid
               </button>
-              <button type="button" class="chk-ghost-pill-btn" id="depChangeAcctFooterBtn">⇄ Change account</button>
-              <div class="chk-secure-foot">🛡️ Payments are processed securely.</div>
+            </div>
+
+            <!-- STEP 3 MODAL OVERLAY: Add Payment Details / Submit TrxID (Video 00:51 - 00:59) -->
+            <div id="depAddDetailsOverlay" class="chk-modal-overlay hidden">
+              <div class="chk-modal-sheet" id="depAddDetailsFormView">
+                <div class="chk-modal-head">
+                  <div>
+                    <h4 id="depModalStep3Title">Add payment details</h4>
+                    <span class="chk-step3-tag" id="depModalStep3Sub">Step 3 · Add details</span>
+                  </div>
+                  <button type="button" class="chk-modal-x" id="depCloseAddDetailsBtn" aria-label="Close">×</button>
+                </div>
+
+                <div class="chk-payer-chip">
+                  <span id="depStep3GatewayInline">EasyPaisa</span>
+                  <strong id="depStep3MobileDisplay" class="tabular-nums">03XXXXXXXXX</strong>
+                </div>
+
+                <div class="form-group" style="gap:6px;">
+                  <label class="chk-field-label" for="depTid" id="depTrxLabel">Transaction ID / TrxID</label>
+                  <input
+                    type="text"
+                    class="chk-light-input"
+                    id="depTid"
+                    placeholder="Enter 10–13 digit ID"
+                    maxlength="80"
+                  />
+                  <span class="chk-helper-micro" id="depTrxHelper">From your completed transfer receipt</span>
+                </div>
+
+                <details class="chk-opt-screenshot">
+                  <summary>+ Attach receipt screenshot (optional)</summary>
+                  <div style="margin-top:8px;">
+                    <input type="file" class="chk-light-input" id="depScreenshot" accept="image/*" />
+                    <div id="depPreviewWrap" class="hidden" style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
+                      <img id="depPreviewImg" class="screenshot-preview" alt="Payment screenshot preview" />
+                      <button type="button" class="btn btn-secondary" id="depClearImgBtn" style="padding: 5px 10px; font-size: 0.74rem;">
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </details>
+
+                <div id="depStep3ErrorBox" class="alert-error hidden"></div>
+                <button type="submit" class="chk-emerald-cta-btn" id="depSubmitBtn">
+                  Submit TrxID
+                </button>
+              </div>
+
+              <!-- Submitted Success Confirmation Screen (Video 00:58) -->
+              <div class="chk-modal-sheet chk-submitted-card hidden" id="depSubmittedSuccessView">
+                <div class="chk-success-circle">✓</div>
+                <h4 id="depSubmittedTitle">Details submitted</h4>
+                <p id="depSubmittedMsg">Your payment details have been submitted for verification.</p>
+                <button type="button" class="chk-emerald-cta-btn" id="depSubmittedCloseBtn">Close</button>
+              </div>
             </div>
           </div>
         </form>

@@ -286,7 +286,7 @@
     promoSlide: 0,
     depositStep: 0,
     depSpeed: 'normal',
-    selectedDepositChannel: 'Easypaisa',
+    selectedDepositChannel: 'easypaisa',
     selectedDepositMin: 100,
     selectedDepositMax: 100000,
     depositOrderNo: '',
@@ -401,6 +401,8 @@
       multipliers: [],
       revealed: [],
       traps: [],
+      roastedLane: -1,
+      wonFinish: false,
       busy: false,
     },
     gtxTier: 'sport',
@@ -751,13 +753,20 @@
     // Chicken Road
     chickenMultBadge: document.getElementById('chickenMultBadge'),
     chickenDiffGroup: document.getElementById('chickenDiffGroup'),
+    chickenRoadScroll: document.getElementById('chickenRoadScroll'),
     chickenRoadBoard: document.getElementById('chickenRoadBoard'),
     chickenResultSub: document.getElementById('chickenResultSub'),
     chickenAmount: document.getElementById('chickenAmount'),
     chickenCashoutVal: document.getElementById('chickenCashoutVal'),
     chickenNextLaneText: document.getElementById('chickenNextLaneText'),
     chickenStartBtn: document.getElementById('chickenStartBtn'),
+    chickenActiveBtns: document.getElementById('chickenActiveBtns'),
     chickenCashoutBtn: document.getElementById('chickenCashoutBtn'),
+    chickenGoBtn: document.getElementById('chickenGoBtn'),
+    chickenMinBtn: document.getElementById('chickenMinBtn'),
+    chickenHalfBtn: document.getElementById('chickenHalfBtn'),
+    chickenDoubleBtn: document.getElementById('chickenDoubleBtn'),
+    chickenMaxBtn: document.getElementById('chickenMaxBtn'),
 
     // GTX Neon Turbo
     gtxStatusBadge: document.getElementById('gtxStatusBadge'),
@@ -919,6 +928,10 @@
     depCheckoutLightSheet: document.getElementById('depCheckoutLightSheet'),
     depLangEnBtn: document.getElementById('depLangEnBtn'),
     depLangUrBtn: document.getElementById('depLangUrBtn'),
+    depTopHeaderLabel: document.getElementById('depTopHeaderLabel'),
+    depAmtToPayLabel: document.getElementById('depAmtToPayLabel'),
+    depExpiresLabel: document.getElementById('depExpiresLabel'),
+    depCopyAmtBtn: document.getElementById('depCopyAmtBtn'),
     depTopScanPill: document.getElementById('depTopScanPill'),
     depPaymentCardWidget: document.getElementById('depPaymentCardWidget'),
     depCardGatewayPill: document.getElementById('depCardGatewayPill'),
@@ -931,16 +944,45 @@
     depStep2Num: document.getElementById('depStep2Num'),
     depStep1Label: document.getElementById('depStep1Label'),
     depStep1: document.getElementById('depStep1'),
+    depStep1SectionTitle: document.getElementById('depStep1SectionTitle'),
     depStep1CardHeading: document.getElementById('depStep1CardHeading'),
+    depWalletMobileLabel: document.getElementById('depWalletMobileLabel'),
+    depWalletHintText: document.getElementById('depWalletHintText'),
+    depStep1FootNote: document.getElementById('depStep1FootNote'),
+    depNotesTitle: document.getElementById('depNotesTitle'),
+    depNote1: document.getElementById('depNote1'),
+    depNote2: document.getElementById('depNote2'),
+    depNote3: document.getElementById('depNote3'),
+    depNote4: document.getElementById('depNote4'),
     depStep1Channel: document.getElementById('depStep1Channel'),
     depStep1Amt: document.getElementById('depStep1Amt'),
     depOrderNo: document.getElementById('depOrderNo'),
     depBackToStep0Btn: document.getElementById('depBackToStep0Btn'),
+    depStep1ErrorBox: document.getElementById('depStep1ErrorBox'),
     depGoStep2Btn: document.getElementById('depGoStep2Btn'),
     depStep2: document.getElementById('depStep2'),
+    depStep2GatewayInline: document.getElementById('depStep2GatewayInline'),
     depConfirmNumDisplay: document.getElementById('depConfirmNumDisplay'),
     depBackToStep1Btn: document.getElementById('depBackToStep1Btn'),
     depChangeAcctFooterBtn: document.getElementById('depChangeAcctFooterBtn'),
+    depSplitQrHeading: document.getElementById('depSplitQrHeading'),
+    depGuideTitle: document.getElementById('depGuideTitle'),
+    depGuidePayExact: document.getElementById('depGuidePayExact'),
+    depOpenAddDetailsBtn: document.getElementById('depOpenAddDetailsBtn'),
+    depAddDetailsOverlay: document.getElementById('depAddDetailsOverlay'),
+    depAddDetailsFormView: document.getElementById('depAddDetailsFormView'),
+    depStep3ErrorBox: document.getElementById('depStep3ErrorBox'),
+    depSubmittedSuccessView: document.getElementById('depSubmittedSuccessView'),
+    depCloseAddDetailsBtn: document.getElementById('depCloseAddDetailsBtn'),
+    depSubmittedCloseBtn: document.getElementById('depSubmittedCloseBtn'),
+    depStep3GatewayInline: document.getElementById('depStep3GatewayInline'),
+    depStep3MobileDisplay: document.getElementById('depStep3MobileDisplay'),
+    depModalStep3Title: document.getElementById('depModalStep3Title'),
+    depModalStep3Sub: document.getElementById('depModalStep3Sub'),
+    depTrxLabel: document.getElementById('depTrxLabel'),
+    depTrxHelper: document.getElementById('depTrxHelper'),
+    depSubmittedTitle: document.getElementById('depSubmittedTitle'),
+    depSubmittedMsg: document.getElementById('depSubmittedMsg'),
     depMethod: document.getElementById('depMethod'),
     depAmount: document.getElementById('depAmount'),
     depSenderName: document.getElementById('depSenderName'),
@@ -1813,6 +1855,7 @@
       } else if (gameId === 'chicken-road') {
         renderChickenRoadBoard();
         updateChickenControlsUI();
+        if (typeof syncChickenActiveSession === 'function') syncChickenActiveSession();
       } else if (gameId === 'gtx-turbo') {
         updateGtxEstWin();
       }
@@ -3495,21 +3538,60 @@
   });
 
   function renderCheckoutGatewayBadge(channel) {
-    const ch = String(channel || 'Easypaisa');
+    const ch = String(channel || 'easypaisa');
     const low = ch.toLowerCase();
     let iconSvg = '';
     if (low.includes('jazzcash')) {
-      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#D71920"/><path d="M14.5 5.5v8.2c0 2.5-1.4 3.8-3.7 3.8-1.4 0-2.5-.6-3.2-1.5l1.5-1.7c.4.6 1 .9 1.6.9.9 0 1.4-.6 1.4-1.6V5.5h2.4Z" fill="#FFC72C"/></svg>';
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#DC2626"/><path d="M14.5 5.5v8.2c0 2.5-1.4 3.8-3.7 3.8-1.4 0-2.5-.6-3.2-1.5l1.5-1.7c.4.6 1 .9 1.6.9.9 0 1.4-.6 1.4-1.6V5.5h2.4Z" fill="#FACC15"/></svg>';
     } else if (low.includes('raast')) {
-      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0B7A4B"/><path d="M7 18V6h5.5c2.4 0 3.8 1.2 3.8 3.2 0 1.5-.8 2.6-2.2 3l2.6 5.8h-2.8l-2.3-5.2H9.6V18H7Zm2.6-7.2h2.6c1 0 1.6-.5 1.6-1.3s-.6-1.3-1.6-1.3H9.6v2.6Z" fill="#FFFFFF"/></svg>';
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 10-9 10-9-10 9-10Z" fill="#047857"/><path d="M9 17V7h4.2c1.6 0 2.6.8 2.6 2.2 0 1-.5 1.7-1.5 2l1.8 3.8h-2.1l-1.5-3.4H11V17H9Z" fill="#FFFFFF"/></svg>';
     } else if (low.includes('usdt')) {
-      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#26A17B"/><path d="M7.5 8h9v2.2h-3.3V17h-2.4v-6.8H7.5V8Z" fill="#FFFFFF"/></svg>';
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#26A17B"/><path d="M7.5 8h9v2.2h-3.3V17h-2.4v-6.8H7.5V8Z" fill="#FFFFFF"/></svg>';
     } else if (low.includes('bank')) {
-      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1D4ED8"/><path d="M12 5 5 9v1.5h14V9l-7-4Zm-5 6.8V17h2.2v-5.2H7Zm4 0V17h2v-5.2h-2Zm4 0V17h2.2v-5.2H15ZM5 18.2V20h14v-1.8H5Z" fill="#FFFFFF"/></svg>';
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#B91C1C"/><path d="M12 6 6 9.5v1h12v-1L12 6Zm-4 5.5v4h2v-4H8Zm3.2 0v4h1.6v-4h-1.6Zm3.2 0v4h2v-4h-2ZM6 16.5v1.3h12v-1.3H6Z" fill="#FFFFFF"/></svg>';
     } else {
-      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#00A859"/><path d="M7.2 12.2c0-2.9 2.2-5 5.2-5 2.9 0 4.8 1.9 4.8 4.8v.9H9.7c.3 1.3 1.4 2.1 3 2.1 1.1 0 2.1-.3 3-1l1.1 1.8c-1.1.9-2.5 1.3-4.2 1.3-3.2 0-5.4-2.1-5.4-4.9Zm2.6-1.2h5.1c-.2-1.2-1.1-1.9-2.4-1.9-1.4 0-2.4.7-2.7 1.9Z" fill="#FFFFFF"/></svg>';
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#00A859"/><path d="M7.5 12.2c0-2.7 2.1-4.8 5-4.8 2.8 0 4.6 1.8 4.6 4.6v.8H9.8c.3 1.2 1.3 2 2.8 2 1.1 0 2-.3 2.9-.9l1 1.7c-1 .8-2.3 1.2-4 1.2-3 0-5-2-5-4.6Zm2.5-1.1h4.8c-.2-1.1-1-1.8-2.3-1.8-1.3 0-2.2.7-2.5 1.8Z" fill="#FFFFFF"/></svg>';
     }
     return `${iconSvg}<span>${escapeHtml(ch)}</span>`;
+  }
+
+  function applyDepositCheckoutLang(lang = 'en') {
+    state.depCheckoutLang = lang === 'ur' ? 'ur' : 'en';
+    const ur = state.depCheckoutLang === 'ur';
+    const amtNum = Number(el.depAmount?.value || 10000);
+    const amtFmt = Number.isFinite(amtNum) ? amtNum.toLocaleString() : '10,000';
+    const ch = state.selectedDepositChannel || 'EasyPaisa';
+
+    if (el.depTopHeaderLabel) el.depTopHeaderLabel.textContent = ur ? 'اسکین ٹو پے' : 'Scan-to-pay';
+    if (el.depAmtToPayLabel) el.depAmtToPayLabel.textContent = ur ? 'ادا کرنے کی رقم' : 'Amount to pay';
+    if (el.depExpiresLabel) el.depExpiresLabel.textContent = ur ? 'میعاد ختم ہونے میں' : 'Expires in';
+    if (el.depStep1SectionTitle) el.depStep1SectionTitle.textContent = ur ? 'آپ کی ادائیگی کی تفصیلات' : 'Your payment details';
+    if (el.depWalletMobileLabel) {
+      el.depWalletMobileLabel.textContent = ur ? 'آپ کا والٹ موبائل نمبر' : 'Your wallet mobile number';
+    }
+    if (el.depWalletHintText) {
+      el.depWalletHintText.textContent = ur
+        ? `اپنا ذاتی ${ch} نمبر درج کریں، مثلاً 03XXXXXXXXX`
+        : `Use your own ${ch} wallet number, e.g. 03XXXXXXXXX.`;
+    }
+    if (el.depNotesTitle) el.depNotesTitle.textContent = ur ? '⚠ ادائیگی کے نوٹس' : '⚠ Payment notes';
+    if (el.depNote1) el.depNote1.textContent = ur ? 'ایک آرڈر، ایک QR۔ پرانا QR دوبارہ استعمال نہ کریں۔' : 'One order, one QR. Never reuse a saved QR.';
+    if (el.depNote2) el.depNote2.textContent = ur ? `بالکل PKR ${amtFmt} ادا کریں۔ کم یا زیادہ نہیں۔` : `Pay exactly PKR ${amtFmt}. No extra or less.`;
+    if (el.depNote3) el.depNote3.textContent = ur ? 'وقت ختم ہونے سے پہلے ادائیگی مکمل کریں۔' : 'Complete payment before the countdown ends.';
+    if (el.depNote4) el.depNote4.textContent = ur ? 'نئی ادائیگی کے لیے نیا آرڈر اور نیا QR بنائیں۔' : 'New payment? New platform order, fresh QR.';
+    if (el.depGoStep2Btn) el.depGoStep2Btn.textContent = ur ? 'ادائیگی جاری رکھیں' : 'Continue to payment';
+    if (el.depStep1FootNote) el.depStep1FootNote.textContent = ur ? 'اگلی اسکرین پر آپ کا QR کوڈ آئے گا۔' : 'Your payment QR will appear next.';
+    if (el.depSplitQrHeading) el.depSplitQrHeading.textContent = ur ? 'اسکین اور ادائیگی' : 'Scan & Pay';
+    if (el.depOpenAddDetailsBtn) el.depOpenAddDetailsBtn.textContent = ur ? '✓ میں نے ادائیگی کر دی' : "✓ I've Paid";
+    if (el.depModalStep3Title) el.depModalStep3Title.textContent = ur ? 'ادائیگی کی تفصیلات درج کریں' : 'Add payment details';
+    if (el.depTrxLabel) el.depTrxLabel.textContent = ur ? 'ٹرانزیکشن آئی ڈی / TrxID' : 'Transaction ID / TrxID';
+    if (el.depTrxHelper) el.depTrxHelper.textContent = ur ? 'مکمل ادائیگی کی رسید سے ID لکھیں' : 'From your completed transfer receipt';
+    if (el.depSubmitBtn) el.depSubmitBtn.textContent = ur ? 'TrxID جمع کرائیں' : 'Submit TrxID';
+    if (el.depGuidePayExact) {
+      el.depGuidePayExact.textContent = ur
+        ? `بالکل PKR ${amtFmt} وقت سے پہلے ادا کریں`
+        : `Pay exactly PKR ${amtFmt} · Before expiry`;
+    }
   }
 
   async function requestDynamicDepositQr() {
@@ -3560,7 +3642,7 @@
       if (el.depSaveQrBtn && data.downloadUrl) {
         el.depSaveQrBtn.href = data.downloadUrl;
         const safeMethodSlug = String(state.selectedDepositChannel || method).replace(/[^a-zA-Z0-9]+/g, '-');
-        el.depSaveQrBtn.setAttribute('download', `SkyBird-${safeMethodSlug}-QR-${Math.round(Number(data.amount || amount))}PKR.png`);
+        el.depSaveQrBtn.setAttribute('download', `SkyWing-${safeMethodSlug}-QR-${Math.round(Number(data.amount || amount))}PKR.png`);
         el.depSaveQrBtn.classList.remove('hidden');
       }
       if (el.depQrPlaceholder) el.depQrPlaceholder.classList.add('hidden');
@@ -3570,18 +3652,20 @@
       }
       if (el.depQrAmountBadge) el.depQrAmountBadge.textContent = `${Number(data.amount).toLocaleString()} PKR`;
       if (el.depQrScanHint) {
-        el.depQrScanHint.innerHTML =
-          'Privacy-protected Bank/Wallet QR ready! Tap <strong>Save QR code</strong> and scan from Gallery in <strong>EasyPaisa, JazzCash, Raast, SadaPay, NayaPay or any Bank App</strong>.';
+        el.depQrScanHint.textContent =
+          state.depCheckoutLang === 'ur'
+            ? 'QR محفوظ کریں، پھر اپنے والٹ ایپ سے اسکین کریں'
+            : 'Save QR, then scan in your wallet app';
       }
       if (el.depMicroHint) {
         const isMicro = data.microAutoApproveLimit > 0 && amount <= data.microAutoApproveLimit;
         el.depMicroHint.textContent = isMicro
-          ? `Micro-Deposit Eligible! Enter your valid TID (6+ chars) for instant auto-approval.`
-          : `Standard Review: Admin will approve shortly after verifying your TID / screenshot.`;
+          ? `Micro-Deposit Eligible! Tap "I've Paid" & submit your TrxID for instant approval.`
+          : `After paying, tap "I've Paid" below and enter your 10–13 digit TrxID.`;
       }
     } catch {
       if (seq === state.qrRequestSeq) {
-        setQrLoadingState('Network error generating QR. Please tap Confirm account again.');
+        setQrLoadingState('Network error generating QR. Please tap Continue again.');
       }
     }
   }
@@ -3625,7 +3709,7 @@
   el.dep8MethodGrid?.querySelectorAll('.dep-channel-card').forEach((card) => {
     card.addEventListener('click', () => {
       el.dep8MethodGrid.querySelectorAll('.dep-channel-card').forEach((c) => c.classList.toggle('active', c === card));
-      state.selectedDepositChannel = card.dataset.channel || 'Easypaisa';
+      state.selectedDepositChannel = card.dataset.channel || 'easypaisa';
       state.selectedDepositMin = Number(card.dataset.min || 100);
       state.selectedDepositMax = Number(card.dataset.max || 100000);
       if (el.depMethod && card.dataset.backend) {
@@ -3644,7 +3728,7 @@
   });
 
   let depCountdownInterval = null;
-  let depCountdownSecs = 600;
+  let depCountdownSecs = 420;
 
   function renderDepCountdown() {
     if (!el.depCountdownText) return;
@@ -3673,12 +3757,47 @@
     }, 1000);
   }
 
+  function showDepositStepError(boxEl, msg) {
+    if (el.depositErrorBox) {
+      el.depositErrorBox.textContent = msg;
+      el.depositErrorBox.classList.remove('hidden');
+    }
+    if (boxEl) {
+      boxEl.textContent = msg;
+      boxEl.classList.remove('hidden');
+    }
+  }
+
+  function clearAllDepositErrors() {
+    el.depositErrorBox?.classList.add('hidden');
+    el.depStep1ErrorBox?.classList.add('hidden');
+    el.depStep3ErrorBox?.classList.add('hidden');
+  }
+
+  function openAddDetailsOverlay() {
+    clearAllDepositErrors();
+    el.depAddDetailsFormView?.classList.remove('hidden');
+    el.depSubmittedSuccessView?.classList.add('hidden');
+    const channel = state.selectedDepositChannel || 'easypaisa';
+    const rawNum = String(el.depSenderNumber?.value || '').trim();
+    const formatted = normalizePakPhone(rawNum) || rawNum || '03XXXXXXXXX';
+    if (el.depStep3GatewayInline) el.depStep3GatewayInline.innerHTML = renderCheckoutGatewayBadge(channel);
+    if (el.depStep3MobileDisplay) el.depStep3MobileDisplay.textContent = formatted;
+    el.depAddDetailsOverlay?.classList.remove('hidden');
+  }
+
+  function closeAddDetailsOverlay() {
+    el.depAddDetailsOverlay?.classList.add('hidden');
+  }
+
   function setDepositStep(stepIdx) {
     const step = Math.max(0, Math.min(2, Number(stepIdx || 0)));
     state.depositStep = step;
     const isLight = step >= 1;
 
+    clearAllDepositErrors();
     el.depCreatingOverlay?.classList.add('hidden');
+    closeAddDetailsOverlay();
     el.depositModalCard?.classList.toggle('is-checkout-light', isLight);
     el.depositDarkHeader?.classList.toggle('hidden', isLight);
     el.depStep0?.classList.toggle('hidden', step !== 0);
@@ -3687,29 +3806,18 @@
     el.depStep2?.classList.toggle('hidden', step !== 2);
     el.depBackArrowBtn?.classList.toggle('hidden', step === 0);
 
-    // Prevent hidden required inputs in inactive panes from blocking native HTML5 form validation
     if (el.depSenderNumber) el.depSenderNumber.required = step === 1;
-    if (el.depSenderName) el.depSenderName.required = step === 1;
+    if (el.depSenderName) el.depSenderName.required = false;
 
-    const channel = state.selectedDepositChannel || 'Easypaisa';
-    const isBlue = /raast|bank|usdt/i.test(channel);
-    el.depPaymentCardWidget?.classList.toggle('is-blue-card', isBlue);
-    el.depGoStep2Btn?.classList.toggle('is-blue-btn', isBlue);
-    el.depSaveQrBtn?.classList.toggle('is-blue-btn', isBlue);
-
-    if (el.depCardGatewayPill) el.depCardGatewayPill.innerHTML = renderCheckoutGatewayBadge(channel);
+    const channel = state.selectedDepositChannel || 'easypaisa';
+    const badgeHtml = renderCheckoutGatewayBadge(channel);
+    if (el.depCardGatewayPill) el.depCardGatewayPill.innerHTML = badgeHtml;
+    if (el.depStep2GatewayInline) el.depStep2GatewayInline.innerHTML = badgeHtml;
+    if (el.depGuideTitle) el.depGuideTitle.textContent = `${channel} · app guide`;
     if (el.depCardAmountVal) {
       const amt = Number(el.depAmount?.value || 0);
       el.depCardAmountVal.textContent = `PKR ${Number.isFinite(amt) ? amt.toLocaleString() : '0'}`;
     }
-    if (el.depStep1CardHeading) {
-      el.depStep1CardHeading.textContent = `Confirm your ${channel} account`;
-    }
-
-    el.depStepper1?.classList.toggle('active', step === 1);
-    el.depStepper1?.classList.toggle('done', step === 2);
-    if (el.depStep1Num) el.depStep1Num.textContent = step === 2 ? '✓' : '1';
-    el.depStepper2?.classList.toggle('active', step === 2);
 
     if (step === 2 && el.depConfirmNumDisplay) {
       const rawNum = String(el.depSenderNumber?.value || '').trim();
@@ -3718,9 +3826,11 @@
 
     if (el.depositModalTitle) {
       if (step === 0) el.depositModalTitle.textContent = 'Deposit';
-      else if (step === 1) el.depositModalTitle.textContent = 'Confirm Paying Number';
-      else el.depositModalTitle.textContent = 'Scan & Pay Deposit';
+      else if (step === 1) el.depositModalTitle.textContent = 'Scan-to-pay';
+      else el.depositModalTitle.textContent = 'Scan & Pay';
     }
+
+    applyDepositCheckoutLang(state.depCheckoutLang || 'en');
 
     if (isLight && !depCountdownInterval) {
       startDepositCountdown();
@@ -3735,8 +3845,13 @@
       el.depSpeedToggle.querySelectorAll('[data-dep-speed]').forEach((b) => {
         b.classList.toggle('active', b === btn);
       });
-      showToast(state.depSpeed === 'fast' ? '⚡ Fast Priority QR channel selected' : 'Normal QR channel selected');
+      showToast(state.depSpeed === 'fast' ? '⚡ Instant Priority QR selected' : 'Standard QR channel selected');
     });
+  });
+
+  el.depCopyAmtBtn?.addEventListener('click', () => {
+    const amt = Math.round(Number(el.depAmount?.value || 0));
+    copyValueWithButton(el.depCopyAmtBtn, String(amt), '✓');
   });
 
   el.depGoStep1Btn?.addEventListener('click', () => {
@@ -3750,7 +3865,7 @@
       return;
     }
     state.depositOrderNo = `SW${Date.now().toString().slice(-8)}`;
-    depCountdownSecs = 600;
+    depCountdownSecs = 420;
     renderDepCountdown();
     if (el.depStep1Channel) el.depStep1Channel.textContent = state.selectedDepositChannel;
     if (el.depStep1Amt) el.depStep1Amt.textContent = `${amount.toLocaleString()} PKR`;
@@ -3760,7 +3875,7 @@
     setTimeout(() => {
       setDepositStep(1);
       startDepositCountdown();
-    }, 420);
+    }, 450);
   });
 
   el.depBackToStep0Btn?.addEventListener('click', () => setDepositStep(0));
@@ -3769,24 +3884,32 @@
   el.depBackArrowBtn?.addEventListener('click', () => {
     if (state.depositStep > 0) setDepositStep(state.depositStep - 1);
   });
+  el.depOpenAddDetailsBtn?.addEventListener('click', openAddDetailsOverlay);
+  el.depCloseAddDetailsBtn?.addEventListener('click', closeAddDetailsOverlay);
+  el.depSubmittedCloseBtn?.addEventListener('click', () => {
+    closeAddDetailsOverlay();
+    closeModal('depositModal');
+  });
 
   el.depTopScanPill?.addEventListener('click', () => {
     if (state.depositStep === 2) {
       el.depQrPanel?.classList.remove('hidden');
       el.depQrImg?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else {
-      showToast('Confirm your account number first to view the QR code.');
+      showToast('Enter your wallet number first to view the QR code.');
     }
   });
 
   el.depLangEnBtn?.addEventListener('click', () => {
     el.depLangEnBtn.classList.add('active');
     el.depLangUrBtn?.classList.remove('active');
+    applyDepositCheckoutLang('en');
     applyLanguagePreference('en');
   });
   el.depLangUrBtn?.addEventListener('click', () => {
     el.depLangUrBtn.classList.add('active');
     el.depLangEnBtn?.classList.remove('active');
+    applyDepositCheckoutLang('ur');
     applyLanguagePreference('ur');
   });
 
@@ -3796,17 +3919,10 @@
   });
 
   el.depGoStep2Btn?.addEventListener('click', () => {
-    el.depositErrorBox?.classList.add('hidden');
+    clearAllDepositErrors();
     const senderNum = String(el.depSenderNumber?.value || '').trim();
-    const senderName = String(el.depSenderName?.value || '').trim();
     if (senderNum.length < 7) {
-      el.depositErrorBox.textContent = 'Enter your valid paying wallet or account number (e.g. 03001234567).';
-      el.depositErrorBox.classList.remove('hidden');
-      return;
-    }
-    if (senderName.length < 2) {
-      el.depositErrorBox.textContent = 'Enter your sender account holder name.';
-      el.depositErrorBox.classList.remove('hidden');
+      showDepositStepError(el.depStep1ErrorBox, 'Enter your valid wallet mobile number (e.g. 03001234567).');
       return;
     }
     setDepositStep(2);
@@ -3824,13 +3940,13 @@
       openAuthModal(urlRefCode ? 'register' : 'login');
       return;
     }
-    el.depositErrorBox.classList.add('hidden');
+    clearAllDepositErrors();
     el.depositSuccessBox.classList.add('hidden');
     const minDep = Number(state.publicSettings.financialLimits?.minDeposit || 50);
     if (el.depAmount && (!Number(el.depAmount.value) || Number(el.depAmount.value) < minDep)) {
-      el.depAmount.value = String(Math.max(1000, minDep));
+      el.depAmount.value = String(Math.max(10000, minDep));
     }
-    // Strictly NEVER auto-fill sender account name or number
+    // Strictly NEVER auto-fill payer wallet mobile number
     if (el.depSenderName) el.depSenderName.value = '';
     if (el.depSenderNumber) el.depSenderNumber.value = '';
     if (el.depTid) el.depTid.value = '';
@@ -3876,8 +3992,7 @@
     const file = el.depScreenshot.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      el.depositErrorBox.textContent = 'Please select an image file (JPG/PNG).';
-      el.depositErrorBox.classList.remove('hidden');
+      showDepositStepError(el.depStep3ErrorBox, 'Please select an image file (JPG/PNG).');
       return;
     }
     const reader = new FileReader();
@@ -3900,7 +4015,7 @@
         state.depositScreenshotData = compressed;
         el.depPreviewImg.src = compressed;
         el.depPreviewWrap.classList.remove('hidden');
-        el.depositErrorBox.classList.add('hidden');
+        clearAllDepositErrors();
       };
       img.src = reader.result;
     };
@@ -3916,7 +4031,7 @@
 
   el.depositForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    el.depositErrorBox.classList.add('hidden');
+    clearAllDepositErrors();
     el.depositSuccessBox.classList.add('hidden');
 
     const amount = Number(el.depAmount.value);
@@ -3927,9 +4042,10 @@
     const screenshotData = state.depositScreenshotData;
 
     if (!transactionId && !screenshotData) {
-      el.depositErrorBox.textContent =
-        'Please attach EITHER a Payment Screenshot OR enter a Transaction ID (TID).';
-      el.depositErrorBox.classList.remove('hidden');
+      showDepositStepError(
+        el.depStep3ErrorBox,
+        'Enter your Transaction ID / TrxID (or attach a receipt screenshot).'
+      );
       return;
     }
 
@@ -3953,8 +4069,7 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        el.depositErrorBox.textContent = data.error || 'Failed to submit deposit.';
-        el.depositErrorBox.classList.remove('hidden');
+        showDepositStepError(el.depStep3ErrorBox, data.error || 'Failed to submit deposit.');
         return;
       }
 
@@ -3965,27 +4080,29 @@
         } else {
           fetchCurrentUser();
         }
-        el.depositSuccessBox.textContent =
-          `Instant Micro-Deposit Auto-Approved! ${Number(amount).toLocaleString()} PKR credited to your Real Balance.`;
-        showToast(`Micro-deposit auto-approved (+${amount.toLocaleString()} PKR)!`);
+        if (el.depSubmittedTitle) el.depSubmittedTitle.textContent = 'Deposit approved';
+        if (el.depSubmittedMsg) {
+          el.depSubmittedMsg.textContent = `${Number(amount).toLocaleString()} PKR has been credited to your Real Balance.`;
+        }
+        showToast(`Deposit approved (+${amount.toLocaleString()} PKR)!`);
       } else {
-        el.depositSuccessBox.textContent =
-          'Deposit proof submitted! Admin has been notified for verification.';
-        showToast('Deposit request sent to Admin!');
+        if (el.depSubmittedTitle) el.depSubmittedTitle.textContent = 'Details submitted';
+        if (el.depSubmittedMsg) {
+          el.depSubmittedMsg.textContent = 'Your payment details have been submitted for verification.';
+        }
+        showToast('Details submitted for verification!');
       }
-      el.depositSuccessBox.classList.remove('hidden');
-      el.depositForm.reset();
-      const minDep = Number(state.publicSettings.financialLimits?.minDeposit || 50);
-      if (el.depAmount) el.depAmount.value = String(Math.max(500, minDep));
-      if (el.depSenderName) el.depSenderName.value = '';
-      if (el.depSenderNumber) el.depSenderNumber.value = '';
+
+      el.depAddDetailsFormView?.classList.add('hidden');
+      el.depSubmittedSuccessView?.classList.remove('hidden');
+      el.depAddDetailsOverlay?.classList.remove('hidden');
+
       state.depositScreenshotData = '';
-      el.depPreviewWrap.classList.add('hidden');
-      scheduleDynamicQrUpdate(true);
+      if (el.depTid) el.depTid.value = '';
+      el.depPreviewWrap?.classList.add('hidden');
       fetchMyTransactions();
     } catch {
-      el.depositErrorBox.textContent = 'Network error. Please try again.';
-      el.depositErrorBox.classList.remove('hidden');
+      showDepositStepError(el.depStep3ErrorBox, 'Network error. Please try again.');
     } finally {
       el.depSubmitBtn.disabled = false;
     }
@@ -8417,7 +8534,7 @@
   });
 
   // ==========================================================================
-  // 16) Chicken Road Controller (Easy / Medium / Hard / Hardcore Steps)
+  // 16) Original Chicken Road / Chicken Cross Controller
   // ==========================================================================
   const CHICKEN_MODE_CONFIG = {
     easy: { totalLanes: 10, tilesPerLane: 4, defaultMults: [1.28, 1.71, 2.28, 3.04, 4.05, 5.4, 7.2, 9.6, 12.8, 17.07] },
@@ -8426,32 +8543,117 @@
     hardcore: { totalLanes: 6, tilesPerLane: 3, defaultMults: [2.88, 8.64, 25.92, 77.76, 233.28, 500.0] },
   };
 
+  function renderChickenHeroSvg(isRoasted, isIdle) {
+    const cls = ['cr-chicken-sprite', isIdle ? 'is-idle' : '', isRoasted ? 'is-roasted' : ''].filter(Boolean).join(' ');
+    const bodyFill = isRoasted ? '#78350f' : '#ffffff';
+    const wingFill = isRoasted ? '#92400e' : '#e2e8f0';
+    const combFill = isRoasted ? '#7f1d1d' : '#ef4444';
+    const beakFill = isRoasted ? '#451a03' : '#f97316';
+    const eyeMarkup = isRoasted
+      ? `<path d="M36 22l4 4m0-4l-4 4" stroke="#fef2f2" stroke-width="2" stroke-linecap="round"/><path d="M44 22l4 4m0-4l-4 4" stroke="#fef2f2" stroke-width="2" stroke-linecap="round"/>`
+      : `<circle cx="38" cy="23" r="3" fill="#0f172a"/><circle cx="39" cy="22" r="1" fill="#ffffff"/><circle cx="46" cy="23" r="2.6" fill="#0f172a"/><circle cx="47" cy="22" r="0.9" fill="#ffffff"/>`;
+
+    return `
+      <div class="${cls}" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="60" height="60" fill="none">
+          <ellipse cx="32" cy="58" rx="16" ry="4" fill="rgba(0,0,0,0.35)"/>
+          <path d="M25 48v7m0 0l-4 2m4-2l3 2M37 48v7m0 0l-3 2m3-2l4 2" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+          <path d="M22 14c0-4 4-6 7-3 2-4 7-3 8 1 3-1 5 2 4 5l-18 1c-2-1-2-3-1-4z" fill="${combFill}"/>
+          <ellipse cx="30" cy="36" rx="17" ry="15" fill="${bodyFill}" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="38" cy="24" r="11" fill="${bodyFill}" stroke="#0f172a" stroke-width="2"/>
+          <path d="M16 33c-3 4-1 11 6 12 5 1 10-2 10-7s-4-9-9-9c-3 0-5 2-7 4z" fill="${wingFill}" stroke="#0f172a" stroke-width="1.8"/>
+          <path d="M48 24l10 3-10 4z" fill="${beakFill}" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round"/>
+          <ellipse cx="44" cy="31" rx="3" ry="4.5" fill="${combFill}" stroke="#0f172a" stroke-width="1.2"/>
+          ${eyeMarkup}
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderChickenFlamesMarkup() {
+    return `
+      <div class="cr-flames" aria-hidden="true">
+        <span class="cr-flame-tongue f1"></span>
+        <span class="cr-flame-tongue f2"></span>
+        <span class="cr-flame-tongue f3"></span>
+      </div>
+    `;
+  }
+
+  function renderChickenBarrierMarkup() {
+    return `
+      <div class="cr-barrier" aria-hidden="true">
+        <div class="cr-gold-coin">★</div>
+        <div class="cr-barrier-board"></div>
+        <div class="cr-barrier-legs"></div>
+      </div>
+    `;
+  }
+
+  function scrollChickenRoadToLane(laneIdx) {
+    const scroller = el.chickenRoadScroll;
+    if (!scroller) return;
+    const lanes = scroller.querySelectorAll('.cr-lane');
+    const targetEl = laneIdx < 0
+      ? scroller.querySelector('.cr-start-curb')
+      : laneIdx >= lanes.length
+        ? scroller.querySelector('.cr-finish-curb')
+        : lanes[laneIdx];
+    if (!targetEl) return;
+    const centerLeft = Math.max(0, targetEl.offsetLeft - scroller.clientWidth / 2 + targetEl.offsetWidth / 2);
+    scroller.scrollTo({ left: centerLeft, behavior: 'smooth' });
+  }
+
+  function setChickenStatusMsg(text, tone = '') {
+    if (!el.chickenResultSub) return;
+    el.chickenResultSub.textContent = text;
+    el.chickenResultSub.classList.remove('is-win', 'is-lose');
+    if (tone === 'win') el.chickenResultSub.classList.add('is-win');
+    if (tone === 'lose') el.chickenResultSub.classList.add('is-lose');
+  }
+
   function updateChickenControlsUI() {
     const ch = state.chicken;
     const cfg = CHICKEN_MODE_CONFIG[ch.difficulty] || CHICKEN_MODE_CONFIG.easy;
     const mults = ch.multipliers?.length ? ch.multipliers : cfg.defaultMults;
     const payout = ch.active ? Math.round(ch.betAmount * ch.multiplier * 100) / 100 : 0;
+    const nextM = mults[ch.currentLane] || mults[mults.length - 1] || 1.28;
 
     if (el.chickenMultBadge) el.chickenMultBadge.textContent = `${Number(ch.multiplier || 1).toFixed(2)}x`;
     if (el.chickenCashoutVal) el.chickenCashoutVal.textContent = fmtMoney(payout, state.currencyMode);
     if (el.chickenNextLaneText) {
-      const nextM = mults[ch.currentLane] || mults[mults.length - 1] || 1.28;
-      el.chickenNextLaneText.textContent = ch.active
-        ? `Lane ${ch.currentLane + 1}: ${Number(nextM).toFixed(2)}x`
-        : `Step 1: ${Number(mults[0]).toFixed(2)}x`;
+      el.chickenNextLaneText.textContent = ch.active && ch.currentLane >= ch.totalLanes
+        ? 'FINISH!'
+        : `${Number(nextM).toFixed(2)}x`;
     }
     if (el.chickenStartBtn) {
       el.chickenStartBtn.classList.toggle('hidden', ch.active);
+      el.chickenStartBtn.disabled = ch.busy;
+      el.chickenStartBtn.textContent = ch.roastedLane >= 0 || ch.wonFinish ? 'PLAY AGAIN' : 'PLAY';
+    }
+    if (el.chickenActiveBtns) {
+      el.chickenActiveBtns.classList.toggle('hidden', !ch.active);
     }
     if (el.chickenCashoutBtn) {
-      el.chickenCashoutBtn.classList.toggle('hidden', !ch.active);
       el.chickenCashoutBtn.disabled = !ch.active || ch.currentLane === 0 || ch.busy;
       el.chickenCashoutBtn.textContent = ch.currentLane > 0
         ? `CASH OUT (${fmtMoney(payout, state.currencyMode)})`
-        : 'CROSS LANE 1 FIRST';
+        : 'STEP 1 FIRST';
     }
+    if (el.chickenGoBtn) {
+      el.chickenGoBtn.disabled = !ch.active || ch.busy;
+      el.chickenGoBtn.textContent = `GO → ${Number(nextM).toFixed(2)}x`;
+    }
+    if (el.chickenAmount) el.chickenAmount.disabled = ch.active;
+    if (el.chickenMinBtn) el.chickenMinBtn.disabled = ch.active;
+    if (el.chickenHalfBtn) el.chickenHalfBtn.disabled = ch.active;
+    if (el.chickenDoubleBtn) el.chickenDoubleBtn.disabled = ch.active;
+    if (el.chickenMaxBtn) el.chickenMaxBtn.disabled = ch.active;
+    document.querySelectorAll('.chicken-chip').forEach((c) => {
+      c.disabled = ch.active;
+    });
     if (el.chickenDiffGroup) {
-      el.chickenDiffGroup.querySelectorAll('.chicken-diff-btn').forEach((btn) => {
+      el.chickenDiffGroup.querySelectorAll('.cr-diff-btn').forEach((btn) => {
         btn.disabled = ch.active;
         btn.classList.toggle('active', btn.dataset.chickenDiff === ch.difficulty);
       });
@@ -8463,60 +8665,180 @@
     if (!board) return;
     const ch = state.chicken;
     const cfg = CHICKEN_MODE_CONFIG[ch.difficulty] || CHICKEN_MODE_CONFIG.easy;
-    const totalLanes = ch.active ? ch.totalLanes : cfg.totalLanes;
-    const tilesPerLane = ch.active ? ch.tilesPerLane : cfg.tilesPerLane;
+    const totalLanes = ch.active || ch.roastedLane >= 0 || ch.wonFinish ? ch.totalLanes : cfg.totalLanes;
     const mults = ch.multipliers?.length ? ch.multipliers : cfg.defaultMults;
+    const chickenStandingLane = ch.roastedLane >= 0 ? ch.roastedLane : ch.wonFinish ? totalLanes : ch.currentLane - 1;
+    const showChickenAtStart = !ch.wonFinish && ch.roastedLane < 0 && ch.currentLane === 0;
+    const trapsRevealed = Array.isArray(ch.traps) && ch.traps.length > 0;
 
-    let html = '';
+    let html = `
+      <div class="cr-start-curb">
+        <div class="cr-lane-actor-slot">
+          ${showChickenAtStart ? renderChickenHeroSvg(false, true) : ''}
+        </div>
+        <span class="cr-curb-label">START</span>
+      </div>
+    `;
+
     for (let lane = 0; lane < totalLanes; lane += 1) {
-      const isCurrent = ch.active && lane === ch.currentLane;
+      const isNext = ch.active && lane === ch.currentLane;
       const isCleared = lane < ch.currentLane;
-      const revIdx = ch.revealed?.[lane];
-      const trapArr = Array.isArray(ch.traps?.[lane]) ? ch.traps[lane] : [];
-      const rowCls = ['chicken-lane-row', isCurrent ? 'is-current' : '', isCleared ? 'is-cleared' : ''].filter(Boolean).join(' ');
+      const isBurned = ch.roastedLane === lane;
+      const isChickenHere = chickenStandingLane === lane && !ch.wonFinish;
+      const laneTrapArr = Array.isArray(ch.traps?.[lane]) ? ch.traps[lane] : [];
+      const hasFire = isBurned || (trapsRevealed && laneTrapArr.length > 0 && !isCleared);
 
-      let tilesHtml = '';
-      for (let t = 0; t < tilesPerLane; t += 1) {
-        const isSafePicked = revIdx === t && !trapArr.includes(t);
-        const isTrapShown = trapArr.includes(t);
-        const cls = ['chicken-tile-btn', isSafePicked ? 'is-safe' : '', isTrapShown ? 'is-trap' : ''].filter(Boolean).join(' ');
-        const label = isTrapShown ? '🔥' : isSafePicked ? '🐔' : isCurrent ? 'Gate' : '·';
-        tilesHtml += `<button type="button" class="${cls}" data-chicken-lane="${lane}" data-chicken-tile="${t}" ${isCurrent && !ch.busy ? '' : 'disabled'}>${label}</button>`;
+      const laneCls = [
+        'cr-lane',
+        isNext ? 'is-next' : '',
+        isCleared ? 'is-cleared' : '',
+        isBurned ? 'is-burned' : '',
+        hasFire ? 'is-fire' : '',
+      ].filter(Boolean).join(' ');
+
+      let actorMarkup = '';
+      if (isBurned) {
+        actorMarkup = `${renderChickenFlamesMarkup()}${renderChickenHeroSvg(true, false)}`;
+      } else if (isChickenHere) {
+        actorMarkup = renderChickenHeroSvg(false, false);
+      } else if (isCleared) {
+        actorMarkup = renderChickenBarrierMarkup();
+      } else if (hasFire) {
+        actorMarkup = renderChickenFlamesMarkup();
       }
 
+      const multLabel = `${Number(mults[lane] || 1).toFixed(2)}x`;
+      const hintTxt = isBurned ? 'ROAST!' : isCleared ? 'SAFE' : isNext ? 'TAP' : '';
+
       html += `
-        <div class="${rowCls}">
-          <div class="chicken-lane-meta tabular-nums">
-            <span>Lane ${lane + 1}</span>
-            <strong>${Number(mults[lane] || 1).toFixed(2)}x</strong>
-          </div>
-          <div class="chicken-lane-gates">${tilesHtml}</div>
+        <div class="${laneCls}" data-cr-lane="${lane}">
+          <span class="cr-lane-step-tag tabular-nums">Step ${lane + 1}</span>
+          <div class="cr-lane-actor-slot">${actorMarkup}</div>
+          <button
+            type="button"
+            class="cr-manhole-btn"
+            data-chicken-lane="${lane}"
+            ${isNext && !ch.busy ? '' : 'disabled'}
+            aria-label="Cross Lane ${lane + 1} for ${multLabel}"
+          >
+            <span class="cr-manhole-mult tabular-nums">${multLabel}</span>
+            ${hintTxt ? `<span class="cr-manhole-hint">${hintTxt}</span>` : ''}
+          </button>
         </div>
       `;
     }
+
+    const topMult = mults[totalLanes - 1] || mults[mults.length - 1] || 17.07;
+    html += `
+      <div class="cr-finish-curb">
+        <span class="cr-curb-label">FINISH</span>
+        <div class="cr-lane-actor-slot">
+          ${ch.wonFinish ? renderChickenHeroSvg(false, true) : ''}
+        </div>
+        <div class="cr-golden-egg-pedestal">
+          <div class="cr-golden-egg" aria-hidden="true"></div>
+          <span class="cr-finish-mult tabular-nums">${Number(topMult).toFixed(2)}x</span>
+        </div>
+      </div>
+    `;
+
     board.innerHTML = html;
 
-    board.querySelectorAll('.chicken-tile-btn:not(:disabled)').forEach((btn) => {
+    board.querySelectorAll('.cr-manhole-btn:not(:disabled)').forEach((btn) => {
       btn.addEventListener('click', () => {
         const lane = Number(btn.dataset.chickenLane);
-        const tileIndex = Number(btn.dataset.chickenTile);
-        handleChickenStep(lane, tileIndex);
+        triggerChickenNextStep(lane);
       });
     });
+
+    const focusLane = ch.roastedLane >= 0
+      ? ch.roastedLane
+      : ch.wonFinish
+        ? totalLanes
+        : ch.active
+          ? ch.currentLane
+          : -1;
+    requestAnimationFrame(() => scrollChickenRoadToLane(focusLane));
   }
 
-  el.chickenDiffGroup?.querySelectorAll('.chicken-diff-btn').forEach((btn) => {
+  async function syncChickenActiveSession() {
+    if (!state.token || state.chicken.active) return;
+    try {
+      const res = await fetch('/api/games/chicken/active', {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.active) return;
+      const fallbackCfg = CHICKEN_MODE_CONFIG[data.difficulty] || CHICKEN_MODE_CONFIG.easy;
+      state.chicken = {
+        active: true,
+        difficulty: data.difficulty || 'easy',
+        currentLane: Number(data.currentLane || 0),
+        totalLanes: Number(data.lanes || fallbackCfg.totalLanes),
+        tilesPerLane: Number(data.tilesPerLane || fallbackCfg.tilesPerLane),
+        betAmount: Number(data.betAmount || 50),
+        multiplier: Number(data.multiplier || 1.0),
+        nextMultiplier: Number(data.nextMultiplier || fallbackCfg.defaultMults[0]),
+        multipliers: Array.isArray(data.multipliers) ? data.multipliers : fallbackCfg.defaultMults,
+        revealed: Array.isArray(data.revealed) ? data.revealed : [],
+        traps: [],
+        roastedLane: -1,
+        wonFinish: false,
+        busy: false,
+      };
+      if (el.chickenAmount) el.chickenAmount.value = state.chicken.betAmount;
+      setChickenStatusMsg(`Resumed crossing on Lane ${state.chicken.currentLane + 1}. Tap GO or Cash Out!`);
+      renderChickenRoadBoard();
+      updateChickenControlsUI();
+    } catch {
+      // Ignore silent session check failures
+    }
+  }
+
+  el.chickenDiffGroup?.querySelectorAll('.cr-diff-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (state.chicken.active) return;
-      state.chicken.difficulty = btn.dataset.chickenDiff || 'easy';
-      state.chicken.revealed = [];
-      state.chicken.traps = [];
-      state.chicken.currentLane = 0;
-      state.chicken.multiplier = 1.0;
+      const diff = btn.dataset.chickenDiff || 'easy';
+      const cfg = CHICKEN_MODE_CONFIG[diff] || CHICKEN_MODE_CONFIG.easy;
+      state.chicken = {
+        ...state.chicken,
+        difficulty: diff,
+        totalLanes: cfg.totalLanes,
+        tilesPerLane: cfg.tilesPerLane,
+        multipliers: cfg.defaultMults,
+        revealed: [],
+        traps: [],
+        currentLane: 0,
+        multiplier: 1.0,
+        nextMultiplier: cfg.defaultMults[0],
+        roastedLane: -1,
+        wonFinish: false,
+      };
+      setChickenStatusMsg(`Ready (${diff.toUpperCase()}). Tap PLAY and guide the chicken across!`);
       renderChickenRoadBoard();
       updateChickenControlsUI();
     });
   });
+
+  function adjustChickenBet(mode) {
+    if (!el.chickenAmount || state.chicken.active) return;
+    const bal = state.user
+      ? Number(state.currencyMode === 'real' ? state.user.realBalance : state.user.funBalance) || 0
+      : 50000;
+    const current = Math.max(10, Number(el.chickenAmount.value || 50));
+    let next = current;
+    if (mode === 'min') next = 10;
+    else if (mode === 'half') next = Math.max(10, Math.floor(current / 2));
+    else if (mode === 'double') next = Math.min(50000, Math.round(current * 2));
+    else if (mode === 'max') next = Math.max(10, Math.min(50000, Math.floor(bal)));
+    el.chickenAmount.value = next;
+  }
+
+  el.chickenMinBtn?.addEventListener('click', () => adjustChickenBet('min'));
+  el.chickenHalfBtn?.addEventListener('click', () => adjustChickenBet('half'));
+  el.chickenDoubleBtn?.addEventListener('click', () => adjustChickenBet('double'));
+  el.chickenMaxBtn?.addEventListener('click', () => adjustChickenBet('max'));
 
   document.querySelectorAll('.chicken-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -8536,7 +8858,7 @@
       return;
     }
     state.chicken.busy = true;
-    el.chickenStartBtn.disabled = true;
+    updateChickenControlsUI();
     try {
       const res = await fetch('/api/games/chicken/start', {
         method: 'POST',
@@ -8545,6 +8867,9 @@
       });
       const data = await res.json();
       if (!res.ok) {
+        if (String(data.error || '').toLowerCase().includes('finish or cash out')) {
+          await syncChickenActiveSession();
+        }
         showToast(data.error || 'Could not start Chicken Road.', true);
         return;
       }
@@ -8562,15 +8887,15 @@
         multipliers: Array.isArray(data.multipliers) ? data.multipliers : fallbackCfg.defaultMults,
         revealed: [],
         traps: [],
+        roastedLane: -1,
+        wonFinish: false,
         busy: false,
       };
       if (data.user) {
         state.user = data.user;
         updateUserUI();
       }
-      if (el.chickenResultSub) {
-        el.chickenResultSub.textContent = `Tap a safe gate in Lane 1 (${String(state.chicken.difficulty).toUpperCase()} mode)!`;
-      }
+      setChickenStatusMsg(`Crossing started! Tap Step 1 manhole or press GO →`);
       audio.playClick();
       renderChickenRoadBoard();
       updateChickenControlsUI();
@@ -8578,14 +8903,27 @@
       showToast('Network error starting Chicken Road.', true);
     } finally {
       state.chicken.busy = false;
-      el.chickenStartBtn.disabled = false;
+      updateChickenControlsUI();
     }
+  });
+
+  function triggerChickenNextStep(expectedLane) {
+    if (!state.chicken.active || state.chicken.busy) return;
+    const lane = typeof expectedLane === 'number' ? expectedLane : state.chicken.currentLane;
+    if (lane !== state.chicken.currentLane) return;
+    const tilesCount = Math.max(2, Number(state.chicken.tilesPerLane || 4));
+    const randomTile = Math.floor(Math.random() * tilesCount);
+    handleChickenStep(lane, randomTile);
+  }
+
+  el.chickenGoBtn?.addEventListener('click', () => {
+    triggerChickenNextStep();
   });
 
   async function handleChickenStep(lane, tileIndex) {
     if (!state.chicken.active || state.chicken.busy || lane !== state.chicken.currentLane) return;
     state.chicken.busy = true;
-    renderChickenRoadBoard();
+    updateChickenControlsUI();
     try {
       const res = await fetch('/api/games/chicken/step', {
         method: 'POST',
@@ -8597,28 +8935,33 @@
         showToast(data.error || 'Step failed.', true);
         state.chicken.busy = false;
         renderChickenRoadBoard();
+        updateChickenControlsUI();
         return;
       }
       if (data.boom) {
         state.chicken.active = false;
         state.chicken.multiplier = 0;
+        state.chicken.roastedLane = lane;
+        state.chicken.wonFinish = false;
         if (Array.isArray(data.traps)) state.chicken.traps = data.traps;
         audio.playCrash();
-        if (el.chickenResultSub) el.chickenResultSub.textContent = `🔥 Fire Trap on Lane ${lane + 1}! Better luck next crossing.`;
+        setChickenStatusMsg(`🔥 Roasted on Step ${lane + 1}! Tap PLAY AGAIN to try another run.`, 'lose');
       } else {
         state.chicken.revealed[lane] = tileIndex;
         state.chicken.currentLane = data.currentLane;
         state.chicken.multiplier = data.multiplier;
         state.chicken.nextMultiplier = data.nextMultiplier;
+        state.chicken.roastedLane = -1;
         audio.playChickenStep(lane);
         if (data.completedRoad || data.autoCashedOut) {
           state.chicken.active = false;
+          state.chicken.wonFinish = true;
           if (Array.isArray(data.traps)) state.chicken.traps = data.traps;
           audio.playArcadeWin('chicken-road');
-          if (el.chickenResultSub) el.chickenResultSub.textContent = `🏆 Reached Finish! Won +${fmtMoney(data.payout, state.currencyMode)}`;
+          setChickenStatusMsg(`🏆 Golden Egg Reached! Won +${fmtMoney(data.payout, state.currencyMode)}`, 'win');
           showToast(`Chicken Road Finish! +${fmtMoney(data.payout, state.currencyMode)}`);
-        } else if (el.chickenResultSub) {
-          el.chickenResultSub.textContent = `Safe! Lane ${data.currentLane} cleared (${Number(data.multiplier).toFixed(2)}x). Step again or Cash Out!`;
+        } else {
+          setChickenStatusMsg(`Safe on Step ${data.currentLane} (${Number(data.multiplier).toFixed(2)}x)! Keep going or Cash Out.`, 'win');
         }
       }
       if (Array.isArray(data.chickenHistory)) state.arcade.chickenHistory = data.chickenHistory;
@@ -8634,12 +8977,14 @@
       showToast('Network error stepping Chicken Road.', true);
     } finally {
       state.chicken.busy = false;
+      updateChickenControlsUI();
     }
   }
 
   el.chickenCashoutBtn?.addEventListener('click', async () => {
     if (!state.chicken.active || state.chicken.currentLane === 0 || state.chicken.busy) return;
     state.chicken.busy = true;
+    updateChickenControlsUI();
     try {
       const res = await fetch('/api/games/chicken/cashout', {
         method: 'POST',
@@ -8651,11 +8996,10 @@
         return;
       }
       state.chicken.active = false;
+      state.chicken.wonFinish = false;
       if (Array.isArray(data.traps)) state.chicken.traps = data.traps;
       audio.playArcadeWin('chicken-road');
-      if (el.chickenResultSub) {
-        el.chickenResultSub.textContent = `✅ Cashed Out at ${Number(data.multiplier).toFixed(2)}x (+${fmtMoney(data.payout, data.currencyMode)})!`;
-      }
+      setChickenStatusMsg(`✅ Cashed Out at ${Number(data.multiplier).toFixed(2)}x (+${fmtMoney(data.payout, data.currencyMode)})!`, 'win');
       showToast(`Chicken Road Cashout +${fmtMoney(data.payout, data.currencyMode)}`);
       if (Array.isArray(data.chickenHistory)) state.arcade.chickenHistory = data.chickenHistory;
       if (data.user) {
@@ -8670,6 +9014,19 @@
       showToast('Network error cashing out.', true);
     } finally {
       state.chicken.busy = false;
+      updateChickenControlsUI();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!el.chickenArena || el.chickenArena.classList.contains('hidden')) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.code === 'Space' || e.code === 'ArrowRight') {
+      if (state.chicken.active && !state.chicken.busy) {
+        e.preventDefault();
+        triggerChickenNextStep();
+      }
     }
   });
 
@@ -8721,7 +9078,12 @@
     el.gtxPlayBtn.disabled = true;
     if (el.gtxStatusBadge) el.gtxStatusBadge.textContent = 'BOOSTING...';
     audio.playGtxRev();
-    if (el.gtxTrackFill) el.gtxTrackFill.style.width = '16%';
+    if (el.gtxTrackFill) el.gtxTrackFill.style.width = '12%';
+    if (el.gtxCarSprite) {
+      el.gtxCarSprite.style.left = '12%';
+      el.gtxCarSprite.classList.remove('is-win', 'is-crash');
+      el.gtxCarSprite.classList.add('is-racing');
+    }
 
     try {
       const res = await fetch('/api/games/gtx/play', {
@@ -8733,12 +9095,20 @@
       if (!res.ok) {
         showToast(data.error || 'GTX race failed.', true);
         if (el.gtxStatusBadge) el.gtxStatusBadge.textContent = 'READY';
+        el.gtxCarSprite?.classList.remove('is-racing');
         return;
       }
 
       const rolled = Number(data.topSpeedMult ?? data.rolled ?? 1);
-      const trackPct = Math.max(18, Math.min(96, Math.round((rolled / Math.max(targetMultiplier, 5)) * 88)));
+      const trackPct = data.won
+        ? Math.max(76, Math.min(92, Math.round((rolled / Math.max(targetMultiplier, 2)) * 84)))
+        : Math.max(18, Math.min(68, Math.round((rolled / Math.max(targetMultiplier, 1.5)) * 64)));
       if (el.gtxTrackFill) el.gtxTrackFill.style.width = `${trackPct}%`;
+      if (el.gtxCarSprite) {
+        el.gtxCarSprite.style.left = `${trackPct}%`;
+        el.gtxCarSprite.classList.remove('is-racing');
+        el.gtxCarSprite.classList.add(data.won ? 'is-win' : 'is-crash');
+      }
       if (el.gtxResultValue) el.gtxResultValue.textContent = `${rolled.toFixed(2)}x`;
       if (el.gtxKmhPill) el.gtxKmhPill.textContent = `${data.peakKmh || 240} KM/H`;
       if (el.gtxStatusBadge) {
