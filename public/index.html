@@ -41,7 +41,21 @@
           </svg>
         </button>
 
-        <a href="/" class="brand-mark" id="brandHomeLink">
+        <button
+          type="button"
+          class="btn in-game-back-pill in-game-only-ctrl hidden"
+          id="headerBackHomeBtn"
+          title="Back to SkyWing Lobby"
+          aria-label="Back to Lobby"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span class="in-game-back-text">Back</span>
+        </button>
+        <span class="in-game-topbar-title home-only-ctrl hidden" id="inGameTitleText">SkyWings Crash</span>
+
+        <a href="/" class="brand-mark home-only-ctrl" id="brandHomeLink">
           <span class="brand-icon" aria-hidden="true">
             <svg
               width="19"
@@ -66,16 +80,7 @@
 
       <div class="header-actions">
         <div id="headerGameControls" class="header-game-controls hidden">
-          <button
-            type="button"
-            class="btn btn-secondary header-compact-btn in-game-only-ctrl hidden"
-            id="headerBackHomeBtn"
-            title="Back to Games Menu"
-          >
-            ← Back
-          </button>
-
-          <div class="wallet-box" id="headerBalancePill" title="Active Wallet Balance (Click caret to switch FC / PKR)">
+          <div class="wallet-box" id="headerBalancePill" title="Active Wallet Balance (Tap currency to switch FC / PKR)">
             <button
               type="button"
               class="wallet-eye-btn home-only-ctrl"
@@ -89,10 +94,10 @@
               </svg>
             </button>
             <span class="wallet-balance tabular-nums" id="walletBalanceDisplay">0.00 FC</span>
-            <span class="wallet-label" id="walletModeLabel">Fun Credits</span>
+            <span class="wallet-label" id="walletModeLabel" role="button" tabindex="0">FC</span>
             <button
               type="button"
-              class="wallet-mode-caret home-only-ctrl"
+              class="wallet-mode-caret"
               id="balanceModeCaretBtn"
               title="Switch Fun Credits (FC) / Real (PKR)"
               aria-label="Switch currency mode"
@@ -101,18 +106,19 @@
             </button>
             <button
               type="button"
-              class="btn-emerald header-plus-circle home-only-ctrl"
+              class="btn-emerald header-plus-circle"
               id="headerDepositBtn"
               title="Deposit Real Money (PKR)"
               aria-label="Quick Deposit PKR"
             >
-              +
+              <span class="plus-glyph">+</span>
+              <span class="dep-short-label">Deposit</span>
             </button>
           </div>
 
           <button
             type="button"
-            class="btn btn-secondary header-compact-btn in-game-only-ctrl hidden"
+            class="btn btn-secondary header-compact-btn home-only-ctrl hidden"
             id="fullscreenToggleBtn"
             title="Toggle Fullscreen Mode"
             aria-pressed="false"
@@ -158,10 +164,10 @@
 
         <button
           type="button"
-          class="header-icon-badge-btn home-only-ctrl"
+          class="header-icon-badge-btn"
           id="headerRewardsBtn"
-          title="Daily Rewards &amp; Lucky Wheel"
-          aria-label="Open Promotions &amp; Rewards"
+          title="Bonuses, Check-In &amp; Quick Menu"
+          aria-label="Open Bonuses and Quick Rewards"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B731" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="20 12 20 22 4 22 4 12" />
@@ -501,6 +507,20 @@
               <span class="game-lobby-badge" data-game-badge="skywing-crash">LIVE</span>
               <div class="tile-overlay-caption">
                 <div class="game-lobby-title">SKYWINGS CRASH</div>
+                <div class="lobby-provider-tag">ORIGINAL</div>
+              </div>
+            </div>
+          </button>
+
+          <!-- VOT (Standalone Vault Reactor Game - Separate from Wing) -->
+          <button type="button" class="game-lobby-card" data-game="vot-game" data-category="crash" data-tags="original bonus fortune" data-provider="vot vault core original">
+            <div class="lobby-art-wrap">
+              <img src="/images/vot-cover.jpg" class="lobby-card-art" alt="VOT Vault Reactor Game Artwork" referrerpolicy="no-referrer" />
+              <span class="hot-badge">HOT</span>
+              <span class="only-bonus-ribbon">ONLY BONUS</span>
+              <span class="game-lobby-badge" data-game-badge="vot-game">LIVE</span>
+              <div class="tile-overlay-caption">
+                <div class="game-lobby-title">VOT</div>
                 <div class="lobby-provider-tag">ORIGINAL</div>
               </div>
             </div>
@@ -1899,9 +1919,29 @@
                   </div>
                   <div class="cr-subline" id="chickenResultSub">Select difficulty &amp; stake, tap Play, then cross manhole by manhole!</div>
                 </div>
-                <div class="cr-hud-readout">
-                  <span class="cr-hud-label">MULTIPLIER</span>
-                  <strong class="cr-mult-readout tabular-nums" id="chickenMultBadge">1.00x</strong>
+                <div class="cr-hud-right">
+                  <div class="cr-hud-readout">
+                    <span class="cr-hud-label">MULTIPLIER</span>
+                    <strong class="cr-mult-readout tabular-nums" id="chickenMultBadge">1.00x</strong>
+                  </div>
+                  <button type="button" class="cr-menu-icon-btn" id="chickenMenuBtn" title="Chicken Road Rules &amp; Fair Play" aria-label="Game Menu &amp; Rules">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                      <line x1="4" y1="6" x2="20" y2="6" />
+                      <line x1="4" y1="12" x2="20" y2="12" />
+                      <line x1="4" y1="18" x2="20" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Top/Mid Live Win Ticker & Online Players Strip -->
+              <div class="cr-live-mid-strip" id="chickenLiveStrip">
+                <div class="cr-online-stat tabular-nums">
+                  <span class="cr-online-dot" aria-hidden="true"></span>
+                  <span id="chickenOnlinePlayers">1,248 Online</span>
+                </div>
+                <div class="cr-win-ticker-feed tabular-nums" id="chickenWinTicker">
+                  <span>Zain*** won Rs 1,440 (3.04x)</span>
                 </div>
               </div>
 
@@ -1936,7 +1976,13 @@
               <!-- Authentic Chicken Road Bottom Control Deck -->
               <div class="cr-controls-deck">
                 <div class="cr-diff-row">
-                  <span class="cr-ctrl-label">Difficulty</span>
+                  <label class="cr-ctrl-label" for="chickenDiffSelect">Difficulty</label>
+                  <select class="cr-diff-select" id="chickenDiffSelect" aria-label="Chicken Road Difficulty Dropdown">
+                    <option value="easy" selected>Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                    <option value="hardcore">Hardcore</option>
+                  </select>
                   <div class="cr-diff-bar" id="chickenDiffGroup" role="group" aria-label="Chicken Road Difficulty">
                     <button type="button" class="cr-diff-btn active" data-chicken-diff="easy">Easy</button>
                     <button type="button" class="cr-diff-btn" data-chicken-diff="medium">Medium</button>
@@ -1949,7 +1995,7 @@
                   <div class="cr-bet-box">
                     <div class="cr-bet-input-wrap">
                       <label class="cr-ctrl-label" for="chickenAmount">Bet</label>
-                      <input type="number" class="cr-bet-input tabular-nums" id="chickenAmount" value="50" min="10" max="50000" step="1" />
+                      <input type="number" class="cr-bet-input tabular-nums" id="chickenAmount" value="80" min="10" max="50000" step="1" />
                     </div>
                     <div class="cr-bet-mods">
                       <button type="button" class="cr-mod-btn" id="chickenMinBtn">MIN</button>
@@ -1958,10 +2004,10 @@
                       <button type="button" class="cr-mod-btn" id="chickenMaxBtn">MAX</button>
                     </div>
                     <div class="cr-quick-chips">
-                      <button type="button" class="preset-btn chicken-chip" data-amt="10">10</button>
-                      <button type="button" class="preset-btn chicken-chip" data-amt="50">50</button>
-                      <button type="button" class="preset-btn chicken-chip" data-amt="100">100</button>
-                      <button type="button" class="preset-btn chicken-chip" data-amt="500">500</button>
+                      <button type="button" class="preset-btn chicken-chip" data-amt="80">80</button>
+                      <button type="button" class="preset-btn chicken-chip" data-amt="120">120</button>
+                      <button type="button" class="preset-btn chicken-chip" data-amt="300">300</button>
+                      <button type="button" class="preset-btn chicken-chip" data-amt="800">800</button>
                     </div>
                   </div>
 
@@ -2066,6 +2112,89 @@
                   <button type="button" class="btn btn-emerald" id="gtxPlayBtn" style="width: 100%; padding: 13px 16px;">
                     IGNITE GTX
                   </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 18th Unified-Pool Game: VOT (Dedicated Standalone Vault Reactor Game - Separate from Wing) -->
+            <div id="votArena" class="arcade-panel-card vot-arena hidden">
+              <div class="arcade-header-row">
+                <div>
+                  <h2>VOT VAULT CORE</h2>
+                  <span class="vot-subtitle-txt" id="votResultSub">Select risk mode, enter stake &amp; lock vault nodes before overload!</span>
+                </div>
+                <span class="badge-pill tabular-nums" id="votStatusBadge">CLASSIC</span>
+              </div>
+
+              <div class="vot-stage">
+                <div class="vot-reactor-wrap">
+                  <svg id="votReactorSvg" class="vot-reactor-svg" viewBox="0 0 220 220" width="210" height="210" aria-hidden="true"></svg>
+                  <div class="vot-core-center">
+                    <span class="vot-core-kicker">VOT MULTIPLIER</span>
+                    <strong class="vot-mult-readout tabular-nums" id="votMultReadout">1.00x</strong>
+                  </div>
+                </div>
+
+                <div class="vot-nodes-grid" id="votNodesGrid" aria-label="Vault Multiplier Nodes"></div>
+
+                <div class="vot-stage-footer">
+                  <div class="vot-stat-cell">
+                    <span class="vot-stat-lbl">Lock Value</span>
+                    <strong class="vot-stat-val tabular-nums" id="votCashoutVal">0.00 FC</strong>
+                  </div>
+                  <div class="vot-stat-cell">
+                    <span class="vot-stat-lbl">Next Node</span>
+                    <strong class="vot-stat-next tabular-nums" id="votNextMultVal">1.30x</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cr-controls-deck vot-controls-deck">
+                <div class="cr-diff-row">
+                  <span class="cr-ctrl-label">Vault Mode</span>
+                  <div class="cr-diff-bar" id="votModeGroup" role="group" aria-label="VOT Risk Mode">
+                    <button type="button" class="cr-diff-btn" data-vot-mode="safe">Safe</button>
+                    <button type="button" class="cr-diff-btn active" data-vot-mode="classic">Classic</button>
+                    <button type="button" class="cr-diff-btn" data-vot-mode="overdrive">Overdrive</button>
+                  </div>
+                </div>
+
+                <div class="cr-bet-and-cta">
+                  <div class="cr-bet-box">
+                    <div class="cr-bet-input-wrap">
+                      <label class="cr-ctrl-label" for="votAmount">Stake</label>
+                      <input type="number" class="cr-bet-input tabular-nums" id="votAmount" value="80" min="10" max="50000" step="1" />
+                    </div>
+                    <div class="cr-bet-mods">
+                      <button type="button" class="cr-mod-btn" id="votMinBtn">MIN</button>
+                      <button type="button" class="cr-mod-btn" id="votHalfBtn">1/2</button>
+                      <button type="button" class="cr-mod-btn" id="votDoubleBtn">2x</button>
+                      <button type="button" class="cr-mod-btn" id="votMaxBtn">MAX</button>
+                    </div>
+                    <div class="cr-quick-chips">
+                      <button type="button" class="preset-btn vot-chip" data-amt="80">80</button>
+                      <button type="button" class="preset-btn vot-chip" data-amt="120">120</button>
+                      <button type="button" class="preset-btn vot-chip" data-amt="300">300</button>
+                      <button type="button" class="preset-btn vot-chip" data-amt="800">800</button>
+                    </div>
+                  </div>
+
+                  <div class="cr-action-deck">
+                    <button type="button" class="cr-play-btn" id="votStartBtn">
+                      PLAY VOT
+                    </button>
+                    <div class="vot-active-btns hidden" id="votActiveBtns">
+                      <button type="button" class="cr-cashout-btn" id="votCashoutBtn" disabled>
+                        CASH OUT
+                      </button>
+                      <button type="button" class="cr-go-btn" id="votPulseBtn">
+                        CHARGE V1
+                      </button>
+                      <button type="button" class="vot-auto-btn" id="votAutoBtn" title="Auto-pulse vault nodes">
+                        AUTO
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4217,6 +4346,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/audio-engine.js"></script>
+    <script src="/vot-game.js"></script>
     <script src="/game.js"></script>
   </body>
 </html>

@@ -21,7 +21,9 @@ import SupportTicket from './models/SupportTicket.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const _portArgIdx = process.argv.indexOf('--port');
+const _cliPort = _portArgIdx >= 0 ? Number(process.argv[_portArgIdx + 1]) : 0;
+const PORT = _cliPort || Number(process.env.PORT) || 3000;
 const MONGODB_URI = (process.env.MONGODB_URI || '')
   .trim()
   .replace(/^["']|["']$/g, '');
@@ -348,6 +350,15 @@ function defaultGamesConfig() {
       id: 'gtx-turbo',
       name: 'GTX Neon Turbo',
       tagline: 'GT Supercar Boost Race · Street, Sport, Track & Hyper Tiers',
+      enabled: true,
+      houseEdgePct: 4,
+      minBet: 10,
+      maxBet: 50000,
+    },
+    {
+      id: 'vot-game',
+      name: 'VOT',
+      tagline: 'Vault Reactor Core · Charge Lock Nodes & Cash Out Before Overload',
       enabled: true,
       houseEdgePct: 4,
       minBet: 10,
@@ -6553,6 +6564,353 @@ app.post('/api/games/gtx/play', requireAuth, async (req, res) => {
   }
 });
 
+// 14) VOT (Vault Reactor Core Multiplier — Standalone Separate Game)
+const activeVotGames = new Map(); // userId -> session
+const VOT_RISK_PROFILES = {
+  safe: {
+    nodes: 10,
+    passChance: 0.85,
+    mults: [1.14, 1.32, 1.54, 1.8, 2.12, 2.5, 2.98, 3.55, 4.25, 5.2],
+    label: 'Safe',
+  },
+  classic: {
+    nodes: 10,
+    passChance: 0.72,
+    mults: [1.3, 1.78, 2.42, 3.3, 4.55, 6.25, 8.6, 11.9, 16.5, 24.0],
+    label: 'Classic',
+  },
+  overdrive: {
+    nodes: 8,
+    passChance: 0.54,
+    mults: [1.72, 3.15, 5.8, 10.7, 19.8, 36.5, 68.0, 125.0],
+    label: 'Overdrive',
+  },
+};
+
+function computeVotMultipliers(mode = 'classic', houseEdgePct = 4) {
+  const prof = VOT_RISK_PROFILES[mode] || VOT_RISK_PROFILES.classic;
+  const edgeAdj = Math.max(0.82, Math.min(1.0, (1 - Number(houseEdgePct || 4) / 100) / 0.96));
+  return prof.mults.map((m) => Math.max(1.05, Math.round(m * edgeAdj * 100) / 100));
+}
+
+function generateVotOverloadNode(mode = 'classic', houseEdgePct = 4) {
+  const prof = VOT_RISK_PROFILES[mode] || VOT_RISK_PROFILES.classic;
+  const edgeFactor = Math.max(0.75, 1 - Number(houseEdgePct || 4) / 100);
+  const adjustedPass = Math.max(0.25, Math.min(0.95, prof.passChance * edgeFactor));
+  for (let node = 0; node < prof.nodes; node += 1) {
+    const roll = crypto.randomInt(0, 100000) / 100000;
+    if (roll >= adjustedPass) {
+      return node;
+    }
+  }
+  return prof.nodes; // cleared all nodes
+}
+
+app.get('/api/games/vot/active', requireAuth, (req, res) => {
+  const userId = String(req.user._id);
+  const session = activeVotGames.get(userId);
+  if (!session) {
+    return res.json({ active: false });
+  }
+  const mults = session.nodeMultipliers;
+  const currentMult = session.currentNode > 0 ? mults[session.currentNode - 1] || 1.0 : 1.0;
+  res.json({
+    active: true,
+    mode: session.mode,
+    nodes: session.nodes,
+    betAmount: session.betAmount,
+    currencyMode: session.currencyMode,
+    currentNode: session.currentNode,
+    multiplier: currentMult,
+    nextMultiplier: mults[session.currentNode] || mults[mults.length - 1],
+    nodeMultipliers: mults,
+  });
+});
+
+app.post('/api/games/vot/start', requireAuth, async (req, res) => {
+  try {
+    const userId = String(req.user._id);
+    if (activeVotGames.has(userId)) {
+      return res.status(400).json({ error: 'Finish or cash out your active VOT charge first.' });
+    }
+    const rawMode = String(req.body.mode || 'classic').toLowerCase();
+    const mode = VOT_RISK_PROFILES[rawMode] ? rawMode : 'classic';
+    const prof = VOT_RISK_PROFILES[mode];
+
+    const ctx = await validateAndDeductArcadeBet(req, res, 'vot-game');
+    if (!ctx) return;
+
+    const houseEdgePct = Number(ctx.gameCfg?.houseEdgePct ?? 4);
+    const nodeMultipliers = computeVotMultipliers(mode, houseEdgePct);
+    const overloadNode = generateVotOverloadNode(mode, houseEdgePct);
+
+    const session = {
+      mode,
+      nodes: prof.nodes,
+      currencyMode: ctx.currencyMode,
+      betAmount: ctx.amount,
+      currentNode: 0,
+      overloadNode,
+      nodeMultipliers,
+      houseEdgePct,
+    };
+    activeVotGames.set(userId, session);
+
+    const wagerField = ctx.currencyMode === 'real' ? 'totalWageredReal' : 'totalWageredFun';
+    const updatedAfterWager = await db
+      .updateUserById(userId, { $inc: { [wagerField]: ctx.amount, totalWagered: ctx.amount } })
+      .catch(() => ctx.afterDeduct);
+
+    if (ctx.currencyMode === 'real') {
+      await recordUnifiedPoolDelta('vot', ctx.amount, 0);
+    }
+
+    res.json({
+      ok: true,
+      mode,
+      nodes: prof.nodes,
+      betAmount: ctx.amount,
+      currencyMode: ctx.currencyMode,
+      currentNode: 0,
+      multiplier: 1.0,
+      nextMultiplier: nodeMultipliers[0],
+      nodeMultipliers,
+      user: sanitizeUser(updatedAfterWager || ctx.afterDeduct),
+    });
+  } catch (err) {
+    console.error('[VOT Start Error]', err);
+    res.status(500).json({ error: 'Failed to start VOT Vault round.' });
+  }
+});
+
+app.post('/api/games/vot/pulse', requireAuth, async (req, res) => {
+  try {
+    const userId = String(req.user._id);
+    const session = activeVotGames.get(userId);
+    if (!session) {
+      return res.status(400).json({ error: 'No active VOT Vault round. Tap PLAY VOT first.' });
+    }
+
+    const nextIdx = session.currentNode;
+    const potMult = session.nodeMultipliers[nextIdx] || 1.25;
+    let isOverload = nextIdx >= session.overloadNode;
+
+    if (!isOverload && session.currencyMode === 'real') {
+      const s = await db.getSettings();
+      const poolAvail = Math.max(0, Number(s.profitDistributionPool ?? 10000));
+      if (session.betAmount * potMult > poolAvail + session.betAmount) {
+        isOverload = true;
+      }
+    }
+
+    if (isOverload) {
+      activeVotGames.delete(userId);
+      const roundNumber = Math.floor(Date.now() / 1000) % 100000;
+      const updatedUser = await db.updateUserById(userId, {
+        $push: {
+          recentBets: {
+            $each: [
+              {
+                roundNumber,
+                game: 'vot-game',
+                currencyMode: session.currencyMode,
+                betAmount: session.betAmount,
+                cashoutMultiplier: null,
+                payout: 0,
+                profit: -session.betAmount,
+                crashedAt: potMult,
+                risk: session.mode,
+                createdAt: new Date(),
+              },
+            ],
+            $slice: 30,
+          },
+        },
+      });
+      const feedItem = {
+        id: `vot-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        player: req.user.displayName || maskPhone(req.user.phoneNumber),
+        amount: session.betAmount,
+        mode: session.mode,
+        nodeReached: nextIdx,
+        overload: true,
+        multiplier: 0,
+        payout: 0,
+        currencyMode: session.currencyMode,
+        createdAt: new Date().toISOString(),
+      };
+      gameState.votHistory = [feedItem, ...(gameState.votHistory || [])].slice(0, 20);
+      scheduleLocalSave();
+      io.emit('arcade:vot_play', feedItem);
+
+      return res.json({
+        overload: true,
+        nodeIndex: nextIdx,
+        mode: session.mode,
+        multiplier: 0,
+        payout: 0,
+        votHistory: gameState.votHistory,
+        user: sanitizeUser(updatedUser || req.user),
+      });
+    }
+
+    session.currentNode = nextIdx + 1;
+    const mult = potMult;
+    const potentialPayout = Math.round(session.betAmount * mult * 100) / 100;
+
+    if (session.currentNode >= session.nodes) {
+      activeVotGames.delete(userId);
+      const afterCredited = await db.adjustBalanceAtomic(userId, session.currencyMode, potentialPayout);
+      const wonField = session.currencyMode === 'real' ? 'totalWonReal' : 'totalWonFun';
+      const roundNumber = Math.floor(Date.now() / 1000) % 100000;
+      const updatedUser = await db.updateUserById(userId, {
+        $inc: { [wonField]: potentialPayout, totalWon: potentialPayout },
+        $push: {
+          recentBets: {
+            $each: [
+              {
+                roundNumber,
+                game: 'vot-game',
+                currencyMode: session.currencyMode,
+                betAmount: session.betAmount,
+                cashoutMultiplier: mult,
+                payout: potentialPayout,
+                profit: Math.round((potentialPayout - session.betAmount) * 100) / 100,
+                crashedAt: mult,
+                risk: session.mode,
+                createdAt: new Date(),
+              },
+            ],
+            $slice: 30,
+          },
+        },
+      });
+      if (session.currencyMode === 'real') {
+        await recordUnifiedPoolDelta('vot', 0, potentialPayout);
+      }
+      const feedItem = {
+        id: `vot-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        player: req.user.displayName || maskPhone(req.user.phoneNumber),
+        amount: session.betAmount,
+        mode: session.mode,
+        nodeReached: session.nodes,
+        overload: false,
+        multiplier: mult,
+        payout: potentialPayout,
+        currencyMode: session.currencyMode,
+        createdAt: new Date().toISOString(),
+      };
+      gameState.votHistory = [feedItem, ...(gameState.votHistory || [])].slice(0, 20);
+      scheduleLocalSave();
+      io.emit('arcade:vot_play', feedItem);
+      emitUserBalances(updatedUser || afterCredited);
+
+      return res.json({
+        overload: false,
+        completedVault: true,
+        currentNode: session.nodes,
+        mode: session.mode,
+        multiplier: mult,
+        payout: potentialPayout,
+        votHistory: gameState.votHistory,
+        user: sanitizeUser(updatedUser || afterCredited),
+      });
+    }
+
+    res.json({
+      overload: false,
+      completedVault: false,
+      currentNode: session.currentNode,
+      mode: session.mode,
+      multiplier: mult,
+      nextMultiplier: session.nodeMultipliers[session.currentNode] || mult,
+      potentialPayout,
+    });
+  } catch (err) {
+    console.error('[VOT Pulse Error]', err);
+    res.status(500).json({ error: 'VOT pulse failed.' });
+  }
+});
+
+app.post('/api/games/vot/cashout', requireAuth, async (req, res) => {
+  try {
+    const userId = String(req.user._id);
+    const session = activeVotGames.get(userId);
+    if (!session) {
+      return res.status(400).json({ error: 'No active VOT Vault round.' });
+    }
+    if (session.currentNode <= 0) {
+      return res.status(400).json({ error: 'Charge at least 1 Vault Node before cashing out.' });
+    }
+    activeVotGames.delete(userId);
+
+    const mult = session.nodeMultipliers[session.currentNode - 1] || 1.15;
+    const payout = Math.round(session.betAmount * mult * 100) / 100;
+    const profit = Math.round((payout - session.betAmount) * 100) / 100;
+
+    const afterCredited = await db.adjustBalanceAtomic(userId, session.currencyMode, payout);
+    const wonField = session.currencyMode === 'real' ? 'totalWonReal' : 'totalWonFun';
+    const roundNumber = Math.floor(Date.now() / 1000) % 100000;
+    const updatedUser = await db.updateUserById(userId, {
+      $inc: { [wonField]: payout, totalWon: payout },
+      $push: {
+        recentBets: {
+          $each: [
+            {
+              roundNumber,
+              game: 'vot-game',
+              currencyMode: session.currencyMode,
+              betAmount: session.betAmount,
+              cashoutMultiplier: mult,
+              payout,
+              profit,
+              crashedAt: mult,
+              risk: session.mode,
+              createdAt: new Date(),
+            },
+          ],
+          $slice: 30,
+        },
+      },
+    });
+    if (session.currencyMode === 'real') {
+      await recordUnifiedPoolDelta('vot', 0, payout);
+    }
+
+    const feedItem = {
+      id: `vot-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      player: req.user.displayName || maskPhone(req.user.phoneNumber),
+      amount: session.betAmount,
+      mode: session.mode,
+      nodeReached: session.currentNode,
+      overload: false,
+      multiplier: mult,
+      payout,
+      currencyMode: session.currencyMode,
+      createdAt: new Date().toISOString(),
+    };
+    gameState.votHistory = [feedItem, ...(gameState.votHistory || [])].slice(0, 20);
+    scheduleLocalSave();
+    io.emit('arcade:vot_play', feedItem);
+    emitUserBalances(updatedUser || afterCredited);
+
+    res.json({
+      ok: true,
+      mode: session.mode,
+      nodeReached: session.currentNode,
+      multiplier: mult,
+      payout,
+      profit,
+      currencyMode: session.currencyMode,
+      votHistory: gameState.votHistory,
+      user: sanitizeUser(updatedUser || afterCredited),
+    });
+  } catch (err) {
+    console.error('[VOT Cashout Error]', err);
+    res.status(500).json({ error: 'VOT cashout failed.' });
+  }
+});
+
 // ============================================================================
 // In-App Live Support Ticket Chat (Player Routes)
 // ============================================================================
@@ -8044,6 +8402,7 @@ const gameState = {
   scratchHistory: [],
   chickenHistory: [],
   gtxHistory: [],
+  votHistory: [],
 };
 
 const ARCADE_HISTORY_KEYS = [
@@ -8063,6 +8422,7 @@ const ARCADE_HISTORY_KEYS = [
   'scratchHistory',
   'chickenHistory',
   'gtxHistory',
+  'votHistory',
 ];
 
 function snapshotArcadeHistoriesForStore() {
@@ -8232,6 +8592,7 @@ function buildAuthoritativeState(includeDetails = false) {
     payload.scratchHistory = (gameState.scratchHistory || []).slice(0, 15);
     payload.chickenHistory = (gameState.chickenHistory || []).slice(0, 15);
     payload.gtxHistory = (gameState.gtxHistory || []).slice(0, 15);
+    payload.votHistory = (gameState.votHistory || []).slice(0, 15);
     payload.totalRoundBet = gameState.totalRoundBet;
   }
 
@@ -8790,6 +9151,7 @@ function hydrateGameStateFromSnapshot(rs, serverTimestamp = Date.now(), extras =
   if (Array.isArray(rs.scratchHistory)) gameState.scratchHistory = rs.scratchHistory;
   if (Array.isArray(rs.chickenHistory)) gameState.chickenHistory = rs.chickenHistory;
   if (Array.isArray(rs.gtxHistory)) gameState.gtxHistory = rs.gtxHistory;
+  if (Array.isArray(rs.votHistory)) gameState.votHistory = rs.votHistory;
   if (Array.isArray(extras.recentRounds) && extras.recentRounds.length > 0 && (!Array.isArray(rs.history) || rs.history.length === 0)) {
     gameState.history = extras.recentRounds.slice(0, 15);
   }

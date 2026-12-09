@@ -343,6 +343,7 @@
         { id: 'lucky-scratch', name: 'Golden Scratch', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
         { id: 'chicken-road', name: 'Chicken Road', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
         { id: 'gtx-turbo', name: 'GTX Neon Turbo', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
+        { id: 'vot-game', name: 'VOT', enabled: true, minBet: 10, maxBet: 50000, houseEdgePct: 4 },
       ],
       audioConfig: {
         bgmEnabled: true,
@@ -446,6 +447,7 @@
       scratchHistory: [],
       chickenHistory: [],
       gtxHistory: [],
+      votHistory: [],
     },
     mines: {
       active: false,
@@ -532,6 +534,7 @@
     dismissAnnouncementBtn: document.getElementById('dismissAnnouncementBtn'),
     headerGameControls: document.getElementById('headerGameControls'),
     headerBackHomeBtn: document.getElementById('headerBackHomeBtn'),
+    inGameTitleText: document.getElementById('inGameTitleText'),
     fullscreenToggleBtn: document.getElementById('fullscreenToggleBtn'),
     fullscreenBtnLabel: document.getElementById('fullscreenBtnLabel'),
     arenaFullscreenBtn: document.getElementById('arenaFullscreenBtn'),
@@ -602,6 +605,7 @@
     scratchArena: document.getElementById('scratchArena'),
     chickenArena: document.getElementById('chickenArena'),
     gtxArena: document.getElementById('gtxArena'),
+    votArena: document.getElementById('votArena'),
 
     // Plinko & Mines
     plinkoCanvas: document.getElementById('plinkoCanvas'),
@@ -752,6 +756,10 @@
 
     // Chicken Road
     chickenMultBadge: document.getElementById('chickenMultBadge'),
+    chickenMenuBtn: document.getElementById('chickenMenuBtn'),
+    chickenOnlinePlayers: document.getElementById('chickenOnlinePlayers'),
+    chickenWinTicker: document.getElementById('chickenWinTicker'),
+    chickenDiffSelect: document.getElementById('chickenDiffSelect'),
     chickenDiffGroup: document.getElementById('chickenDiffGroup'),
     chickenRoadScroll: document.getElementById('chickenRoadScroll'),
     chickenRoadBoard: document.getElementById('chickenRoadBoard'),
@@ -1395,7 +1403,7 @@
     el.realWalletActions?.classList.toggle('hidden', !isReal);
 
     el.walletBalance?.classList.toggle('real-active', isReal);
-    if (el.walletModeLabel) el.walletModeLabel.textContent = isReal ? 'Real PKR' : 'Fun Credits';
+    if (el.walletModeLabel) el.walletModeLabel.textContent = isReal ? 'PKR' : 'FC';
     if (el.bettingModeHint) {
       el.bettingModeHint.textContent = isReal
         ? 'Place your Real Money (PKR) bets'
@@ -1407,9 +1415,11 @@
         el.walletBalance.textContent = '••••••';
       } else if (state.user) {
         const bal = isReal ? state.user.realBalance : state.user.funBalance;
-        el.walletBalance.textContent = fmtMoney(bal, state.currencyMode);
+        el.walletBalance.textContent = isReal
+          ? `Rs ${Number(bal || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : fmtMoney(bal, state.currencyMode);
       } else {
-        el.walletBalance.textContent = isReal ? '0.00 PKR' : '0.00 FC';
+        el.walletBalance.textContent = isReal ? 'Rs 0.00' : '0.00 FC';
       }
     }
   }
@@ -1423,6 +1433,12 @@
     setCurrencyMode('real');
   });
   el.balanceModeCaretBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.playClick();
+    setCurrencyMode(state.currencyMode === 'real' ? 'fun' : 'real');
+    showToast(`Switched to ${state.currencyMode === 'real' ? 'Real Money (PKR)' : 'Fun Credits (FC)'}`);
+  });
+  el.walletModeLabel?.addEventListener('click', (e) => {
     e.stopPropagation();
     audio.playClick();
     setCurrencyMode(state.currencyMode === 'real' ? 'fun' : 'real');
@@ -1535,6 +1551,7 @@
     'lucky-scratch': 'Golden Scratch',
     'chicken-road': 'Chicken Road',
     'gtx-turbo': 'GTX Neon Turbo',
+    'vot-game': 'VOT',
   };
 
   const VARIANT_TITLES = {
@@ -1632,6 +1649,8 @@
     const hasActiveGame = Boolean(isAuthed && state.activeGameId);
 
     document.body.classList.toggle('in-game-mode', hasActiveGame);
+    document.body.classList.toggle('is-game-fullscreen', hasActiveGame);
+    state.isFullscreen = hasActiveGame;
     el.gameLobbySection?.classList.toggle('hidden', hasActiveGame);
     el.activeGameWorkspace?.classList.toggle('hidden', !hasActiveGame);
 
@@ -1639,11 +1658,13 @@
       stopCrashRenderLoop();
       audio.setActiveGame(null);
       audio.setLocked(true);
-      if (state.isFullscreen || document.fullscreenElement) {
+      if (document.fullscreenElement) {
         exitGameFullscreen();
       }
-    } else if (el.activeArenaTitle) {
-      el.activeArenaTitle.textContent = getActiveArenaLabel(state.activeGameId, state.activeVariant);
+    } else {
+      const label = getActiveArenaLabel(state.activeGameId, state.activeVariant);
+      if (el.activeArenaTitle) el.activeArenaTitle.textContent = label;
+      if (el.inGameTitleText) el.inGameTitleText.textContent = label;
     }
     syncFeaturePaneTabs();
   }
@@ -1652,6 +1673,7 @@
     state.activeGameId = null;
     state.activeVariant = '';
     stopCrashRenderLoop();
+    if (typeof votModule?.onClose === 'function') votModule.onClose();
     audio.setActiveGame(null);
     audio.setLocked(true);
     exitGameFullscreen();
@@ -1791,6 +1813,7 @@
     el.scratchArena?.classList.toggle('hidden', gameId !== 'lucky-scratch');
     el.chickenArena?.classList.toggle('hidden', gameId !== 'chicken-road');
     el.gtxArena?.classList.toggle('hidden', gameId !== 'gtx-turbo');
+    el.votArena?.classList.toggle('hidden', gameId !== 'vot-game');
 
     // Enforce strict per-game SFX isolation
     audio.setActiveGame(gameId);
@@ -1820,6 +1843,10 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     } catch {
       window.scrollTo(0, 0);
+    }
+
+    if (gameId !== 'vot-game' && typeof votModule?.onClose === 'function') {
+      votModule.onClose();
     }
 
     if (gameId === 'skywing-crash') {
@@ -1855,9 +1882,12 @@
       } else if (gameId === 'chicken-road') {
         renderChickenRoadBoard();
         updateChickenControlsUI();
+        if (typeof updateChickenMidTicker === 'function') updateChickenMidTicker();
         if (typeof syncChickenActiveSession === 'function') syncChickenActiveSession();
       } else if (gameId === 'gtx-turbo') {
         updateGtxEstWin();
+      } else if (gameId === 'vot-game') {
+        if (typeof votModule?.onOpen === 'function') votModule.onOpen();
       }
     }
   }
@@ -4861,6 +4891,29 @@
       return;
     }
 
+    if (gid === 'vot-game') {
+      if (el.historyLabel) el.historyLabel.textContent = 'Last 15 VOT Charges';
+      const items = (state.arcade.votHistory || []).slice(0, 15);
+      if (!items.length) {
+        el.historyList.innerHTML = '<span style="font-size: 0.78rem; color: var(--text-muted);">Waiting for VOT Vault charges...</span>';
+        return;
+      }
+      el.historyList.innerHTML = '';
+      items.forEach((item) => {
+        const over = Boolean(item.overload);
+        const mult = Number(item.multiplier || 0);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `history-chip ${over ? 'mult-low' : mult >= 5 ? 'mult-high' : 'mult-med'}`;
+        chip.textContent = over ? `V${Number(item.nodeReached || 0) + 1}⚡` : `${mult.toFixed(2)}x`;
+        chip.addEventListener('click', () => {
+          showToast(over ? `VOT overloaded on Node V${Number(item.nodeReached || 0) + 1}` : `VOT ${String(item.mode || 'classic').toUpperCase()} → ${mult.toFixed(2)}x`);
+        });
+        el.historyList.appendChild(chip);
+      });
+      return;
+    }
+
     // SkyWing Crash History
     if (el.historyLabel) el.historyLabel.textContent = 'Last 15 Flights';
     const items = (state.game.history || []).slice(0, 15);
@@ -4987,6 +5040,12 @@
           empty: 'No GTX Neon Turbo races yet. Ignite boost!',
           label: 'Races',
           multFmt: (x) => `${Number(x.topSpeedMult ?? x.rolled ?? 1).toFixed(2)}x (${x.peakKmh || 240} km/h)`,
+        },
+        'vot-game': {
+          items: state.arcade.votHistory || [],
+          empty: 'No VOT Vault charges yet. Lock a node!',
+          label: 'Charges',
+          multFmt: (x) => (x.overload ? `⚡ V${Number(x.nodeReached || 0) + 1}` : `${Number(x.multiplier || 0).toFixed(2)}x`),
         },
       };
 
@@ -5835,6 +5894,7 @@
     if (Array.isArray(data.scratchHistory)) state.arcade.scratchHistory = data.scratchHistory;
     if (Array.isArray(data.chickenHistory)) state.arcade.chickenHistory = data.chickenHistory;
     if (Array.isArray(data.gtxHistory)) state.arcade.gtxHistory = data.gtxHistory;
+    if (Array.isArray(data.votHistory)) state.arcade.votHistory = data.votHistory;
     if (data.onlineCount !== undefined && el.onlineCount) {
       el.onlineCount.textContent = `${data.onlineCount} Online`;
     }
@@ -6113,8 +6173,12 @@
   socket.on('arcade:baccarat_play', (item) => pushArcadeSocketFeed('baccaratHistory', 'neon-baccarat', item));
   socket.on('arcade:roulette_spin', (item) => pushArcadeSocketFeed('rouletteHistory', 'triple-roulette', item));
   socket.on('arcade:scratch_play', (item) => pushArcadeSocketFeed('scratchHistory', 'lucky-scratch', item));
-  socket.on('arcade:chicken_play', (item) => pushArcadeSocketFeed('chickenHistory', 'chicken-road', item));
+  socket.on('arcade:chicken_play', (item) => {
+    pushArcadeSocketFeed('chickenHistory', 'chicken-road', item);
+    if (typeof updateChickenMidTicker === 'function') updateChickenMidTicker();
+  });
   socket.on('arcade:gtx_play', (item) => pushArcadeSocketFeed('gtxHistory', 'gtx-turbo', item));
+  socket.on('arcade:vot_play', (item) => pushArcadeSocketFeed('votHistory', 'vot-game', item));
 
   // Periodic 60s activity heartbeat to preserve 72h rolling inactivity window while open
   setInterval(() => {
@@ -8652,11 +8716,32 @@
     document.querySelectorAll('.chicken-chip').forEach((c) => {
       c.disabled = ch.active;
     });
+    if (el.chickenDiffSelect) {
+      el.chickenDiffSelect.value = ch.difficulty;
+      el.chickenDiffSelect.disabled = ch.active;
+    }
     if (el.chickenDiffGroup) {
       el.chickenDiffGroup.querySelectorAll('.cr-diff-btn').forEach((btn) => {
         btn.disabled = ch.active;
         btn.classList.toggle('active', btn.dataset.chickenDiff === ch.difficulty);
       });
+    }
+  }
+
+  function updateChickenMidTicker() {
+    if (el.chickenOnlinePlayers) {
+      const baseOnline = 1180 + Math.floor((Date.now() / 6000) % 140);
+      el.chickenOnlinePlayers.textContent = `${baseOnline.toLocaleString()} Online`;
+    }
+    if (!el.chickenWinTicker) return;
+    const wins = (state.arcade.chickenHistory || []).filter((x) => !x.boom && Number(x.payout || 0) > 0);
+    if (wins.length > 0) {
+      const top = wins[0];
+      const u = top.currencyMode === 'real' ? 'Rs ' : '';
+      const suffix = top.currencyMode === 'real' ? '' : ' FC';
+      el.chickenWinTicker.innerHTML = `<span>🏆 ${escapeHtml(top.player || 'Player')} won ${u}${Number(top.payout).toLocaleString()}${suffix} (${Number(top.multiplier || 1).toFixed(2)}x)</span>`;
+    } else {
+      el.chickenWinTicker.innerHTML = `<span>🏆 Zain*** won Rs 1,440 (3.04x) · Ali*** won Rs 2,850 (5.40x)</span>`;
     }
   }
 
@@ -8796,29 +8881,41 @@
     }
   }
 
+  function setChickenDifficulty(diffKey) {
+    if (state.chicken.active) return;
+    const diff = CHICKEN_MODE_CONFIG[diffKey] ? diffKey : 'easy';
+    const cfg = CHICKEN_MODE_CONFIG[diff] || CHICKEN_MODE_CONFIG.easy;
+    state.chicken = {
+      ...state.chicken,
+      difficulty: diff,
+      totalLanes: cfg.totalLanes,
+      tilesPerLane: cfg.tilesPerLane,
+      multipliers: cfg.defaultMults,
+      revealed: [],
+      traps: [],
+      currentLane: 0,
+      multiplier: 1.0,
+      nextMultiplier: cfg.defaultMults[0],
+      roastedLane: -1,
+      wonFinish: false,
+    };
+    setChickenStatusMsg(`Ready (${diff.toUpperCase()}). Tap PLAY and guide the chicken across!`);
+    renderChickenRoadBoard();
+    updateChickenControlsUI();
+  }
+
+  el.chickenDiffSelect?.addEventListener('change', (e) => {
+    setChickenDifficulty(e.target.value || 'easy');
+  });
+
   el.chickenDiffGroup?.querySelectorAll('.cr-diff-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (state.chicken.active) return;
-      const diff = btn.dataset.chickenDiff || 'easy';
-      const cfg = CHICKEN_MODE_CONFIG[diff] || CHICKEN_MODE_CONFIG.easy;
-      state.chicken = {
-        ...state.chicken,
-        difficulty: diff,
-        totalLanes: cfg.totalLanes,
-        tilesPerLane: cfg.tilesPerLane,
-        multipliers: cfg.defaultMults,
-        revealed: [],
-        traps: [],
-        currentLane: 0,
-        multiplier: 1.0,
-        nextMultiplier: cfg.defaultMults[0],
-        roastedLane: -1,
-        wonFinish: false,
-      };
-      setChickenStatusMsg(`Ready (${diff.toUpperCase()}). Tap PLAY and guide the chicken across!`);
-      renderChickenRoadBoard();
-      updateChickenControlsUI();
+      setChickenDifficulty(btn.dataset.chickenDiff || 'easy');
     });
+  });
+
+  el.chickenMenuBtn?.addEventListener('click', () => {
+    openHelpCenterModal();
   });
 
   function adjustChickenBet(mode) {
@@ -8826,7 +8923,7 @@
     const bal = state.user
       ? Number(state.currencyMode === 'real' ? state.user.realBalance : state.user.funBalance) || 0
       : 50000;
-    const current = Math.max(10, Number(el.chickenAmount.value || 50));
+    const current = Math.max(10, Number(el.chickenAmount.value || 80));
     let next = current;
     if (mode === 'min') next = 10;
     else if (mode === 'half') next = Math.max(10, Math.floor(current / 2));
@@ -8855,6 +8952,16 @@
     const amount = Number(el.chickenAmount?.value || 0);
     if (!Number.isFinite(amount) || amount < 10) {
       showToast('Enter a stake of at least 10.', true);
+      return;
+    }
+    const avail = state.currencyMode === 'real' ? Number(state.user.realBalance || 0) : Number(state.user.funBalance || 0);
+    if (amount > avail) {
+      if (state.currencyMode === 'real') {
+        showToast(`Insufficient PKR balance (${fmtMoney(avail, 'real')}). Opening Deposit...`, true);
+        openDepositFlow();
+      } else {
+        showToast(`Insufficient Fun Credits (${fmtMoney(avail, 'fun')}). Lower stake or switch to PKR.`, true);
+      }
       return;
     }
     state.chicken.busy = true;
@@ -10248,6 +10355,21 @@
     if (el.newTicketSubject) el.newTicketSubject.value = 'Player Feedback & Suggestion';
     el.newTicketText?.focus();
   });
+
+  const votModule =
+    typeof window.initVotGameModule === 'function'
+      ? window.initVotGameModule({
+          state,
+          audio,
+          fmtMoney,
+          showToast,
+          openAuthModal,
+          openDepositFlow,
+          updateUserUI,
+          renderHistory,
+          renderSidebar,
+        })
+      : null;
 
   // ==========================================================================
   // Initial Load (Guest-Visible Lobby + Session Restore)

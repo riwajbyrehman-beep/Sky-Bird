@@ -802,6 +802,17 @@
       osc.stop(t + 0.25);
     }
 
+    playVotPulse(node = 1) {
+      if (this.muted || this.locked || this.activeGame !== 'vot-game') return;
+      const ctx = this.ensureContext();
+      const dest = this.getDestination();
+      if (!ctx || !dest) return;
+      const t = ctx.currentTime;
+      const base = 360 + Math.min(10, Math.max(0, node)) * 58;
+      this.playTone(base, 'sine', t, 0.09, 0.085);
+      this.playTone(base * 1.5, 'triangle', t + 0.03, 0.11, 0.055);
+    }
+
     playArcadeWin(gameId) {
       if (this.muted || this.locked || this.activeGame !== gameId) return;
       const ctx = this.ensureContext();
