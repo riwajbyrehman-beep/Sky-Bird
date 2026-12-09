@@ -12,6 +12,11 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import cors from 'cors';
 import QRCode from 'qrcode';
+import { createRaastP2PQr, parseRaastQr, validateRaastQr } from 'pakdatakit/raast';
+import { getBankFromIBAN } from 'pakdatakit';
+import jsQR from 'jsqr';
+import { PNG } from 'pngjs';
+import jpeg from 'jpeg-js';
 
 import User from './models/User.js';
 import Settings from './models/Settings.js';
@@ -1714,7 +1719,7 @@ function maskPaymentAccountsForPublic(paymentAccounts, maskEnabled = true) {
   const bkNum = String(pa.bank?.accountNumber || '').trim();
   const bkIban = normalizePakIban(pa.bank?.iban || (bkNum.toUpperCase().startsWith('PK') ? bkNum : ''));
   const hasQrImg = (img) => Boolean(img && String(img).startsWith('data:image/'));
-  const hasEmv = (p) => Boolean(p && String(p).startsWith('000201'));
+  const hasEmv = (p) => Boolean(p && String(p).trim().length >= 8);
   return {
     easypaisa: {
       enabled: pa.easypaisa?.enabled !== false,
@@ -2157,6 +2162,10 @@ app.use(
     },
   })
 );
+app.get('/vendor/jsqr.js', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(__dirname, 'node_modules', 'jsqr', 'dist', 'jsQR.js'));
+});
 
 function createRateLimiter(maxHits, windowMs, bucketName, keyResolver = null) {
   const store = new Map();
@@ -2864,7 +2873,7 @@ app.delete('/api/payout-accounts/:id', requireAuth, async (req, res) => {
 });
 
 // ============================================================================
-// Universal Pakistani SBP Raast / EMVCo QR Code Gateway & Safe PNG Download
+// Universal Pakistani SBP Raast (000202 P2P & 000201 EMVCo) QR Gateway & Multi-Pass Decoder
 // ============================================================================
 function crc16CcittFalse(str = '') {
   let crc = 0xffff;
@@ -2892,9 +2901,16 @@ function normalizePakMobileAlias(raw = '') {
   return digits.slice(0, 15);
 }
 
+// Compute a Date whose local wall-clock (.getHours(), .getDate(), etc.) matches PKT (UTC+5) + hoursAhead
+function getPktExpiryDateForRaast(hoursAhead = 6) {
+  const hostOffsetMin = new Date().getTimezoneOffset(); // minutes behind UTC
+  const pktShiftMin = 300 + hostOffsetMin; // PKT is UTC+5 (+300m)
+  return new Date(Date.now() + hoursAhead * 60 * 60 * 1000 + pktShiftMin * 60 * 1000);
+}
+
 function parseEmvTlvTags(rawPayload = '') {
   const s = String(rawPayload || '').trim();
-  if (!s.startsWith('000201') || s.length < 16) return null;
+  if ((!s.startsWith('000201') && !s.startsWith('000202')) || s.length < 16) return null;
   const nodes = [];
   let idx = 0;
   while (idx + 4 <= s.length) {
@@ -2908,52 +2924,60 @@ function parseEmvTlvTags(rawPayload = '') {
     const value = s.slice(valStart, valEnd);
     nodes.push({ tag, value });
     idx = valEnd;
-    if (tag === '63') break;
+    if (tag === '63' || (s.startsWith('000202') && tag === '10')) break;
   }
-  if (!nodes.some((n) => Number(n.tag) >= 26 && Number(n.tag) <= 51)) return null;
-  return nodes;
+  return nodes.length >= 3 ? nodes : null;
 }
 
 function sanitizeEmvPayloadInput(rawPayload = '') {
   const cleaned = String(rawPayload || '').replace(/[\r\n]+/g, '').trim();
-  if (!cleaned) return '';
-  const parsed = parseEmvTlvTags(cleaned);
-  return parsed ? cleaned : '';
+  if (!cleaned || cleaned.length < 8 || cleaned.length > 1024) return '';
+  if (/[\x00-\x1F\x7F]/.test(cleaned)) return '';
+  if (cleaned.startsWith('000202')) {
+    const parsed = parseRaastQr(cleaned);
+    if (parsed && parsed.kind === 'p2p' && parsed.crcValid && parsed.ibanValid) {
+      return cleaned;
+    }
+    const tlv = parseEmvTlvTags(cleaned);
+    return tlv ? cleaned : '';
+  }
+  if (cleaned.startsWith('000201')) {
+    const tlv = parseEmvTlvTags(cleaned);
+    return tlv ? cleaned : '';
+  }
+  // Allow verified non-EMV decoded wallet QR strings (e.g. bank/wallet URLs or proprietary tokens)
+  return cleaned;
 }
 
-function rewriteEmvcoPayloadWithAmount(basePayload, { amount, accountTitle, qrReference }) {
+// Safely update ONLY Tag 54 (Amount) + Tag 63 (CRC) on already-dynamic 000201010212 merchant QRs,
+// while preserving Tag order and NEVER mutating static 000201010211 wallet QRs that banks lock to static!
+function updateDynamicEmv01AmountOnly(basePayload, amount) {
   const nodes = parseEmvTlvTags(basePayload);
   if (!nodes) return '';
+  const poiNode = nodes.find((n) => n.tag === '01');
+  if (!poiNode || poiNode.value !== '12') {
+    // Keep static 01=11 merchant/wallet QR 100% untouched so EasyPaisa/JazzCash/Banks never reject tampering!
+    return basePayload;
+  }
   const amountNum = Math.round(Number(amount) * 100) / 100;
   const amountStr = Number.isInteger(amountNum) ? String(amountNum) : amountNum.toFixed(2);
   const filtered = nodes.filter((n) => n.tag !== '63');
-  const map = new Map();
-  const order = [];
+  let replacedAmount = false;
+  const outNodes = [];
   for (const node of filtered) {
-    if (!map.has(node.tag)) order.push(node.tag);
-    map.set(node.tag, node.value);
+    if (node.tag === '54') {
+      outNodes.push({ tag: '54', value: amountStr });
+      replacedAmount = true;
+    } else {
+      if (!replacedAmount && Number(node.tag) > 54) {
+        outNodes.push({ tag: '54', value: amountStr });
+        replacedAmount = true;
+      }
+      outNodes.push(node);
+    }
   }
-  // Set Point of Initiation Method -> 12 (Dynamic) & Transaction Amount (Tag 54)
-  map.set('01', '12');
-  map.set('54', amountStr);
-  if (!map.has('53')) map.set('53', '586');
-  if (!map.has('58')) map.set('58', 'PK');
-  // Preserve Merchant Name from real QR unless missing
-  if (!map.has('59') && accountTitle) {
-    const cleanTitle = String(accountTitle).replace(/[^\x20-\x7E]/g, '').trim().slice(0, 25);
-    if (cleanTitle) map.set('59', cleanTitle);
-  }
-  if (qrReference && !map.has('62')) {
-    const cleanRef = String(qrReference).replace(/[^A-Za-z0-9-]/g, '').slice(0, 25);
-    if (cleanRef) map.set('62', emvTlv('05', cleanRef));
-  }
-
-  const allTags = Array.from(new Set([...order, '01', '53', '54', '58', '59', '62'])).filter((t) =>
-    map.has(t)
-  );
-  allTags.sort((a, b) => Number(a) - Number(b));
-
-  const bodyWithoutCrc = allTags.map((t) => emvTlv(t, map.get(t))).join('') + '6304';
+  if (!replacedAmount) outNodes.push({ tag: '54', value: amountStr });
+  const bodyWithoutCrc = outNodes.map((n) => emvTlv(n.tag, n.value)).join('') + '6304';
   return bodyWithoutCrc + crc16CcittFalse(bodyWithoutCrc);
 }
 
@@ -2969,6 +2993,187 @@ function extractValidPakIbanFromAcct(acct) {
   return '';
 }
 
+function cropRgba(src, w, h, rx, ry, rw, rh) {
+  const x0 = Math.max(0, Math.floor(rx * w));
+  const y0 = Math.max(0, Math.floor(ry * h));
+  const cw = Math.max(32, Math.min(w - x0, Math.floor(rw * w)));
+  const ch = Math.max(32, Math.min(h - y0, Math.floor(rh * h)));
+  const out = new Uint8ClampedArray(cw * ch * 4);
+  for (let y = 0; y < ch; y++) {
+    const srcRow = ((y0 + y) * w + x0) * 4;
+    const dstRow = y * cw * 4;
+    out.set(src.subarray(srcRow, srcRow + cw * 4), dstRow);
+  }
+  return { data: out, width: cw, height: ch };
+}
+
+function downscaleRgba(src, w, h, maxDim = 900) {
+  if (w <= maxDim && h <= maxDim) return { data: src, width: w, height: h };
+  const scale = maxDim / Math.max(w, h);
+  const nw = Math.max(32, Math.round(w * scale));
+  const nh = Math.max(32, Math.round(h * scale));
+  const out = new Uint8ClampedArray(nw * nh * 4);
+  for (let y = 0; y < nh; y++) {
+    const sy = Math.min(h - 1, Math.floor(y / scale));
+    for (let x = 0; x < nw; x++) {
+      const sx = Math.min(w - 1, Math.floor(x / scale));
+      const si = (sy * w + sx) * 4;
+      const di = (y * nw + x) * 4;
+      out[di] = src[si];
+      out[di + 1] = src[si + 1];
+      out[di + 2] = src[si + 2];
+      out[di + 3] = 255;
+    }
+  }
+  return { data: out, width: nw, height: nh };
+}
+
+function thresholdGrayRgba(src, w, h, cutoff = 128) {
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4;
+    const lum = 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2];
+    const v = lum >= cutoff ? 255 : 0;
+    out[p] = v;
+    out[p + 1] = v;
+    out[p + 2] = v;
+    out[p + 3] = 255;
+  }
+  return out;
+}
+
+function decodeRgbaBufferWithJsQr(rgba, width, height) {
+  const tryDecode = (buf, w, h) => {
+    try {
+      const res = jsQR(buf, w, h, { inversionAttempts: 'attemptBoth' });
+      if (res && res.data) return String(res.data).trim();
+    } catch {
+      // ignore invalid frame
+    }
+    return '';
+  };
+
+  // Pass 1: Full image raw
+  let found = tryDecode(rgba, width, height);
+  if (found) return found;
+
+  // Pass 2: High-contrast grayscale cutoffs on full image
+  for (const cutoff of [128, 105, 160]) {
+    found = tryDecode(thresholdGrayRgba(rgba, width, height, cutoff), width, height);
+    if (found) return found;
+  }
+
+  // Pass 3: Scaled ~880px copy (handles 1080x2400 mobile screenshots with dense surrounding UI)
+  if (Math.max(width, height) > 1000) {
+    const scaled = downscaleRgba(rgba, width, height, 880);
+    found = tryDecode(scaled.data, scaled.width, scaled.height);
+    if (found) return found;
+    found = tryDecode(thresholdGrayRgba(scaled.data, scaled.width, scaled.height, 130), scaled.width, scaled.height);
+    if (found) return found;
+  }
+
+  // Pass 4: Center, upper-center & lower-center ROI crops (JazzCash/EasyPaisa "My QR" card regions)
+  const rois = [
+    [0.08, 0.15, 0.84, 0.65],
+    [0.12, 0.22, 0.76, 0.56],
+    [0.15, 0.28, 0.70, 0.44],
+    [0.05, 0.05, 0.90, 0.50],
+    [0.05, 0.45, 0.90, 0.50],
+  ];
+  for (const [rx, ry, rw, rh] of rois) {
+    const cropped = cropRgba(rgba, width, height, rx, ry, rw, rh);
+    found = tryDecode(cropped.data, cropped.width, cropped.height);
+    if (found) return found;
+    found = tryDecode(thresholdGrayRgba(cropped.data, cropped.width, cropped.height, 128), cropped.width, cropped.height);
+    if (found) return found;
+  }
+  return '';
+}
+
+function decodeQrFromImageDataUrl(dataUrl = '') {
+  try {
+    const raw = String(dataUrl || '').trim();
+    const commaIdx = raw.indexOf(',');
+    if (!raw.startsWith('data:image/') || commaIdx < 0) {
+      return { ok: false, error: 'Unsupported image format. Upload a PNG or JPG screenshot.' };
+    }
+    const header = raw.slice(0, commaIdx).toLowerCase();
+    const b64 = raw.slice(commaIdx + 1);
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length) return { ok: false, error: 'Empty image upload.' };
+
+    let width = 0;
+    let height = 0;
+    let rgba = null;
+
+    if (header.includes('image/png') || (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)) {
+      const parsedPng = PNG.sync.read(buf);
+      width = parsedPng.width;
+      height = parsedPng.height;
+      rgba = new Uint8ClampedArray(parsedPng.data.buffer, parsedPng.data.byteOffset, parsedPng.data.byteLength);
+    } else if (header.includes('image/jpeg') || header.includes('image/jpg') || (buf[0] === 0xff && buf[1] === 0xd8)) {
+      const decodedJpg = jpeg.decode(buf, { useTArray: true, formatAsRGBA: true });
+      width = decodedJpg.width;
+      height = decodedJpg.height;
+      rgba = new Uint8ClampedArray(decodedJpg.data.buffer, decodedJpg.data.byteOffset, decodedJpg.data.byteLength);
+    } else {
+      return { ok: false, error: 'Please upload a PNG or JPG QR screenshot.' };
+    }
+
+    if (!rgba || !width || !height) {
+      return { ok: false, error: 'Could not read pixel data from image.' };
+    }
+
+    const decodedText = decodeRgbaBufferWithJsQr(rgba, width, height);
+    const cleaned = sanitizeEmvPayloadInput(decodedText);
+    if (!cleaned) {
+      return { ok: false, error: 'No readable QR code found in image.' };
+    }
+
+    const meta = inspectDecodedQrMetadata(cleaned);
+    return { ok: true, rawText: cleaned, ...meta };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Image decode failed.' };
+  }
+}
+
+function inspectDecodedQrMetadata(payload = '') {
+  const cleaned = sanitizeEmvPayloadInput(payload);
+  if (!cleaned) {
+    return { kind: 'invalid', formatLabel: 'Unknown', iban: '', bankName: '', accountTitle: '', crcValid: false };
+  }
+  const raastParsed = parseRaastQr(cleaned);
+  if (raastParsed) {
+    const iban = raastParsed.iban && isValidPakIban(raastParsed.iban) ? raastParsed.iban : '';
+    const bankName =
+      raastParsed.bankName ||
+      (iban ? getBankFromIBAN(iban) || '' : '');
+    const accountTitle = raastParsed.merchantName || '';
+    const formatLabel =
+      raastParsed.kind === 'p2p'
+        ? `SBP Raast P2P QR (000202${raastParsed.dynamic ? ' Dynamic' : ' Static'})`
+        : `EMVCo ${raastParsed.dynamic ? 'Dynamic' : 'Static'} QR (000201)`;
+    return {
+      kind: raastParsed.kind,
+      dynamic: raastParsed.dynamic,
+      crcValid: raastParsed.crcValid,
+      iban,
+      bankName,
+      accountTitle,
+      formatLabel,
+    };
+  }
+  return {
+    kind: 'custom',
+    dynamic: false,
+    crcValid: true,
+    iban: '',
+    bankName: '',
+    accountTitle: '',
+    formatLabel: 'Official App QR Payload',
+  };
+}
+
 function resolveGatewayRoutingInfo(settings, method) {
   const pa = settings.paymentAccounts || defaultPaymentAccounts();
   const acct =
@@ -2977,10 +3182,18 @@ function resolveGatewayRoutingInfo(settings, method) {
     return { error: `${method} deposits are currently disabled by Admin.` };
   }
 
-  const emvPayload = sanitizeEmvPayloadInput(acct.emvQrPayload || '');
+  let emvPayload = sanitizeEmvPayloadInput(acct.emvQrPayload || '');
   const customQr = String(acct.customQrImage || '').trim();
   const hasCustomQr = customQr.startsWith('data:image/') && customQr.includes(',');
   const acctIban = extractValidPakIbanFromAcct(acct);
+
+  // Seamless auto-upgrade: if an Admin already uploaded an official QR screenshot without a decoded payload yet, decode it on-the-fly!
+  if (!emvPayload && hasCustomQr) {
+    const decoded = decodeQrFromImageDataUrl(customQr);
+    if (decoded.ok && decoded.rawText) {
+      emvPayload = decoded.rawText;
+    }
+  }
 
   // Check if user accidentally put an invalid-checksum PK IBAN
   const rawIbanCandidate = normalizePakIban(
@@ -2988,28 +3201,43 @@ function resolveGatewayRoutingInfo(settings, method) {
   );
   const invalidIbanAttempt = Boolean(rawIbanCandidate && !acctIban);
 
+  const ibanBankHint = acctIban ? getBankFromIBAN(acctIban) || '' : '';
   const bankName =
     acct.bankName ||
+    ibanBankHint ||
     (method === 'EasyPaisa'
       ? 'EasyPaisa / Telenor Microfinance Bank'
       : method === 'JazzCash'
         ? 'JazzCash / Mobilink Microfinance Bank'
         : 'Pakistani Bank / Raast');
 
-  // 1) Priority 1: Admin's real decoded/pasted EMVCo QR Template (zero scan errors + live dynamic amount!)
+  // 1) Priority 1: Decoded or pasted Official QR Payload (000202 SBP Raast P2P OR 000201 EMVCo OR official app QR)
   if (emvPayload) {
     return {
       acct,
       mode: 'emv_template',
       emvPayload,
-      destinationId: acctIban || normalizePakMobileAlias(acct.accountNumber) || 'EMV-QR',
+      destinationId: acctIban || normalizePakMobileAlias(acct.accountNumber) || 'OFFICIAL-QR',
       routeType: 'emv_template',
       hasValidIban: Boolean(acctIban),
       bankName,
     };
   }
 
-  // 2) Priority 2: Valid 24-char ISO 7064 MOD-97-10 Pakistani IBAN -> SBP Raast EMVCo Tag 26 QR
+  // 2) Priority 2: Admin explicitly uploaded Official QR Image Screenshot (MUST take priority over synthetic IBAN!)
+  if (hasCustomQr) {
+    return {
+      acct,
+      mode: 'custom_image',
+      customQr,
+      destinationId: acctIban || normalizePakMobileAlias(acct.accountNumber) || 'CUSTOM-QR',
+      routeType: 'custom_qr',
+      hasValidIban: Boolean(acctIban),
+      bankName,
+    };
+  }
+
+  // 3) Priority 3: Valid 24-char ISO 7064 MOD-97-10 Pakistani IBAN -> Official SBP Raast P2P QR (000202)
   if (acctIban) {
     return {
       acct,
@@ -3021,20 +3249,7 @@ function resolveGatewayRoutingInfo(settings, method) {
     };
   }
 
-  // 3) Priority 3: Admin uploaded official QR image screenshot (when Browser didn't decode EMV text)
-  if (hasCustomQr) {
-    return {
-      acct,
-      mode: 'custom_image',
-      customQr,
-      destinationId: normalizePakMobileAlias(acct.accountNumber) || 'CUSTOM-QR',
-      routeType: 'custom_qr',
-      hasValidIban: false,
-      bankName,
-    };
-  }
-
-  // 4) Untouched wallet placeholder fallback to verified Bank Raast IBAN so out-of-box preview still produces a valid SBP Raast QR
+  // 4) Untouched wallet placeholder fallback to Bank Raast IBAN so fresh demo installs work out-of-box
   const rawNum = String(acct.accountNumber || '').trim();
   const isDefaultPlaceholder =
     (method === 'EasyPaisa' && rawNum === '03451234567' && !acct.iban) ||
@@ -3076,61 +3291,85 @@ function resolveGatewayRoutingInfo(settings, method) {
   };
 }
 
-function buildEmvcoRaastQrPayload({ destinationId, accountTitle, amount, qrReference }) {
-  const cleanTitle =
-    String(accountTitle || 'SkyWing Official')
-      .replace(/[^A-Za-z0-9 .-]/g, '')
-      .trim()
-      .slice(0, 25) || 'SkyWing Official';
+function buildSbpRaastP2pPayload({ destinationId, amount, qrReference }) {
   const cleanIban = normalizePakIban(destinationId);
   if (!isValidPakIban(cleanIban)) {
     throw new Error(`Invalid Pakistani IBAN for SBP Raast QR: ${cleanIban}`);
   }
   const amountNum = Math.round(Number(amount) * 100) / 100;
-  const amountStr = Number.isInteger(amountNum) ? String(amountNum) : amountNum.toFixed(2);
-  // SBP Raast P2P/Interoperable EMVCo Standard:
-  // Tag 26: 00 = pk.gov.sbp.raast (16 bytes), 01 = 24-char validated PK IBAN
-  const mai = emvTlv('00', 'pk.gov.sbp.raast') + emvTlv('01', cleanIban);
   const cleanRef = String(qrReference || '')
-    .replace(/[^A-Za-z0-9-]/g, '')
-    .slice(0, 25);
-  const addData = cleanRef ? emvTlv('05', cleanRef) : '';
-  const bodyWithoutCrc =
-    emvTlv('00', '01') +
-    emvTlv('01', '12') +
-    emvTlv('26', mai) +
-    emvTlv('52', '0000') +
-    emvTlv('53', '586') +
-    emvTlv('54', amountStr) +
-    emvTlv('58', 'PK') +
-    emvTlv('59', cleanTitle) +
-    emvTlv('60', 'Karachi') +
-    (addData ? emvTlv('62', addData) : '') +
-    '6304';
-  return bodyWithoutCrc + crc16CcittFalse(bodyWithoutCrc);
+    .replace(/[^A-Za-z0-9 -]/g, '')
+    .trim()
+    .slice(0, 30);
+
+  return createRaastP2PQr({
+    iban: cleanIban,
+    scheme: '00',
+    amount: amountNum,
+    particulars: cleanRef || undefined,
+    expiresAt: getPktExpiryDateForRaast(6),
+  });
 }
 
 function buildQrPayloadOrImageForRoute(routed, amount, qrReference) {
   if (routed.mode === 'emv_template' && routed.emvPayload) {
-    const dynamicEmv = rewriteEmvcoPayloadWithAmount(routed.emvPayload, {
-      amount,
-      accountTitle: routed.acct.accountTitle,
-      qrReference,
-    });
-    if (dynamicEmv) {
-      return { qrPayload: dynamicEmv, format: 'EMVCo-Official-Dynamic' };
+    const raw = routed.emvPayload;
+    if (raw.startsWith('000202')) {
+      const parsed = parseRaastQr(raw);
+      if (parsed && parsed.iban && isValidPakIban(parsed.iban)) {
+        const dynamicP2p = buildSbpRaastP2pPayload({
+          destinationId: parsed.iban,
+          amount,
+          qrReference,
+        });
+        return {
+          qrPayload: dynamicP2p,
+          format: 'SBP-Raast-P2P-Dynamic (000202)',
+          autoFillsAmount: true,
+        };
+      }
+      return { qrPayload: raw, format: 'SBP-Raast-Official-QR', autoFillsAmount: Boolean(parsed?.dynamic) };
     }
+    if (raw.startsWith('000201')) {
+      const parsed = parseRaastQr(raw);
+      if (parsed && parsed.dynamic) {
+        const updatedDyn = updateDynamicEmv01AmountOnly(raw, amount);
+        return {
+          qrPayload: updatedDyn || raw,
+          format: 'EMVCo-Merchant-Dynamic (000201)',
+          autoFillsAmount: true,
+        };
+      }
+      // Static 000201010211 wallet/merchant QR: keep exact official string untouched so every Pakistani app accepts it!
+      return {
+        qrPayload: raw,
+        format: 'Official-App-Static-QR (Scan & Enter Amount)',
+        autoFillsAmount: false,
+      };
+    }
+    return {
+      qrPayload: raw,
+      format: 'Official-App-QR',
+      autoFillsAmount: false,
+    };
   }
   if (routed.mode === 'custom_image' && routed.customQr) {
-    return { customQr: routed.customQr, format: 'Admin-Uploaded-QR' };
+    return {
+      customQr: routed.customQr,
+      format: 'Official-Uploaded-QR-Image',
+      autoFillsAmount: false,
+    };
   }
-  const qrPayload = buildEmvcoRaastQrPayload({
+  const qrPayload = buildSbpRaastP2pPayload({
     destinationId: routed.destinationId,
-    accountTitle: routed.acct.accountTitle,
     amount,
     qrReference,
   });
-  return { qrPayload, format: 'EMVCo-SBP-Raast-IBAN' };
+  return {
+    qrPayload,
+    format: 'SBP-Raast-P2P-IBAN (000202)',
+    autoFillsAmount: true,
+  };
 }
 
 function signQrDownloadToken({ method, amount, qrReference, qrRoute = 'auto' }) {
@@ -3166,6 +3405,50 @@ function verifyQrDownloadToken(token) {
   }
 }
 
+app.post('/api/admin/payment-qr/decode', requireAdmin, async (req, res) => {
+  try {
+    const imageDataUrl = String(req.body.imageDataUrl || '').trim();
+    const rawTextInput = String(req.body.rawText || '').trim();
+    let result;
+    if (rawTextInput) {
+      const cleaned = sanitizeEmvPayloadInput(rawTextInput);
+      if (!cleaned) {
+        return res.status(400).json({ error: 'QR text is invalid or empty.' });
+      }
+      result = { ok: true, rawText: cleaned, ...inspectDecodedQrMetadata(cleaned) };
+    } else if (imageDataUrl) {
+      result = decodeQrFromImageDataUrl(imageDataUrl);
+      if (!result.ok) {
+        return res.status(400).json({ error: result.error || 'Could not decode QR from image.' });
+      }
+    } else {
+      return res.status(400).json({ error: 'Provide imageDataUrl or rawText.' });
+    }
+
+    const cleanQrDataUrl = await QRCode.toDataURL(result.rawText, {
+      errorCorrectionLevel: 'M',
+      width: 460,
+      margin: 4,
+      color: { dark: '#000000', light: '#ffffff' },
+    });
+
+    res.json({
+      ok: true,
+      rawText: result.rawText,
+      kind: result.kind,
+      dynamic: Boolean(result.dynamic),
+      crcValid: Boolean(result.crcValid),
+      iban: result.iban || '',
+      bankName: result.bankName || '',
+      accountTitle: result.accountTitle || '',
+      formatLabel: result.formatLabel || 'Official App QR',
+      cleanQrDataUrl,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to decode QR image.' });
+  }
+});
+
 app.post('/api/admin/payment-qr/preview', requireAdmin, async (req, res) => {
   try {
     const settings = await db.getSettings();
@@ -3194,6 +3477,7 @@ app.post('/api/admin/payment-qr/preview', requireAdmin, async (req, res) => {
     res.json({
       method,
       format: built.format,
+      autoFillsAmount: Boolean(built.autoFillsAmount),
       routeType: routed.routeType,
       destinationMasked: maskMerchantNumber(routed.destinationId, true),
       accountTitle: routed.acct.accountTitle || '',
@@ -3262,6 +3546,7 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       qrReference,
       qrDataUrl,
       hasCustomQr,
+      autoFillsAmount: Boolean(built.autoFillsAmount),
       downloadUrl: `/api/transactions/deposit/qr/download?token=${encodeURIComponent(dlToken)}`,
       qrFormat: built.format,
       qrRouteType: routed.routeType,
@@ -7214,18 +7499,37 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
     const resolveGatewaySave = (inc = {}, cur = {}, includeBankName = false) => {
       const nextNum = String(inc.accountNumber ?? cur.accountNumber ?? '').trim();
       const rawIbanInput = inc.iban !== undefined ? inc.iban : cur.iban ?? '';
-      const nextIban = normalizePakIban(
+      let nextIban = normalizePakIban(
         rawIbanInput || (nextNum.toUpperCase().startsWith('PK') ? nextNum : '')
       );
       const acctChanged =
         nextNum !== String(cur.accountNumber ?? '').trim() ||
         nextIban !== normalizePakIban(cur.iban ?? '');
+      const hasNewQrImgSent =
+        inc.customQrImage !== undefined &&
+        String(inc.customQrImage || '').trim().startsWith('data:image/');
       const customQrImage = sanitizeCustomQr(inc.customQrImage, cur.customQrImage, acctChanged);
       let emvQrPayload = '';
       if (inc.emvQrPayload !== undefined) {
-        emvQrPayload = sanitizeEmvPayloadInput(inc.emvQrPayload);
+        const sentPayload = sanitizeEmvPayloadInput(inc.emvQrPayload);
+        // If Admin changed IBAN/account manually WITHOUT uploading a new QR and WITHOUT sending a changed payload, drop stale payload
+        if (sentPayload) {
+          emvQrPayload = sentPayload;
+        } else {
+          emvQrPayload = '';
+        }
       } else {
-        emvQrPayload = acctChanged ? '' : sanitizeEmvPayloadInput(cur.emvQrPayload || '');
+        emvQrPayload = acctChanged && !hasNewQrImgSent ? '' : sanitizeEmvPayloadInput(cur.emvQrPayload || '');
+      }
+      // Server-side fallback decode: if an image was uploaded without emvQrPayload yet, extract it automatically!
+      if (!emvQrPayload && customQrImage) {
+        const decoded = decodeQrFromImageDataUrl(customQrImage);
+        if (decoded.ok && decoded.rawText) {
+          emvQrPayload = decoded.rawText;
+          if (!nextIban && decoded.iban && isValidPakIban(decoded.iban)) {
+            nextIban = decoded.iban;
+          }
+        }
       }
       const out = {
         enabled: inc.enabled !== undefined ? Boolean(inc.enabled) : Boolean(cur.enabled),

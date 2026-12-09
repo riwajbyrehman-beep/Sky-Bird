@@ -3682,10 +3682,17 @@
       }
       if (el.depQrAmountBadge) el.depQrAmountBadge.textContent = `${Number(data.amount).toLocaleString()} PKR`;
       if (el.depQrScanHint) {
-        el.depQrScanHint.textContent =
-          state.depCheckoutLang === 'ur'
-            ? 'QR محفوظ کریں، پھر اپنے والٹ ایپ سے اسکین کریں'
-            : 'Save QR, then scan in your wallet app';
+        if (data.autoFillsAmount) {
+          el.depQrScanHint.textContent =
+            state.depCheckoutLang === 'ur'
+              ? 'QR محفوظ کریں اور کسی بھی بینک یا والٹ ایپ (ایزی پیسہ، جیز کیش، نیا پے، راست) سے اسکین کریں'
+              : 'Save QR & scan via any Pakistani Bank or Wallet (EasyPaisa, JazzCash, NayaPay, Raast)';
+        } else {
+          el.depQrScanHint.textContent =
+            state.depCheckoutLang === 'ur'
+              ? `QR محفوظ کریں، والٹ ایپ سے اسکین کریں اور PKR ${Number(data.amount).toLocaleString()} درج کریں`
+              : `Save QR, scan in your app & enter PKR ${Number(data.amount).toLocaleString()}`;
+        }
       }
       if (el.depMicroHint) {
         const isMicro = data.microAutoApproveLimit > 0 && amount <= data.microAutoApproveLimit;

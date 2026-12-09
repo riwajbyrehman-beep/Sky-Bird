@@ -742,8 +742,8 @@
                   <span class="form-hint" id="epIbanHint">Recommended: Enter your 24-char PK...TMFB IBAN or upload your official QR below.</span>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="epQrPayload">Official EMVCo QR String (Auto-filled from QR upload)</label>
-                  <input type="text" class="form-input" id="epQrPayload" placeholder="000201... (Optional paste or auto-scanned)" style="font-size:0.74rem;" />
+                  <label class="form-label" for="epQrPayload">Official Raast / EMVCo QR String (Auto-decoded from upload)</label>
+                  <input type="text" class="form-input" id="epQrPayload" placeholder="000202... or 000201... (Optional paste or auto-scanned)" style="font-size:0.74rem;" />
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="epQrFile">Official EasyPaisa QR Image (Optional)</label>
@@ -751,7 +751,7 @@
                     <input type="file" class="form-input" id="epQrFile" accept="image/*" style="padding:6px; font-size:0.75rem;" />
                     <button type="button" class="btn btn-danger btn-xs hidden" id="epQrClearBtn">Clear</button>
                   </div>
-                  <span class="form-hint" id="epQrStatusHint">Upload your real EasyPaisa QR screenshot to auto-extract dynamic scannable QR.</span>
+                  <span class="form-hint" id="epQrStatusHint">Upload your real EasyPaisa QR screenshot — auto-decoded for all banking apps.</span>
                 </div>
                 <div id="epQrLivePreviewBox" class="hidden" style="margin-top:8px; padding:10px; border-radius:10px; background:#0b1322; border:1px solid #1e293b; text-align:center;">
                   <img id="epQrLivePreviewImg" alt="EasyPaisa Live QR" style="width:136px; height:136px; background:#fff; padding:6px; border-radius:8px;" />
@@ -785,8 +785,8 @@
                   <span class="form-hint" id="jcIbanHint">Recommended: Enter your 24-char PK...JCMA IBAN or upload your official QR below.</span>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="jcQrPayload">Official EMVCo QR String (Auto-filled from QR upload)</label>
-                  <input type="text" class="form-input" id="jcQrPayload" placeholder="000201... (Optional paste or auto-scanned)" style="font-size:0.74rem;" />
+                  <label class="form-label" for="jcQrPayload">Official Raast / EMVCo QR String (Auto-decoded from upload)</label>
+                  <input type="text" class="form-input" id="jcQrPayload" placeholder="000202... or 000201... (Optional paste or auto-scanned)" style="font-size:0.74rem;" />
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="jcQrFile">Official JazzCash QR Image (Optional)</label>
@@ -794,7 +794,7 @@
                     <input type="file" class="form-input" id="jcQrFile" accept="image/*" style="padding:6px; font-size:0.75rem;" />
                     <button type="button" class="btn btn-danger btn-xs hidden" id="jcQrClearBtn">Clear</button>
                   </div>
-                  <span class="form-hint" id="jcQrStatusHint">Upload your real JazzCash QR screenshot to auto-extract dynamic scannable QR.</span>
+                  <span class="form-hint" id="jcQrStatusHint">Upload your real JazzCash QR screenshot — auto-decoded for all banking apps.</span>
                 </div>
                 <div id="jcQrLivePreviewBox" class="hidden" style="margin-top:8px; padding:10px; border-radius:10px; background:#0b1322; border:1px solid #1e293b; text-align:center;">
                   <img id="jcQrLivePreviewImg" alt="JazzCash Live QR" style="width:136px; height:136px; background:#fff; padding:6px; border-radius:8px;" />
@@ -832,8 +832,8 @@
                   <span class="form-hint" id="bkIbanHint">Valid 24-char PK IBAN enables Raast QR across all Pakistani banks.</span>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="bkQrPayload">Official EMVCo QR String (Auto-filled from QR upload)</label>
-                  <input type="text" class="form-input" id="bkQrPayload" placeholder="000201... (Optional paste or auto-scanned)" style="font-size:0.74rem;" />
+                  <label class="form-label" for="bkQrPayload">Official Raast / EMVCo QR String (Auto-decoded from upload)</label>
+                  <input type="text" class="form-input" id="bkQrPayload" placeholder="000202... or 000201... (Optional paste or auto-scanned)" style="font-size:0.74rem;" />
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="bkQrFile">Official Bank Raast QR Image (Optional)</label>
@@ -841,7 +841,7 @@
                     <input type="file" class="form-input" id="bkQrFile" accept="image/*" style="padding:6px; font-size:0.75rem;" />
                     <button type="button" class="btn btn-danger btn-xs hidden" id="bkQrClearBtn">Clear</button>
                   </div>
-                  <span class="form-hint" id="bkQrStatusHint">Upload your bank app Raast QR image.</span>
+                  <span class="form-hint" id="bkQrStatusHint">Upload your bank app Raast QR image — auto-decoded for all banking apps.</span>
                 </div>
                 <div id="bkQrLivePreviewBox" class="hidden" style="margin-top:8px; padding:10px; border-radius:10px; background:#0b1322; border:1px solid #1e293b; text-align:center;">
                   <img id="bkQrLivePreviewImg" alt="Bank Live QR" style="width:136px; height:136px; background:#fff; padding:6px; border-radius:8px;" />
@@ -1388,6 +1388,7 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
+    <script src="/vendor/jsqr.js"></script>
     <script src="/audio-engine.js"></script>
     <script>
       (() => {
@@ -2621,6 +2622,7 @@
         });
 
         const adminGatewayQrUploads = { ep: undefined, jc: undefined, bk: undefined };
+        const adminGatewayJustUploaded = { ep: false, jc: false, bk: false };
 
         function adminCheckPakIbanMod97(raw) {
           const s = String(raw || '').replace(/[\s\-_]+/g, '').toUpperCase();
@@ -2637,6 +2639,11 @@
           return { empty: false, valid: rem === 1, clean: s };
         }
 
+        function isRecognizedQrPayload(val) {
+          const s = String(val || '').trim();
+          return s.length >= 8;
+        }
+
         function updateAdminIbanValidationHint(key) {
           const ibanEl = document.getElementById(`${key}Iban`);
           const numEl = document.getElementById(`${key}Number`);
@@ -2645,12 +2652,17 @@
           if (!hintEl) return;
           const rawIban = (ibanEl?.value || '').trim() || (/^PK/i.test(numEl?.value || '') ? numEl.value.trim() : '');
           const chk = adminCheckPakIbanMod97(rawIban);
-          const hasEmv = (payloadEl?.value || '').trim().startsWith('000201');
-          if (hasEmv) {
-            hintEl.textContent = '✓ Official EMVCo QR Payload loaded — Dynamic PKR QR will auto-sync!';
+          const payloadVal = (payloadEl?.value || '').trim();
+          if (isRecognizedQrPayload(payloadVal)) {
+            const kindLabel = payloadVal.startsWith('000202')
+              ? 'Official SBP Raast P2P QR (000202)'
+              : payloadVal.startsWith('000201')
+                ? 'Official EMVCo QR (000201)'
+                : 'Official App QR Payload';
+            hintEl.textContent = `✓ ${kindLabel} loaded — Scannable across Pakistani banking apps!`;
             hintEl.style.color = '#34d399';
           } else if (chk.valid) {
-            hintEl.textContent = `✓ Valid 24-char PK IBAN (${chk.clean.slice(0, 8)}•••${chk.clean.slice(-4)}) — Scannable Raast QR ready!`;
+            hintEl.textContent = `✓ Valid 24-char PK IBAN (${chk.clean.slice(0, 8)}•••${chk.clean.slice(-4)}) — SBP Raast P2P QR ready!`;
             hintEl.style.color = '#34d399';
           } else if (!chk.empty) {
             hintEl.textContent = '⚠ Check IBAN: must be 24 characters starting with PK and valid bank check digits.';
@@ -2665,7 +2677,7 @@
 
         function extractEmvFieldsForAdmin(emvStr) {
           const s = String(emvStr || '').trim();
-          if (!s.startsWith('000201')) return {};
+          if (!s.startsWith('000201') && !s.startsWith('000202')) return {};
           const out = { title: '', iban: '' };
           let i = 0;
           while (i + 4 <= s.length) {
@@ -2673,10 +2685,16 @@
             const len = Number(s.slice(i + 2, i + 4));
             if (!Number.isFinite(len) || i + 4 + len > s.length) break;
             const val = s.slice(i + 4, i + 4 + len);
-            if (tag === '59' && !out.title) out.title = val;
-            if ((tag === '26' || tag === '28') && !out.iban) {
-              const m = val.match(/PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}/i);
-              if (m) out.iban = m[0].toUpperCase();
+            if (s.startsWith('000202')) {
+              if (tag === '04' && /^PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}$/i.test(val)) {
+                out.iban = val.toUpperCase();
+              }
+            } else {
+              if (tag === '59' && !out.title) out.title = val;
+              if ((tag === '26' || tag === '28') && !out.iban) {
+                const m = val.match(/PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}/i);
+                if (m) out.iban = m[0].toUpperCase();
+              }
             }
             i += 4 + len;
           }
@@ -2688,11 +2706,16 @@
           const clearBtn = document.getElementById(`${key}QrClearBtn`);
           const payloadVal = String(emvPayload || document.getElementById(`${key}QrPayload`)?.value || '').trim();
           const hasImg = Boolean(dataUrl && String(dataUrl).startsWith('data:image/'));
-          const hasEmv = payloadVal.startsWith('000201');
+          const hasEmv = isRecognizedQrPayload(payloadVal);
           if (clearBtn) clearBtn.classList.toggle('hidden', !hasImg && !hasEmv);
           if (hintEl) {
             if (hasEmv) {
-              hintEl.textContent = '✓ Official EMVCo QR Payload synced! Click Save to auto-generate dynamic PKR QRs.';
+              const label = payloadVal.startsWith('000202')
+                ? 'SBP Raast P2P QR (000202)'
+                : payloadVal.startsWith('000201')
+                  ? 'Official EMVCo QR (000201)'
+                  : 'Official App QR';
+              hintEl.textContent = `✓ ${label} extracted & synced! Click Save to publish live.`;
               hintEl.style.color = '#34d399';
             } else if (hasImg) {
               hintEl.textContent = 'Official App QR image uploaded! Click Save to publish (or Clear to use IBAN).';
@@ -2738,6 +2761,47 @@
           }
         }
 
+        function tryClientJsQrDecode(canvas) {
+          if (typeof window.jsQR !== 'function') return '';
+          try {
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const w = canvas.width;
+            const h = canvas.height;
+            const full = ctx.getImageData(0, 0, w, h);
+            let res = window.jsQR(full.data, w, h, { inversionAttempts: 'attemptBoth' });
+            if (res && res.data) return String(res.data).trim();
+            // Center 70% crop for full-screen mobile screenshots
+            const cx = Math.floor(w * 0.12);
+            const cy = Math.floor(h * 0.16);
+            const cw = Math.max(32, Math.floor(w * 0.76));
+            const ch = Math.max(32, Math.floor(h * 0.65));
+            const crop = ctx.getImageData(cx, cy, cw, ch);
+            res = window.jsQR(crop.data, cw, ch, { inversionAttempts: 'attemptBoth' });
+            if (res && res.data) return String(res.data).trim();
+          } catch {
+            // ignore canvas decode error
+          }
+          return '';
+        }
+
+        function buildCompressedUploadDataUrl(img, maxDim = 920) {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const s = maxDim / Math.max(width, height);
+            width = Math.round(width * s);
+            height = Math.round(height * s);
+          }
+          const c = document.createElement('canvas');
+          c.width = width;
+          c.height = height;
+          c.getContext('2d').drawImage(img, 0, 0, width, height);
+          let out = c.toDataURL('image/png');
+          if (out.length > 560000) {
+            out = c.toDataURL('image/jpeg', 0.92);
+          }
+          return out;
+        }
+
         document.querySelectorAll('[data-preview-qr]').forEach((btn) => {
           btn.addEventListener('click', () => previewAdminGatewayQr(btn.dataset.previewQr));
         });
@@ -2749,20 +2813,24 @@
           const ibanEl = document.getElementById(`${key}Iban`);
           const titleEl = document.getElementById(`${key}Title`);
           const payloadEl = document.getElementById(`${key}QrPayload`);
+          const previewBox = document.getElementById(`${key}QrLivePreviewBox`);
+          const previewImg = document.getElementById(`${key}QrLivePreviewImg`);
+          const previewTxt = document.getElementById(`${key}QrLivePreviewText`);
 
-          // Auto-clear stale uploaded QR when Admin changes account number or IBAN manually
+          // Clear stale saved QR ONLY if Admin manually changes account/IBAN and hasn't just uploaded a new QR
           [numEl, ibanEl].forEach((input) => {
             input?.addEventListener('input', () => {
-              if (adminGatewayQrUploads[key] === undefined) {
-                adminGatewayQrUploads[key] = '';
-              }
-              if (payloadEl && document.activeElement === input) {
-                // Only clear old decoded payload when switching IBAN/account manually
-                payloadEl.value = '';
-                dirtyFields.add(`${key}QrPayload`);
+              if (!adminGatewayJustUploaded[key]) {
+                if (adminGatewayQrUploads[key] === undefined) {
+                  adminGatewayQrUploads[key] = '';
+                }
+                if (payloadEl && document.activeElement === input) {
+                  payloadEl.value = '';
+                  dirtyFields.add(`${key}QrPayload`);
+                }
+                syncAdminGatewayQrState(key, '', payloadEl?.value || '');
               }
               updateAdminIbanValidationHint(key);
-              syncAdminGatewayQrState(key, '', payloadEl?.value || '');
             });
           });
           payloadEl?.addEventListener('input', () => {
@@ -2777,66 +2845,119 @@
             reader.onload = () => {
               const img = new Image();
               img.onload = async () => {
-                const maxDim = 640;
-                let { width, height } = img;
-                if (width > maxDim || height > maxDim) {
-                  const s = maxDim / Math.max(width, height);
-                  width = Math.round(width * s);
-                  height = Math.round(height * s);
+                // Decode on high-res canvas (up to 1400px) so phone screenshots stay sharp
+                let dw = img.width;
+                let dh = img.height;
+                const hiMax = 1400;
+                if (dw > hiMax || dh > hiMax) {
+                  const s = hiMax / Math.max(dw, dh);
+                  dw = Math.round(dw * s);
+                  dh = Math.round(dh * s);
                 }
-                const c = document.createElement('canvas');
-                c.width = width;
-                c.height = height;
-                c.getContext('2d').drawImage(img, 0, 0, width, height);
-                const compressed = c.toDataURL('image/png');
-                adminGatewayQrUploads[key] = compressed;
+                const hiCanvas = document.createElement('canvas');
+                hiCanvas.width = dw;
+                hiCanvas.height = dh;
+                hiCanvas.getContext('2d').drawImage(img, 0, 0, dw, dh);
 
-                // Try native Chrome/Android BarcodeDetector to extract exact EMVCo QR string!
-                let detectedEmv = '';
-                if ('BarcodeDetector' in window) {
+                const storedUploadUrl = buildCompressedUploadDataUrl(img, 920);
+                const hiDecodeUrl = hiCanvas.toDataURL('image/png');
+                adminGatewayJustUploaded[key] = true;
+                adminGatewayQrUploads[key] = storedUploadUrl;
+
+                let detectedQr = '';
+                let serverMeta = null;
+
+                // 1) Browser jsQR fast pass
+                detectedQr = tryClientJsQrDecode(hiCanvas);
+
+                // 2) Browser BarcodeDetector fallback
+                if (!detectedQr && 'BarcodeDetector' in window) {
                   try {
                     const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-                    const codes = await detector.detect(c);
-                    if (codes && codes[0]?.rawValue && String(codes[0].rawValue).startsWith('000201')) {
-                      detectedEmv = String(codes[0].rawValue).trim();
+                    const codes = await detector.detect(hiCanvas);
+                    if (codes && codes[0]?.rawValue) {
+                      detectedQr = String(codes[0].rawValue).trim();
                     }
                   } catch {
-                    // ignore unsupported formats
+                    // ignore
                   }
                 }
-                if (detectedEmv && payloadEl) {
-                  payloadEl.value = detectedEmv;
+
+                // 3) Server-side multi-pass decoder (handles colored borders, dense UIs, cropping & clean PNG normalization)
+                try {
+                  const decRes = await apiFetch('/api/admin/payment-qr/decode', {
+                    method: 'POST',
+                    body: JSON.stringify(
+                      detectedQr ? { rawText: detectedQr } : { imageDataUrl: hiDecodeUrl.length <= 4500000 ? hiDecodeUrl : storedUploadUrl }
+                    ),
+                  });
+                  if (decRes.ok) {
+                    serverMeta = await decRes.json();
+                    if (serverMeta?.rawText) {
+                      detectedQr = serverMeta.rawText;
+                    }
+                  }
+                } catch {
+                  // fallback silently if server busy
+                }
+
+                if (detectedQr && payloadEl) {
+                  payloadEl.value = detectedQr;
                   dirtyFields.add(`${key}QrPayload`);
-                  const parsed = extractEmvFieldsForAdmin(detectedEmv);
-                  if (parsed.title && titleEl && !titleEl.value.trim()) {
-                    titleEl.value = parsed.title;
+                  const parsed = extractEmvFieldsForAdmin(detectedQr);
+                  const extractedIban = serverMeta?.iban || parsed.iban || '';
+                  const extractedTitle = serverMeta?.accountTitle || parsed.title || '';
+                  if (extractedTitle && titleEl && !titleEl.value.trim()) {
+                    titleEl.value = extractedTitle;
                     dirtyFields.add(`${key}Title`);
                   }
-                  if (parsed.iban && ibanEl) {
-                    ibanEl.value = parsed.iban;
+                  if (extractedIban && ibanEl) {
+                    ibanEl.value = extractedIban;
                     dirtyFields.add(`${key}Iban`);
                   }
+                  // If we decoded cleanly into a universal PNG, also show clean preview right away!
+                  if (previewBox && previewImg && serverMeta?.cleanQrDataUrl) {
+                    previewBox.classList.remove('hidden');
+                    previewImg.src = serverMeta.cleanQrDataUrl;
+                    previewImg.style.display = 'inline-block';
+                    if (previewTxt) {
+                      previewTxt.textContent = `✓ ${serverMeta.formatLabel || 'Official QR Decoded'} — Ready! Click Save.`;
+                      previewTxt.style.color = '#34d399';
+                    }
+                  }
                   updateAdminIbanValidationHint(key);
-                  showToast('Official EMVCo QR decoded! Click Save to auto-sync dynamic QRs.');
+                  showToast('Official QR decoded cleanly! Click Save to publish.');
                 } else {
-                  showToast('QR image ready! Click Save on the gateway box to apply.');
+                  if (previewBox && previewImg) {
+                    previewBox.classList.remove('hidden');
+                    previewImg.src = storedUploadUrl;
+                    previewImg.style.display = 'inline-block';
+                    if (previewTxt) {
+                      previewTxt.textContent = 'Official Uploaded QR Image (Click Save to publish)';
+                      previewTxt.style.color = '#34d399';
+                    }
+                  }
+                  updateAdminIbanValidationHint(key);
+                  showToast('Official QR image ready! Click Save to apply.');
                 }
-                syncAdminGatewayQrState(key, compressed, detectedEmv);
+                syncAdminGatewayQrState(key, storedUploadUrl, detectedQr);
               };
               img.src = reader.result;
             };
             reader.readAsDataURL(file);
           });
           clearBtn?.addEventListener('click', () => {
+            adminGatewayJustUploaded[key] = false;
             adminGatewayQrUploads[key] = '';
             if (fileEl) fileEl.value = '';
             if (payloadEl) {
               payloadEl.value = '';
               dirtyFields.add(`${key}QrPayload`);
             }
+            if (previewBox) previewBox.classList.add('hidden');
             updateAdminIbanValidationHint(key);
             syncAdminGatewayQrState(key, '', '');
-            showToast('Custom QR cleared. Click Save to generate QR from your IBAN.');
+            showToast('Custom QR cleared. Click Save to generate SBP Raast P2P QR from your IBAN.');
           });
         });
 
@@ -2895,6 +3016,9 @@
             adminGatewayQrUploads.ep = undefined;
             adminGatewayQrUploads.jc = undefined;
             adminGatewayQrUploads.bk = undefined;
+            adminGatewayJustUploaded.ep = false;
+            adminGatewayJustUploaded.jc = false;
+            adminGatewayJustUploaded.bk = false;
             clearDirtyIds([
               'setDailyTarget', 'setVariancePct', 'setWelcomeBonus',
               'setWhatsappSupportEnabled', 'setSupportPhone',
@@ -2905,7 +3029,14 @@
               'bkEnabled', 'bkName', 'bkTitle', 'bkNumber', 'bkIban', 'bkQrPayload',
             ]);
             showToast('Accounts synced & live Deposit QR updated!');
-            loadDashboard({ force: true });
+            await loadDashboard({ force: true });
+            // Refresh any visible live QR preview boxes so Admin immediately sees the synced output
+            [['ep', 'EasyPaisa'], ['jc', 'JazzCash'], ['bk', 'Bank Account']].forEach(([k, m]) => {
+              const box = document.getElementById(`${k}QrLivePreviewBox`);
+              if (box && !box.classList.contains('hidden')) {
+                previewAdminGatewayQr(m);
+              }
+            });
           } catch {
             showToast('Failed to save setting.', true);
           }
