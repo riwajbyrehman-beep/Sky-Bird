@@ -33,6 +33,14 @@ const MONGODB_URI = (process.env.MONGODB_URI || '')
   .trim()
   .replace(/^["']|["']$/g, '');
 const JWT_SECRET = process.env.JWT_SECRET || 'skywing_crash_dev_secret_change_me';
+const APP_URL = String(
+  process.env.APP_URL ||
+    (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '')
+)
+  .trim()
+  .replace(/\/+$/, '');
+const IS_PROD_RUNTIME =
+  process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '66442211';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '11224466';
@@ -59,9 +67,12 @@ let useMongo = false;
 let lastMongoError = '';
 let mongoListenersAttached = false;
 let mongoRetryTimer = null;
+const PERSISTENT_DATA_ROOT = String(
+  process.env.SKYWING_DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || ''
+).trim();
 const LOCAL_DB_PATH = path.join(__dirname, 'data', 'local-db.json');
 const EXTERNAL_VAULT_PATH = path.join(
-  process.env.SKYWING_DATA_DIR || os.homedir() || os.tmpdir(),
+  PERSISTENT_DATA_ROOT || os.homedir() || os.tmpdir(),
   '.skywing-persistent',
   'vault.json'
 );
@@ -707,6 +718,7 @@ function writeAtomicFileSafe(targetPath, jsonPayload) {
 
 function loadLocalStore() {
   try {
+    fs.mkdirSync(path.dirname(LOCAL_DB_PATH), { recursive: true });
     const primary = readStoreFileSafe(LOCAL_DB_PATH);
     const vault = readStoreFileSafe(EXTERNAL_VAULT_PATH);
     let chosen = primary;
@@ -2315,6 +2327,12 @@ app.get('/health', (req, res) => {
     syncRole: runtimeSyncState.role,
     uptime: Math.round(process.uptime()),
     database: isMongoReady() ? 'mongodb-connected' : 'local-fallback',
+    persistence: {
+      mode: isMongoReady() ? 'mongodb' : 'local-json',
+      volumeMounted: Boolean(PERSISTENT_DATA_ROOT),
+      localStoreFile: './data/local-db.json',
+    },
+    appUrl: APP_URL || null,
     mongoNotice: lastMongoError ? 'Atlas IP whitelist (0.0.0.0/0) or URI check required' : null,
     currentRoundId: gameState.currentRoundId,
     round: gameState.roundNumber,
@@ -10573,6 +10591,11 @@ app.get('*', (req, res) => {
 // Boot Sequence
 // ============================================================================
 async function boot() {
+  if (IS_PROD_RUNTIME && JWT_SECRET === 'skywing_crash_dev_secret_change_me') {
+    console.warn(
+      '[Security] JWT_SECRET is using the fallback dev secret in production. Set a strong JWT_SECRET environment variable.'
+    );
+  }
   await connectDatabase();
   await ensureMasterPasswordInitialized();
   await applySyncCoordinator(true);
@@ -10582,6 +10605,9 @@ async function boot() {
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`[SkyWing] Unified server listening on http://0.0.0.0:${PORT}`);
     console.log(`[SkyWing] Admin Panel available at http://0.0.0.0:${PORT}/admin`);
+    if (APP_URL) {
+      console.log(`[SkyWing] Public APP_URL configured: ${APP_URL}`);
+    }
   });
 }
 
