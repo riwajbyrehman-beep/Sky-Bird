@@ -286,6 +286,13 @@
       }
     }
 
+    function getVotBounds() {
+      const cfg = (state.publicSettings?.gamesConfig || []).find((g) => g.id === 'vot-game') || {};
+      const minBet = Math.max(1, Number(cfg.minBet ?? 10));
+      const maxBet = Math.max(minBet, Number(cfg.maxBet ?? 50000));
+      return { minBet, maxBet };
+    }
+
     async function startVotRound() {
       if (!state.token || !state.user) {
         openAuthModal('login');
@@ -293,9 +300,10 @@
       }
       if (votState.busy || votState.active) return;
 
+      const { minBet, maxBet } = getVotBounds();
       const amount = Number(dom.amountInput?.value || 0);
-      if (!Number.isFinite(amount) || amount < 10) {
-        showToast('Enter a stake of at least 10.', true);
+      if (!Number.isFinite(amount) || amount < minBet || amount > maxBet) {
+        showToast(`VOT stake must be between ${minBet.toLocaleString()} and ${maxBet.toLocaleString()}.`, true);
         return;
       }
 
@@ -466,15 +474,16 @@
 
     function adjustBet(kind) {
       if (!dom.amountInput || votState.active) return;
+      const { minBet, maxBet } = getVotBounds();
       const bal = state.user
         ? Number(state.currencyMode === 'real' ? state.user.realBalance : state.user.funBalance) || 0
-        : 50000;
-      const cur = Math.max(10, Number(dom.amountInput.value || 80));
+        : maxBet;
+      const cur = Math.max(minBet, Math.min(maxBet, Number(dom.amountInput.value || 80)));
       let next = cur;
-      if (kind === 'min') next = 10;
-      else if (kind === 'half') next = Math.max(10, Math.floor(cur / 2));
-      else if (kind === 'double') next = Math.min(50000, Math.round(cur * 2));
-      else if (kind === 'max') next = Math.max(10, Math.min(50000, Math.floor(bal)));
+      if (kind === 'min') next = minBet;
+      else if (kind === 'half') next = Math.max(minBet, Math.floor(cur / 2));
+      else if (kind === 'double') next = Math.min(maxBet, Math.round(cur * 2));
+      else if (kind === 'max') next = Math.max(minBet, Math.min(maxBet, Math.floor(bal)));
       dom.amountInput.value = next;
     }
 

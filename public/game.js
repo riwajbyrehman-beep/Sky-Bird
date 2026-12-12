@@ -205,6 +205,10 @@
           wageringRequirementMet: Boolean(user.wageringRequirementMet),
           referralCode: user.referralCode || '',
           referralEarnings: Number(user.referralEarnings ?? 0),
+          wheelSpinsAvailable: Number(user.wheelSpinsAvailable ?? 0),
+          wheelCycleRecharge: Number(user.wheelCycleRecharge ?? 0),
+          wheelMilestonesUnlocked: Array.isArray(user.wheelMilestonesUnlocked) ? user.wheelMilestonesUnlocked : [],
+          wheelTotalSpins: Number(user.wheelTotalSpins ?? 0),
           vip: user.vip || null,
           savedPayoutAccounts: Array.isArray(user.savedPayoutAccounts) ? user.savedPayoutAccounts : [],
         });
@@ -297,6 +301,17 @@
     affTab: 'overview',
     promoWheelAngle: 0,
     promoWheelBusy: false,
+    depQrMode: 'universal',
+    promoWheelStatus: {
+      spinsAvailable: 0,
+      cycleRecharge: 0,
+      cycleTarget: 2000,
+      milestones: [400, 600, 2000],
+      milestonesUnlocked: [],
+      nextMilestone: 400,
+      amountToNextSpin: 400,
+      totalSpins: 0,
+    },
     notifications: [
       { id: 'n1', title: 'Bonus Rain 3x Daily', body: 'Join at 13:00, 21:00 & 23:00 for Bonus Rain rewards up to Rs 10,000!', time: 'Today', read: false },
       { id: 'n2', title: 'New Arcades: Chicken Road & GTX', body: 'Play Chicken Road (4 difficulty modes) & GTX Neon Turbo up to 50x!', time: 'Live', read: false },
@@ -1005,6 +1020,7 @@
     depQrPlaceholder: document.getElementById('depQrPlaceholder'),
     depQrLoadingText: document.getElementById('depQrLoadingText'),
     depQrScanHint: document.getElementById('depQrScanHint'),
+    depQrModeToggle: document.getElementById('depQrModeToggle'),
     depSaveQrBtn: document.getElementById('depSaveQrBtn'),
     depMicroHint: document.getElementById('depMicroHint'),
     depTid: document.getElementById('depTid'),
@@ -1121,11 +1137,16 @@
     promoCodeClaimBtn: document.getElementById('promoCodeClaimBtn'),
     promoCodeStatus: document.getElementById('promoCodeStatus'),
     promoWheelModal: document.getElementById('promoWheelModal'),
+    promoWheelSpinsBadge: document.getElementById('promoWheelSpinsBadge'),
+    promoWheelCycleText: document.getElementById('promoWheelCycleText'),
     promoWheelTimer: document.getElementById('promoWheelTimer'),
     promoWheelWinnersFeed: document.getElementById('promoWheelWinnersFeed'),
     promoWheelCanvas: document.getElementById('promoWheelCanvas'),
     promoWheelResult: document.getElementById('promoWheelResult'),
     promoWheelSpinBtn: document.getElementById('promoWheelSpinBtn'),
+    promoWheelProgressText: document.getElementById('promoWheelProgressText'),
+    promoWheelProgressFill: document.getElementById('promoWheelProgressFill'),
+    promoWheelMilestonesGrid: document.getElementById('promoWheelMilestonesGrid'),
     promoWheelRulesBtn: document.getElementById('promoWheelRulesBtn'),
     wheelGoDepositBtn: document.getElementById('wheelGoDepositBtn'),
     wheelGoReferBtn: document.getElementById('wheelGoReferBtn'),
@@ -1491,6 +1512,7 @@
     syncPlatformStatusUI();
     syncWithdrawalHoursUI();
     syncGamesLobbyUI();
+    syncAllGameSpecBars();
   }
 
   function syncPlatformStatusUI() {
@@ -1582,6 +1604,71 @@
   function getGameConfig(gameId) {
     const games = state.publicSettings.gamesConfig || [];
     return games.find((g) => g.id === gameId) || null;
+  }
+
+  const GAME_SPEC_META = {
+    'skywing-crash': { arenaId: 'crashArenaContainer', inputIds: ['betAmount1', 'betAmount2'], defaultLayout: 'Live Crash Curve' },
+    'cyber-plinko': { arenaId: 'plinkoArena', inputIds: ['plinkoAmount'], defaultLayout: '8-Row Peg Drop' },
+    'golden-mines': { arenaId: 'minesArena', inputIds: ['minesAmount'], defaultLayout: '5x5 Treasure Grid' },
+    'cyber-dice': { arenaId: 'diceArena', inputIds: ['diceAmount'], defaultLayout: '0–99 Over/Under Roll' },
+    'cyber-limbo': { arenaId: 'limboArena', inputIds: ['limboAmount'], defaultLayout: 'Target Multiplier X' },
+    'neon-flip': { arenaId: 'coinflipArena', inputIds: ['coinflipAmount'], defaultLayout: '2-Side Coin Flip' },
+    'lucky-wheel': { arenaId: 'wheelArena', inputIds: ['wheelAmount'], defaultLayout: '12-Segment Spin Wheel' },
+    'dragon-hilo': { arenaId: 'hiloArena', inputIds: ['hiloAmount'], defaultLayout: 'High/Low Card Deck' },
+    'emerald-slots': { arenaId: 'slotsArena', inputIds: ['slotsAmount'], defaultLayout: '3-Reel Classic Slots' },
+    'crystal-keno': { arenaId: 'kenoArena', inputIds: ['kenoAmount'], defaultLayout: '40-Tile Pick Board' },
+    'tower-climb': { arenaId: 'towerArena', inputIds: ['towerAmount'], defaultLayout: 'Multi-Floor Climb' },
+    'dragon-tiger': { arenaId: 'dragonTigerArena', inputIds: ['dtAmount'], defaultLayout: 'Dragon vs Tiger' },
+    'neon-baccarat': { arenaId: 'baccaratArena', inputIds: ['bacAmount'], defaultLayout: 'Player vs Banker' },
+    'triple-roulette': { arenaId: 'rouletteArena', inputIds: ['roulAmount'], defaultLayout: 'European Wheel' },
+    'lucky-scratch': { arenaId: 'scratchArena', inputIds: ['scratchAmount'], defaultLayout: '3x3 Scratch Card' },
+    'chicken-road': { arenaId: 'chickenArena', inputIds: ['chickenAmount'], defaultLayout: 'Crossing Lanes' },
+    'gtx-turbo': { arenaId: 'gtxArena', inputIds: ['gtxAmount'], defaultLayout: '4-Gear Drag Strip' },
+    'vot-game': { arenaId: 'votArena', inputIds: ['votAmount'], defaultLayout: 'Vault Reactor Core' },
+  };
+
+  function syncAllGameSpecBars() {
+    Object.entries(GAME_SPEC_META).forEach(([gameId, meta]) => {
+      const arena = document.getElementById(meta.arenaId);
+      if (!arena) return;
+      const cfg = getGameConfig(gameId) || {};
+      const edgePct = Math.max(0, Math.min(25, Number(cfg.houseEdgePct ?? 4)));
+      const rtpRaw = Number.isFinite(Number(cfg.rtpPct)) ? Number(cfg.rtpPct) : 100 - edgePct;
+      const rtpPct = Math.round(rtpRaw * 100) / 100;
+      const minBet = Math.max(1, Number(cfg.minBet ?? 10));
+      const maxBet = Math.max(minBet, Number(cfg.maxBet ?? (gameId === 'skywing-crash' ? 100000 : 50000)));
+      const layoutLabel = cfg.layout || meta.defaultLayout || 'Casino Stage';
+
+      let bar = arena.querySelector(`[data-game-spec-bar="${gameId}"]`);
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'game-spec-meta-bar';
+        bar.dataset.gameSpecBar = gameId;
+        const header = arena.querySelector(':scope > .modal-header, :scope > .arcade-header-row, :scope > .cr-top-strip');
+        if (header) {
+          header.insertAdjacentElement('afterend', bar);
+        } else {
+          arena.prepend(bar);
+        }
+      }
+
+      bar.innerHTML = `
+        <span class="game-spec-layout-lbl">Layout: <strong>${escapeHtml(layoutLabel)}</strong></span>
+        <div class="game-spec-chips">
+          <span class="game-spec-pill is-rtp">Fixed RTP: ${rtpPct}%</span>
+          <span class="game-spec-pill is-bounds">Min Bet: ${minBet.toLocaleString()}</span>
+          <span class="game-spec-pill is-bounds">Max Bet: ${maxBet.toLocaleString()}</span>
+        </div>
+      `;
+
+      (meta.inputIds || []).forEach((inputId) => {
+        const inp = document.getElementById(inputId);
+        if (inp) {
+          inp.min = String(minBet);
+          inp.max = String(maxBet);
+        }
+      });
+    });
   }
 
   function syncFullscreenButtonUI() {
@@ -1833,6 +1920,7 @@
     }
 
     syncGamesLobbyUI();
+    syncAllGameSpecBars();
     syncGameWorkspaceView();
     syncPhaseOverlays();
     renderHistory();
@@ -2579,6 +2667,9 @@
         renderSavedPayouts();
       } catch {
         // non-fatal
+      }
+      if (typeof syncPromoWheelFromUser === 'function') {
+        syncPromoWheelFromUser();
       }
     } else {
       state.activeGameId = null;
@@ -3652,7 +3743,7 @@
           'Content-Type': 'application/json',
           Authorization: `Bearer ${state.token}`,
         },
-        body: JSON.stringify({ method, amount }),
+        body: JSON.stringify({ method, amount, qrMode: state.depQrMode || 'universal' }),
       });
       const data = await res.json();
       if (seq !== state.qrRequestSeq) return;
@@ -3686,12 +3777,12 @@
           el.depQrScanHint.textContent =
             state.depCheckoutLang === 'ur'
               ? 'QR محفوظ کریں اور کسی بھی بینک یا والٹ ایپ (ایزی پیسہ، جیز کیش، نیا پے، راست) سے اسکین کریں'
-              : 'Save QR & scan via any Pakistani Bank or Wallet (EasyPaisa, JazzCash, NayaPay, Raast)';
+              : 'Auto-Amount QR: scan in any Raast / Bank App with amount pre-filled';
         } else {
           el.depQrScanHint.textContent =
             state.depCheckoutLang === 'ur'
-              ? `QR محفوظ کریں، والٹ ایپ سے اسکین کریں اور PKR ${Number(data.amount).toLocaleString()} درج کریں`
-              : `Save QR, scan in your app & enter PKR ${Number(data.amount).toLocaleString()}`;
+              ? `یونیورسل راست QR: کسی بھی ایپ (ایزی پیسہ، جیز کیش، نیا پے، بینک) سے اسکین کر کے PKR ${Number(data.amount).toLocaleString()} بھیجیں`
+              : `Universal Raast QR (All Apps): scan & enter PKR ${Number(data.amount).toLocaleString()}`;
         }
       }
       if (el.depMicroHint) {
@@ -3759,6 +3850,20 @@
       }
       if (state.depositStep === 2) {
         el.depQrPanel?.classList.remove('hidden');
+        scheduleDynamicQrUpdate(true);
+      }
+    });
+  });
+
+  el.depQrModeToggle?.querySelectorAll('[data-qr-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextMode = btn.dataset.qrMode === 'amount' ? 'amount' : 'universal';
+      if (state.depQrMode === nextMode) return;
+      state.depQrMode = nextMode;
+      el.depQrModeToggle.querySelectorAll('[data-qr-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.qrMode === nextMode);
+      });
+      if (state.depositStep === 2) {
         scheduleDynamicQrUpdate(true);
       }
     });
@@ -5950,6 +6055,17 @@
 
   socket.on('settings:updated', (data) => {
     applyPublicSettingsPayload(data);
+  });
+
+  socket.on('wheel:spins_awarded', (payload) => {
+    if (payload) {
+      renderPromoWheelStatusUI(payload.status || payload);
+    }
+    const granted = Number(payload?.spinsGranted || payload?.spinsEarned || 0);
+    if (granted > 0) {
+      showToast(`Lucky Wheel Unlocked: +${granted} spin${granted === 1 ? '' : 's'} earned from recharge!`);
+    }
+    fetchCurrentUser();
   });
 
   socket.on('platform:status', (ps) => {
@@ -8925,17 +9041,25 @@
     openHelpCenterModal();
   });
 
+  function getChickenBounds() {
+    const cfg = getGameConfig('chicken-road') || {};
+    const minBet = Math.max(1, Number(cfg.minBet ?? 10));
+    const maxBet = Math.max(minBet, Number(cfg.maxBet ?? 50000));
+    return { minBet, maxBet };
+  }
+
   function adjustChickenBet(mode) {
     if (!el.chickenAmount || state.chicken.active) return;
+    const { minBet, maxBet } = getChickenBounds();
     const bal = state.user
       ? Number(state.currencyMode === 'real' ? state.user.realBalance : state.user.funBalance) || 0
-      : 50000;
-    const current = Math.max(10, Number(el.chickenAmount.value || 80));
+      : maxBet;
+    const current = Math.max(minBet, Math.min(maxBet, Number(el.chickenAmount.value || 80)));
     let next = current;
-    if (mode === 'min') next = 10;
-    else if (mode === 'half') next = Math.max(10, Math.floor(current / 2));
-    else if (mode === 'double') next = Math.min(50000, Math.round(current * 2));
-    else if (mode === 'max') next = Math.max(10, Math.min(50000, Math.floor(bal)));
+    if (mode === 'min') next = minBet;
+    else if (mode === 'half') next = Math.max(minBet, Math.floor(current / 2));
+    else if (mode === 'double') next = Math.min(maxBet, Math.round(current * 2));
+    else if (mode === 'max') next = Math.max(minBet, Math.min(maxBet, Math.floor(bal)));
     el.chickenAmount.value = next;
   }
 
@@ -8956,9 +9080,10 @@
       return;
     }
     if (state.chicken.busy || state.chicken.active) return;
+    const { minBet, maxBet } = getChickenBounds();
     const amount = Number(el.chickenAmount?.value || 0);
-    if (!Number.isFinite(amount) || amount < 10) {
-      showToast('Enter a stake of at least 10.', true);
+    if (!Number.isFinite(amount) || amount < minBet || amount > maxBet) {
+      showToast(`Chicken Road stake must be between ${minBet.toLocaleString()} and ${maxBet.toLocaleString()}.`, true);
       return;
     }
     const avail = state.currencyMode === 'real' ? Number(state.user.realBalance || 0) : Number(state.user.funBalance || 0);
@@ -9554,9 +9679,119 @@
   }
   setInterval(updatePromoWheelTimerAndFeed, 1000);
 
+  function renderPromoWheelStatusUI(raw = state.promoWheelStatus) {
+    const st = raw?.status && typeof raw.status === 'object' ? raw.status : (raw || {});
+    const unlockedFromMilestones = Array.isArray(st.milestones)
+      ? st.milestones.filter((m) => m && m.unlocked).map((m) => Number(m.threshold))
+      : [];
+    const unlockedList = Array.isArray(st.milestonesUnlocked)
+      ? st.milestonesUnlocked.map(Number)
+      : unlockedFromMilestones;
+
+    state.promoWheelStatus = {
+      spinsAvailable: Math.max(0, Number(st.spinsAvailable || 0)),
+      cycleRecharge: Math.max(0, Number(st.cycleRecharge || 0)),
+      cycleTarget: Math.max(400, Number(st.cycleCap || st.cycleTarget || 2000)),
+      milestones: [400, 600, 2000],
+      milestonesUnlocked: unlockedList,
+      nextMilestone: Number(st.nextTarget || st.nextMilestone || 400),
+      amountToNextSpin: Math.max(0, Number(st.remainingForNext ?? st.amountToNextSpin ?? 400)),
+      totalSpins: Math.max(0, Number(st.totalSpins || 0)),
+    };
+
+    const spins = state.promoWheelStatus.spinsAvailable;
+    const cyc = state.promoWheelStatus.cycleRecharge;
+    const target = state.promoWheelStatus.cycleTarget;
+    const unlocked = state.promoWheelStatus.milestonesUnlocked;
+    const pct = Math.min(100, Math.round((cyc / target) * 100));
+
+    if (el.promoWheelSpinsBadge) {
+      el.promoWheelSpinsBadge.textContent = `${spins} Spin${spins === 1 ? '' : 's'}`;
+      el.promoWheelSpinsBadge.classList.toggle('has-spins', spins > 0);
+    }
+    if (el.promoWheelCycleText) {
+      el.promoWheelCycleText.textContent = `Rs ${cyc.toLocaleString()} / ${target.toLocaleString()}`;
+    }
+    if (el.promoWheelProgressFill) {
+      el.promoWheelProgressFill.style.width = `${pct}%`;
+    }
+    if (el.promoWheelProgressText) {
+      if (spins > 0) {
+        el.promoWheelProgressText.textContent = `${spins} spin${spins === 1 ? '' : 's'} ready! Tap SPIN`;
+      } else {
+        const rem = state.promoWheelStatus.amountToNextSpin || 400;
+        el.promoWheelProgressText.textContent = `Deposit Rs ${rem.toLocaleString()} more for next spin`;
+      }
+    }
+    if (el.promoWheelMilestonesGrid) {
+      el.promoWheelMilestonesGrid.querySelectorAll('.lw-milestone-chip').forEach((chip) => {
+        const ms = Number(chip.dataset.ms || 0);
+        const isDone = unlocked.includes(ms) || cyc >= ms;
+        chip.classList.toggle('unlocked', isDone);
+        const spanEl = chip.querySelector('span');
+        if (spanEl) spanEl.textContent = isDone ? 'Unlocked ✓' : '+1 Spin';
+      });
+    }
+    if (el.promoWheelSpinBtn && !state.promoWheelBusy) {
+      el.promoWheelSpinBtn.disabled = spins <= 0;
+      el.promoWheelSpinBtn.textContent = spins > 0 ? `SPIN (${spins})` : 'LOCKED';
+    }
+    if (el.promoWheelResult && !state.promoWheelBusy) {
+      if (spins > 0) {
+        el.promoWheelResult.textContent = `You have ${spins} unlocked Lucky Spin${spins === 1 ? '' : 's'}! Tap SPIN now.`;
+      } else {
+        el.promoWheelResult.textContent = 'Locked: Recharge Rs 400, Rs 600, or Rs 2,000 to unlock a spin!';
+      }
+    }
+  }
+
+  function syncPromoWheelFromUser() {
+    if (!state.user) return;
+    const spinsAvailable = Math.max(0, Number(state.user.wheelSpinsAvailable || 0));
+    const cycleRecharge = Math.max(0, Number(state.user.wheelCycleRecharge || 0));
+    const milestonesUnlocked = Array.isArray(state.user.wheelMilestonesUnlocked)
+      ? state.user.wheelMilestonesUnlocked.map(Number)
+      : [];
+    const milestones = [400, 600, 2000];
+    const nextMs = milestones.find((m) => !milestonesUnlocked.includes(m) && cycleRecharge < m) || 400;
+    const rem = Math.max(0, Math.round((nextMs - cycleRecharge) * 100) / 100);
+    renderPromoWheelStatusUI({
+      spinsAvailable,
+      cycleRecharge,
+      cycleCap: 2000,
+      milestonesUnlocked,
+      nextTarget: nextMs,
+      remainingForNext: rem,
+      totalSpins: Number(state.user.wheelTotalSpins || 0),
+    });
+  }
+
+  async function fetchPromoWheelStatus() {
+    if (!state.token || !state.user) {
+      renderPromoWheelStatusUI({ spinsAvailable: 0, cycleRecharge: 0, milestonesUnlocked: [] });
+      return;
+    }
+    try {
+      const res = await fetch('/api/promo/wheel/status', {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      renderPromoWheelStatusUI(data?.status || data);
+      if (data?.user) {
+        state.user = data.user;
+        saveSessionVault(state.token, state.user);
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
   function openPromoWheelModal() {
     drawPromoWheel(state.promoWheelAngle);
+    syncPromoWheelFromUser();
     openModal('promoWheelModal');
+    fetchPromoWheelStatus();
   }
 
   el.floatingWheelTrigger?.addEventListener('click', openCheckinModal);
@@ -9572,14 +9807,49 @@
     openAffiliateModal();
   });
 
-  el.promoWheelSpinBtn?.addEventListener('click', () => {
+  el.promoWheelSpinBtn?.addEventListener('click', async () => {
+    if (!state.token || !state.user) {
+      closeModal('promoWheelModal');
+      openAuthModal('login');
+      return;
+    }
     if (state.promoWheelBusy) return;
+    if ((state.promoWheelStatus?.spinsAvailable ?? 0) <= 0) {
+      showToast('Lucky Wheel is locked! Recharge Rs 400, Rs 600, or Rs 2,000 to earn a spin.', true);
+      return;
+    }
+
     state.promoWheelBusy = true;
     el.promoWheelSpinBtn.disabled = true;
+    el.promoWheelSpinBtn.textContent = '...';
     if (el.promoWheelResult) el.promoWheelResult.textContent = 'Spinning the Lucky Wheel...';
 
+    let spinData = null;
+    try {
+      const res = await fetch('/api/promo/wheel/spin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${state.token}`,
+        },
+      });
+      spinData = await res.json();
+      if (!res.ok) {
+        state.promoWheelBusy = false;
+        renderPromoWheelStatusUI(spinData?.status || spinData);
+        showToast(spinData?.error || 'Recharge Rs 400, Rs 600, or Rs 2,000 to unlock a spin!', true);
+        return;
+      }
+    } catch {
+      state.promoWheelBusy = false;
+      renderPromoWheelStatusUI();
+      showToast('Network error spinning Lucky Wheel.', true);
+      return;
+    }
+
     const count = PROMO_WHEEL_PRIZES.length;
-    const winIdx = Math.floor(Math.random() * 9); // fair demo slice
+    const winIdx = Math.max(0, Math.min(count - 1, Number(spinData.winIndex ?? 0)));
+    const prize = spinData.prize || PROMO_WHEEL_PRIZES[winIdx];
     const slice = (Math.PI * 2) / count;
     const targetSectorAngle = (count - winIdx - 0.5) * slice;
     const extraSpins = Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
@@ -9598,19 +9868,22 @@
         requestAnimationFrame(tickWheel);
       } else {
         state.promoWheelBusy = false;
-        el.promoWheelSpinBtn.disabled = false;
-        const prize = PROMO_WHEEL_PRIZES[winIdx];
-        if (prize.value > 0) {
-          if (state.user) {
-            state.user.funBalance = Math.round((Number(state.user.funBalance || 0) + prize.value) * 100) / 100;
-            updateUserUI();
-          }
+        if (spinData.user) {
+          state.user = spinData.user;
+          saveSessionVault(state.token, state.user);
+          updateUserUI();
+        }
+        renderPromoWheelStatusUI(spinData?.status || spinData);
+        if (Number(prize?.value || 0) > 0) {
           if (el.promoWheelResult) {
-            el.promoWheelResult.textContent = `🎉 You Won ${prize.label} (Virtual Fun Credits)!`;
+            el.promoWheelResult.textContent = `🎉 You Won ${prize.label}! Added to your Fun Bonus Credits.`;
           }
-          showToast(`Lucky Wheel Prize: +${prize.label} Virtual FC!`);
+          audio.playCashout();
+          showToast(`Lucky Wheel Prize: +${prize.label} FC!`);
         } else {
-          if (el.promoWheelResult) el.promoWheelResult.textContent = 'Spin landed on Try Again — Spin again anytime!';
+          if (el.promoWheelResult) {
+            el.promoWheelResult.textContent = 'Spin landed on Try Again — Unlock another spin via Rs 400 / 600 / 2,000 recharge.';
+          }
         }
       }
     }

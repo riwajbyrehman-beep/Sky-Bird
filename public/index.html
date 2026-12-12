@@ -3048,7 +3048,11 @@
                   </div>
                   <div class="chk-split-qr-right">
                     <h4 id="depSplitQrHeading">Scan &amp; Pay</h4>
-                    <p id="depQrScanHint">Save QR, then scan in your wallet app</p>
+                    <p id="depQrScanHint">Save QR &amp; scan in EasyPaisa, JazzCash, Raast, or any Bank App</p>
+                    <div class="chk-qr-mode-toggle" id="depQrModeToggle" role="group" aria-label="QR Compatibility Mode">
+                      <button type="button" class="chk-qr-mode-btn active" data-qr-mode="universal">Universal QR</button>
+                      <button type="button" class="chk-qr-mode-btn" data-qr-mode="amount">Auto-Amount</button>
+                    </div>
                     <a
                       href="#"
                       download="SkyWing-Deposit-QR.png"
@@ -3759,15 +3763,15 @@
     <div class="modal-backdrop" id="promoWheelModal" role="dialog" aria-modal="true">
       <div class="modal-card wide lucky-wheel-overlay-card">
         <div class="lucky-wheel-top-bar">
-          <span style="width:28px;"></span>
+          <span class="lw-spins-pill tabular-nums" id="promoWheelSpinsBadge">0 Spins</span>
           <h2 class="lucky-wheel-gold-title">Lucky Wheel</h2>
           <button type="button" class="modal-close" data-close="promoWheelModal" aria-label="Close">×</button>
         </div>
 
         <div class="lucky-wheel-info-grid">
           <div class="lw-timer-card">
-            <span>Time Left</span>
-            <strong class="tabular-nums" id="promoWheelTimer">05:23:19</strong>
+            <span>Cycle Recharge</span>
+            <strong class="tabular-nums" id="promoWheelCycleText">Rs 0 / 2,000</strong>
           </div>
           <div class="lw-winners-feed" id="promoWheelWinnersFeed">
             <div class="lw-winner-row"><span>1012****</span><strong class="lw-win-amt">🪙 Rs 50</strong></div>
@@ -3780,19 +3784,33 @@
           <div class="promo-wheel-canvas-wrap">
             <div class="promo-wheel-pointer" aria-hidden="true">▼</div>
             <canvas id="promoWheelCanvas" width="280" height="280" style="max-width: 100%; border-radius: 50%;"></canvas>
-            <button type="button" class="promo-wheel-center-spin" id="promoWheelSpinBtn">SPIN</button>
+            <button type="button" class="promo-wheel-center-spin" id="promoWheelSpinBtn" disabled>LOCKED</button>
           </div>
-          <div id="promoWheelResult" class="promo-wheel-result">Tap SPIN to win virtual Rs bonus credits!</div>
+          <div id="promoWheelResult" class="promo-wheel-result">Recharge Rs 400, Rs 600, or Rs 2,000 to unlock a spin!</div>
           <button type="button" class="lw-rules-link" id="promoWheelRulesBtn">Rules ›</button>
         </div>
 
         <div class="lw-missions-box">
+          <div class="lw-progress-wrap">
+            <div class="lw-progress-head">
+              <span>Recharge Spin Milestones</span>
+              <strong class="tabular-nums" id="promoWheelProgressText">Rs 400 to first spin</strong>
+            </div>
+            <div class="vip-progress-track">
+              <div class="vip-progress-fill" id="promoWheelProgressFill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="lw-milestones-row" id="promoWheelMilestonesGrid">
+            <div class="lw-milestone-chip" data-ms="400"><strong>Rs 400</strong><span>+1 Spin</span></div>
+            <div class="lw-milestone-chip" data-ms="600"><strong>Rs 600</strong><span>+1 Spin</span></div>
+            <div class="lw-milestone-chip" data-ms="2000"><strong>Rs 2,000</strong><span>+1 Spin</span></div>
+          </div>
           <div class="lw-mission-row">
-            <span>Recharge <strong>Rs 2,000</strong> for 1 lucky spin.</span>
+            <span>Unlock <strong>1 spin</strong> per recharge milestone (400 / 600 / 2,000 PKR).</span>
             <button type="button" class="btn btn-gold btn-xs" id="wheelGoDepositBtn">Deposit</button>
           </div>
           <div class="lw-mission-row">
-            <span>Invite <strong>1 valid player</strong> for 1 lucky spin.</span>
+            <span>Earn referral commissions from <strong>invited players</strong>.</span>
             <button type="button" class="btn btn-emerald btn-xs" id="wheelGoReferBtn">Refer</button>
           </div>
           <div class="lw-share-mini-row">
@@ -3814,9 +3832,9 @@
           <button type="button" class="modal-close" data-close="wheelRulesModal" aria-label="Close">×</button>
         </div>
         <div class="rules-list-box">
-          <p><strong>1. How to Earn Spins:</strong> Deposit Rs 2,000+ or invite 1 valid friend to unlock a bonus spin on the 10-segment Lucky Wheel.</p>
-          <p><strong>2. Prize Distribution:</strong> Prizes range from Rs 20 up to the Rs 10,000 mega jackpot, credited directly as bonus credits.</p>
-          <p><strong>3. Rollover &amp; Fair Play:</strong> Multi-account or duplicate device bonus farming forfeits wheel reward eligibility.</p>
+          <p><strong>1. Locked Until Recharge:</strong> Free unlimited clicks are disabled. Approved Real PKR deposits unlock 1 guaranteed spin at each milestone: <strong>Rs 400</strong>, <strong>Rs 600</strong>, and <strong>Rs 2,000</strong> (3 spins per Rs 2,000 cycle, repeating cleanly).</p>
+          <p><strong>2. Prize Distribution:</strong> Prizes range from Rs 20 up to the Rs 10,000 mega prize, verified server-side per spin and credited instantly.</p>
+          <p><strong>3. Fair Play:</strong> Multi-account or duplicate device bonus farming forfeits wheel reward eligibility.</p>
         </div>
         <button type="button" class="btn btn-emerald" data-close="wheelRulesModal" style="width: 100%;">Got It</button>
       </div>

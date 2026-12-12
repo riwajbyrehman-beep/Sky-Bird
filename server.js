@@ -13,7 +13,7 @@ import jwt from 'jsonwebtoken';
 import cors from 'cors';
 import QRCode from 'qrcode';
 import { createRaastP2PQr, parseRaastQr, validateRaastQr } from 'pakdatakit/raast';
-import { getBankFromIBAN } from 'pakdatakit';
+import { getBankFromIBAN, accountToIban, getBanks } from 'pakdatakit';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import jpeg from 'jpeg-js';
@@ -113,20 +113,71 @@ function computePakIbanCheckDigits(bankCode4, bban16) {
   return `PK${check}${bank}${acct}`;
 }
 
+const MEEZAN_DEFAULT_ACCT = '99410102261785';
+const MEEZAN_DEFAULT_IBAN = computePakIbanCheckDigits('MEZN', MEEZAN_DEFAULT_ACCT); // PK88MEZN0099410102261785
+
+function isSyntheticMobileWalletIban(iban = '') {
+  const s = normalizePakIban(iban);
+  return /^PK[0-9]{2}(JCMA|TMFB)0{5,6}3[0-9]{9}$/.test(s);
+}
+
+function derivePakIbanFromBankAndAccount(bankName = '', accountNumber = '') {
+  const rawNum = String(accountNumber || '').trim();
+  const norm = normalizePakIban(rawNum);
+  if (norm && isValidPakIban(norm) && !isSyntheticMobileWalletIban(norm)) return norm;
+  const digits = rawNum.replace(/\D+/g, '');
+  if (!digits || digits.length < 8) return '';
+  const bn = String(bankName || '').toLowerCase();
+  let bankCode = '';
+  if (bn.includes('meezan')) bankCode = 'MEZN';
+  else if (bn.includes('hbl') || bn.includes('habib bank')) bankCode = 'HABB';
+  else if (bn.includes('ubl') || bn.includes('united')) bankCode = 'UNIL';
+  else if (bn.includes('mcb')) bankCode = 'MUCB';
+  else if (bn.includes('allied')) bankCode = 'ABPA';
+  else if (bn.includes('alfalah')) bankCode = 'ALFH';
+  else if (bn.includes('faysal')) bankCode = 'FAYS';
+  else if (bn.includes('al habib')) bankCode = 'BAHL';
+  else if (bn.includes('askari')) bankCode = 'ASCM';
+  else if (bn.includes('bankislami') || bn.includes('islami')) bankCode = 'BKIP';
+  else if (bn.includes('js bank') || bn === 'js') bankCode = 'JSBL';
+  else if (bn.includes('nayapay')) bankCode = 'NAYA';
+  else if (bn.includes('sadapay')) bankCode = 'SADA';
+  else if (bn.includes('national') || bn === 'nbp') bankCode = 'NBPA';
+  else if (bn) {
+    try {
+      const list = typeof getBanks === 'function' ? getBanks() : [];
+      const match = list.find(
+        (b) => b.name && (b.name.toLowerCase().includes(bn) || bn.includes(b.name.toLowerCase().replace(/\s+limited/i, '')))
+      );
+      if (match?.code) bankCode = match.code;
+    } catch {
+      // ignore bank lookup miss
+    }
+  }
+  if (!bankCode) return '';
+  try {
+    const res = accountToIban(bankCode, digits);
+    if (res && res.ok && res.iban && isValidPakIban(res.iban)) return res.iban;
+  } catch {
+    // ignore non-convertible formats
+  }
+  return '';
+}
+
 function defaultPaymentAccounts() {
   return {
     easypaisa: {
       enabled: true,
-      accountTitle: 'SkyWing Official',
-      accountNumber: '03451234567',
+      accountTitle: 'Fozia Kiran',
+      accountNumber: '03106241994',
       iban: '',
       emvQrPayload: '',
       customQrImage: '',
     },
     jazzcash: {
       enabled: true,
-      accountTitle: 'SkyWing Official',
-      accountNumber: '03001234567',
+      accountTitle: 'Muhammad Rehman',
+      accountNumber: '03106241994',
       iban: '',
       emvQrPayload: '',
       customQrImage: '',
@@ -134,9 +185,9 @@ function defaultPaymentAccounts() {
     bank: {
       enabled: true,
       bankName: 'Meezan Bank',
-      accountTitle: 'SkyWing Enterprises',
-      accountNumber: computePakIbanCheckDigits('MEZN', '0000000123456789'),
-      iban: computePakIbanCheckDigits('MEZN', '0000000123456789'),
+      accountTitle: 'Muhammad Rehman',
+      accountNumber: MEEZAN_DEFAULT_ACCT,
+      iban: MEEZAN_DEFAULT_IBAN,
       emvQrPayload: '',
       customQrImage: '',
     },
@@ -374,17 +425,25 @@ function defaultGamesConfig() {
 
 function hydrateGamesConfig(rawList) {
   const defaults = defaultGamesConfig();
-  if (!Array.isArray(rawList) || rawList.length === 0) return defaults;
+  const enrich = (g) => {
+    const rawEdge = Number(g.houseEdgePct);
+    const houseEdgePct = Number.isFinite(rawEdge) ? Math.min(25, Math.max(0, Math.round(rawEdge * 100) / 100)) : 4;
+    const minBet = Math.max(1, Number(g.minBet) || 1);
+    const maxBet = Math.max(minBet, Number(g.maxBet) || 50000);
+    const rtpPct = Math.round((100 - houseEdgePct) * 100) / 100;
+    return { ...g, houseEdgePct, rtpPct, minBet, maxBet };
+  };
+  if (!Array.isArray(rawList) || rawList.length === 0) return defaults.map(enrich);
   // Preserve every admin-saved game entry verbatim; only append newly introduced game IDs
   const preserved = rawList
     .filter((g) => g && g.id)
     .map((saved) => {
       const def = defaults.find((d) => d.id === saved.id);
-      return def ? { ...def, ...saved } : { ...saved };
+      return enrich(def ? { ...def, ...saved } : { ...saved });
     });
   for (const def of defaults) {
     if (!preserved.some((g) => g.id === def.id)) {
-      preserved.push(def);
+      preserved.push(enrich(def));
     }
   }
   return preserved;
@@ -509,6 +568,31 @@ function defaultSettingsObj() {
 
 function hydrateSettingsObj(raw = {}) {
   const defPay = defaultPaymentAccounts();
+  const migrateGateway = (rawGw, defGw, isBank = false) => {
+    const merged = { ...defGw, ...(rawGw || {}) };
+    const num = String(merged.accountNumber || '').trim();
+    const title = String(merged.accountTitle || '').trim();
+    const ibanNorm = normalizePakIban(merged.iban || '');
+    const isOldPlaceholder =
+      num === '03451234567' ||
+      num === '03001234567' ||
+      num === 'PK64MEZN0000000123456789' ||
+      num === 'PK36MEZN0000000123456789' ||
+      ibanNorm === 'PK64MEZN0000000123456789' ||
+      ibanNorm === 'PK36MEZN0000000123456789' ||
+      (!num && (!title || title === 'SkyWing Official' || title === 'SkyWing Enterprises'));
+    if (isOldPlaceholder) {
+      return { ...defGw, enabled: merged.enabled !== false };
+    }
+    if (isSyntheticMobileWalletIban(merged.iban)) {
+      merged.iban = '';
+    }
+    if (isBank && !merged.iban && merged.accountNumber) {
+      const derived = derivePakIbanFromBankAndAccount(merged.bankName || 'Meezan Bank', merged.accountNumber);
+      if (derived) merged.iban = derived;
+    }
+    return merged;
+  };
   const unifiedPool =
     raw.profitDistributionPool !== undefined
       ? Math.max(0, Number(raw.profitDistributionPool) || 0)
@@ -522,18 +606,9 @@ function hydrateSettingsObj(raw = {}) {
     carryForwardPool: unifiedPool,
     poolStatsByGame: hydratePoolStatsByGame(raw.poolStatsByGame),
     paymentAccounts: {
-      easypaisa: {
-        ...defPay.easypaisa,
-        ...(raw.paymentAccounts?.easypaisa || {}),
-      },
-      jazzcash: {
-        ...defPay.jazzcash,
-        ...(raw.paymentAccounts?.jazzcash || {}),
-      },
-      bank: {
-        ...defPay.bank,
-        ...(raw.paymentAccounts?.bank || {}),
-      },
+      easypaisa: migrateGateway(raw.paymentAccounts?.easypaisa, defPay.easypaisa, false),
+      jazzcash: migrateGateway(raw.paymentAccounts?.jazzcash, defPay.jazzcash, false),
+      bank: migrateGateway(raw.paymentAccounts?.bank, defPay.bank, true),
     },
     financialLimits: {
       ...defaultFinancialLimits(),
@@ -1281,6 +1356,11 @@ const db = {
       loginStreakCount: 0,
       lastLoginStreakDate: '',
       streakTotalFunEarned: 0,
+      bonusRainLastClaimAt: null,
+      wheelSpinsAvailable: 0,
+      wheelCycleRecharge: 0,
+      wheelMilestonesUnlocked: [],
+      wheelTotalSpins: 0,
       savedPayoutAccounts: [],
       registrationIp,
       lastLoginIp: registrationIp,
@@ -1366,6 +1446,26 @@ const db = {
     const nextVal = Math.max(0, Math.round((current + rounded) * 100) / 100);
     u[field] = nextVal;
     if (field === 'funBalance') u.funCredits = nextVal;
+    saveLocalStore();
+    return { ...u };
+  },
+
+  async consumePromoWheelSpinAtomic(id) {
+    if (isMongoReady()) {
+      const doc = await User.findOneAndUpdate(
+        { _id: id, wheelSpinsAvailable: { $gte: 1 } },
+        { $inc: { wheelSpinsAvailable: -1, wheelTotalSpins: 1 } },
+        { new: true }
+      );
+      return doc ? doc.toObject() : null;
+    }
+    const idx = localStore.users.findIndex((u) => String(u._id) === String(id));
+    if (idx === -1) return null;
+    const u = localStore.users[idx];
+    const curSpins = Math.max(0, Number(u.wheelSpinsAvailable || 0));
+    if (curSpins < 1) return null;
+    u.wheelSpinsAvailable = curSpins - 1;
+    u.wheelTotalSpins = Math.max(0, Number(u.wheelTotalSpins || 0)) + 1;
     saveLocalStore();
     return { ...u };
   },
@@ -2013,6 +2113,10 @@ function sanitizeUser(user) {
     loginStreakCount: Number(user.loginStreakCount || 0),
     lastLoginStreakDate: user.lastLoginStreakDate || '',
     streakTotalFunEarned: Math.round(Number(user.streakTotalFunEarned || 0) * 100) / 100,
+    wheelSpinsAvailable: Math.max(0, Number(user.wheelSpinsAvailable || 0)),
+    wheelCycleRecharge: Math.round(Math.max(0, Number(user.wheelCycleRecharge || 0)) * 100) / 100,
+    wheelMilestonesUnlocked: Array.isArray(user.wheelMilestonesUnlocked) ? user.wheelMilestonesUnlocked : [],
+    wheelTotalSpins: Math.max(0, Number(user.wheelTotalSpins || 0)),
     isBanned: Boolean(user.isBanned),
     recentBets: (user.recentBets || []).slice(0, 30),
     createdAt: user.createdAt,
@@ -2986,9 +3090,10 @@ function extractValidPakIbanFromAcct(acct) {
   const candidates = [
     normalizePakIban(acct.iban || ''),
     normalizePakIban(String(acct.accountNumber || '').toUpperCase().startsWith('PK') ? acct.accountNumber : ''),
+    derivePakIbanFromBankAndAccount(acct.bankName || '', acct.accountNumber || ''),
   ];
   for (const c of candidates) {
-    if (c && isValidPakIban(c)) return c;
+    if (c && isValidPakIban(c) && !isSyntheticMobileWalletIban(c)) return c;
   }
   return '';
 }
@@ -3028,12 +3133,13 @@ function downscaleRgba(src, w, h, maxDim = 900) {
   return { data: out, width: nw, height: nh };
 }
 
-function thresholdGrayRgba(src, w, h, cutoff = 128) {
+function thresholdGrayRgba(src, w, h, cutoff = 128, invert = false) {
   const out = new Uint8ClampedArray(w * h * 4);
   for (let i = 0; i < w * h; i++) {
     const p = i * 4;
     const lum = 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2];
-    const v = lum >= cutoff ? 255 : 0;
+    let v = lum >= cutoff ? 255 : 0;
+    if (invert) v = 255 - v;
     out[p] = v;
     out[p + 1] = v;
     out[p + 2] = v;
@@ -3057,19 +3163,25 @@ function decodeRgbaBufferWithJsQr(rgba, width, height) {
   let found = tryDecode(rgba, width, height);
   if (found) return found;
 
-  // Pass 2: High-contrast grayscale cutoffs on full image
-  for (const cutoff of [128, 105, 160]) {
-    found = tryDecode(thresholdGrayRgba(rgba, width, height, cutoff), width, height);
+  // Pass 2: High-contrast grayscale cutoffs (normal + inverted for dark wallet themes)
+  for (const cutoff of [128, 100, 160, 195]) {
+    found = tryDecode(thresholdGrayRgba(rgba, width, height, cutoff, false), width, height);
+    if (found) return found;
+    found = tryDecode(thresholdGrayRgba(rgba, width, height, cutoff, true), width, height);
     if (found) return found;
   }
 
-  // Pass 3: Scaled ~880px copy (handles 1080x2400 mobile screenshots with dense surrounding UI)
-  if (Math.max(width, height) > 1000) {
-    const scaled = downscaleRgba(rgba, width, height, 880);
+  // Pass 3: Scaled ~900px copy (handles 1080x2400 mobile screenshots with dense surrounding UI)
+  if (Math.max(width, height) > 960) {
+    const scaled = downscaleRgba(rgba, width, height, 900);
     found = tryDecode(scaled.data, scaled.width, scaled.height);
     if (found) return found;
-    found = tryDecode(thresholdGrayRgba(scaled.data, scaled.width, scaled.height, 130), scaled.width, scaled.height);
-    if (found) return found;
+    for (const c of [128, 165]) {
+      found = tryDecode(thresholdGrayRgba(scaled.data, scaled.width, scaled.height, c, false), scaled.width, scaled.height);
+      if (found) return found;
+      found = tryDecode(thresholdGrayRgba(scaled.data, scaled.width, scaled.height, c, true), scaled.width, scaled.height);
+      if (found) return found;
+    }
   }
 
   // Pass 4: Center, upper-center & lower-center ROI crops (JazzCash/EasyPaisa "My QR" card regions)
@@ -3084,7 +3196,9 @@ function decodeRgbaBufferWithJsQr(rgba, width, height) {
     const cropped = cropRgba(rgba, width, height, rx, ry, rw, rh);
     found = tryDecode(cropped.data, cropped.width, cropped.height);
     if (found) return found;
-    found = tryDecode(thresholdGrayRgba(cropped.data, cropped.width, cropped.height, 128), cropped.width, cropped.height);
+    found = tryDecode(thresholdGrayRgba(cropped.data, cropped.width, cropped.height, 128, false), cropped.width, cropped.height);
+    if (found) return found;
+    found = tryDecode(thresholdGrayRgba(cropped.data, cropped.width, cropped.height, 128, true), cropped.width, cropped.height);
     if (found) return found;
   }
   return '';
@@ -3195,11 +3309,19 @@ function resolveGatewayRoutingInfo(settings, method) {
     }
   }
 
+  // Guard against synthetic mobile-padded IBANs inside decoded/pasted EMV strings
+  if (emvPayload && emvPayload.startsWith('000202')) {
+    const parsedCheck = parseRaastQr(emvPayload);
+    if (parsedCheck?.iban && isSyntheticMobileWalletIban(parsedCheck.iban)) {
+      emvPayload = '';
+    }
+  }
+
   // Check if user accidentally put an invalid-checksum PK IBAN
   const rawIbanCandidate = normalizePakIban(
     acct.iban || (String(acct.accountNumber || '').toUpperCase().startsWith('PK') ? acct.accountNumber : '')
   );
-  const invalidIbanAttempt = Boolean(rawIbanCandidate && !acctIban);
+  const invalidIbanAttempt = Boolean(rawIbanCandidate && !acctIban && !isSyntheticMobileWalletIban(rawIbanCandidate));
 
   const ibanBankHint = acctIban ? getBankFromIBAN(acctIban) || '' : '';
   const bankName =
@@ -3219,25 +3341,12 @@ function resolveGatewayRoutingInfo(settings, method) {
       emvPayload,
       destinationId: acctIban || normalizePakMobileAlias(acct.accountNumber) || 'OFFICIAL-QR',
       routeType: 'emv_template',
-      hasValidIban: Boolean(acctIban),
+      hasValidIban: true,
       bankName,
     };
   }
 
-  // 2) Priority 2: Admin explicitly uploaded Official QR Image Screenshot (MUST take priority over synthetic IBAN!)
-  if (hasCustomQr) {
-    return {
-      acct,
-      mode: 'custom_image',
-      customQr,
-      destinationId: acctIban || normalizePakMobileAlias(acct.accountNumber) || 'CUSTOM-QR',
-      routeType: 'custom_qr',
-      hasValidIban: Boolean(acctIban),
-      bankName,
-    };
-  }
-
-  // 3) Priority 3: Valid 24-char ISO 7064 MOD-97-10 Pakistani IBAN -> Official SBP Raast P2P QR (000202)
+  // 2) Priority 2: Valid 24-char ISO 7064 MOD-97-10 real Pakistani IBAN -> Official SBP Raast P2P QR (000202)
   if (acctIban) {
     return {
       acct,
@@ -3249,33 +3358,47 @@ function resolveGatewayRoutingInfo(settings, method) {
     };
   }
 
-  // 4) Untouched wallet placeholder fallback to Bank Raast IBAN so fresh demo installs work out-of-box
-  const rawNum = String(acct.accountNumber || '').trim();
-  const isDefaultPlaceholder =
-    (method === 'EasyPaisa' && rawNum === '03451234567' && !acct.iban) ||
-    (method === 'JazzCash' && rawNum === '03001234567' && !acct.iban);
-  if (isDefaultPlaceholder && pa.bank?.enabled !== false) {
+  // 3) Priority 3: Admin explicitly uploaded Official QR Image Screenshot (non-decodable visual fallback)
+  if (hasCustomQr) {
+    return {
+      acct,
+      mode: 'custom_image',
+      customQr,
+      destinationId: normalizePakMobileAlias(acct.accountNumber) || 'CUSTOM-QR',
+      routeType: 'custom_qr',
+      hasValidIban: false,
+      bankName,
+    };
+  }
+
+  // 4) Priority 4: EasyPaisa / JazzCash configured with 03XX number only (no separate wallet IBAN/QR yet):
+  // Route seamlessly through Admin's verified Bank Raast IBAN (e.g. Meezan PK88MEZN0099410102261785),
+  // which works 100% universally across EasyPaisa, JazzCash, Raast, NayaPay, SadaPay & all PK banks!
+  if (method !== 'Bank Account' && pa.bank?.enabled !== false) {
     const bankEmv = sanitizeEmvPayloadInput(pa.bank?.emvQrPayload || '');
     if (bankEmv) {
       return {
         acct,
         mode: 'emv_template',
         emvPayload: bankEmv,
-        destinationId: 'BANK-EMV',
+        destinationId: extractValidPakIbanFromAcct(pa.bank) || 'BANK-RAST-QR',
         routeType: 'emv_template',
         hasValidIban: true,
-        bankName,
+        bankName: `${pa.bank?.bankName || 'Raast Bank'} (Universal QR)`,
       };
     }
     const fallbackBankIban = extractValidPakIbanFromAcct(pa.bank);
     if (fallbackBankIban) {
       return {
-        acct: { ...acct, accountTitle: pa.bank?.accountTitle || acct.accountTitle },
+        acct: {
+          ...acct,
+          accountTitle: acct.accountTitle || pa.bank?.accountTitle || 'SkyWing Official',
+        },
         mode: 'raast_iban',
         destinationId: fallbackBankIban,
-        routeType: 'iban',
+        routeType: 'iban_raast_bridge',
         hasValidIban: true,
-        bankName: `${bankName} (Raast)`,
+        bankName: `${pa.bank?.bankName || 'Meezan Bank'} · Raast QR`,
       };
     }
   }
@@ -3287,45 +3410,50 @@ function resolveGatewayRoutingInfo(settings, method) {
   }
 
   return {
-    error: `${method} cannot generate a scannable Raast QR from a 03XX phone number alone. Please enter your 24-character PK... IBAN or upload your official ${method} QR in Admin Settings.`,
+    error: `Please enter a valid 24-character PK... Bank IBAN or upload an official ${method} QR in Admin Settings.`,
   };
 }
 
-function buildSbpRaastP2pPayload({ destinationId, amount, qrReference }) {
+function buildSbpRaastP2pPayload({ destinationId, amount, qrReference, qrMode = 'universal' }) {
   const cleanIban = normalizePakIban(destinationId);
   if (!isValidPakIban(cleanIban)) {
     throw new Error(`Invalid Pakistani IBAN for SBP Raast QR: ${cleanIban}`);
   }
+  const useAmountQr = qrMode === 'amount' && Number.isFinite(Number(amount)) && Number(amount) > 0;
+  if (!useAmountQr) {
+    // Universal Static SBP Raast P2P QR (0002020102110202000424<IBAN>1004<CRC>):
+    // Identical byte-for-byte to Meezan Bank / EasyPaisa / SadaPay Raast QRs — accepted universally by ALL Pakistani apps!
+    return createRaastP2PQr({
+      iban: cleanIban,
+      scheme: '00',
+    });
+  }
   const amountNum = Math.round(Number(amount) * 100) / 100;
-  const cleanRef = String(qrReference || '')
-    .replace(/[^A-Za-z0-9 -]/g, '')
-    .trim()
-    .slice(0, 30);
-
   return createRaastP2PQr({
     iban: cleanIban,
     scheme: '00',
     amount: amountNum,
-    particulars: cleanRef || undefined,
     expiresAt: getPktExpiryDateForRaast(6),
   });
 }
 
-function buildQrPayloadOrImageForRoute(routed, amount, qrReference) {
+function buildQrPayloadOrImageForRoute(routed, amount, qrReference, qrMode = 'universal') {
   if (routed.mode === 'emv_template' && routed.emvPayload) {
     const raw = routed.emvPayload;
     if (raw.startsWith('000202')) {
       const parsed = parseRaastQr(raw);
-      if (parsed && parsed.iban && isValidPakIban(parsed.iban)) {
-        const dynamicP2p = buildSbpRaastP2pPayload({
+      if (parsed && parsed.iban && isValidPakIban(parsed.iban) && !isSyntheticMobileWalletIban(parsed.iban)) {
+        const p2pPayload = buildSbpRaastP2pPayload({
           destinationId: parsed.iban,
           amount,
           qrReference,
+          qrMode,
         });
+        const isDynamic = qrMode === 'amount';
         return {
-          qrPayload: dynamicP2p,
-          format: 'SBP-Raast-P2P-Dynamic (000202)',
-          autoFillsAmount: true,
+          qrPayload: p2pPayload,
+          format: isDynamic ? 'SBP-Raast-P2P-Amount (000202)' : 'SBP-Raast-Universal (All PK Apps)',
+          autoFillsAmount: isDynamic,
         };
       }
       return { qrPayload: raw, format: 'SBP-Raast-Official-QR', autoFillsAmount: Boolean(parsed?.dynamic) };
@@ -3364,11 +3492,13 @@ function buildQrPayloadOrImageForRoute(routed, amount, qrReference) {
     destinationId: routed.destinationId,
     amount,
     qrReference,
+    qrMode,
   });
+  const isDynamic = qrMode === 'amount';
   return {
     qrPayload,
-    format: 'SBP-Raast-P2P-IBAN (000202)',
-    autoFillsAmount: true,
+    format: isDynamic ? 'SBP-Raast-P2P-Amount (000202)' : 'SBP-Raast-Universal (All PK Apps)',
+    autoFillsAmount: isDynamic,
   };
 }
 
@@ -3454,6 +3584,7 @@ app.post('/api/admin/payment-qr/preview', requireAdmin, async (req, res) => {
     const settings = await db.getSettings();
     const method = String(req.body.method || 'EasyPaisa').trim();
     const amount = Math.round(Number(req.body.amount || 1000) * 100) / 100;
+    const qrMode = req.body.qrMode === 'amount' ? 'amount' : 'universal';
     if (!['EasyPaisa', 'JazzCash', 'Bank Account'].includes(method)) {
       return res.status(400).json({ error: 'Invalid method for preview.' });
     }
@@ -3462,14 +3593,14 @@ app.post('/api/admin/payment-qr/preview', requireAdmin, async (req, res) => {
       return res.status(400).json({ error: routed.error });
     }
     const ref = `ADM-${Date.now().toString(36).toUpperCase().slice(-6)}`;
-    const built = buildQrPayloadOrImageForRoute(routed, Math.max(100, amount || 1000), ref);
+    const built = buildQrPayloadOrImageForRoute(routed, Math.max(100, amount || 1000), ref, qrMode);
     let qrDataUrl = '';
     if (built.customQr) {
       qrDataUrl = built.customQr;
     } else {
       qrDataUrl = await QRCode.toDataURL(built.qrPayload, {
         errorCorrectionLevel: 'M',
-        width: 420,
+        width: 460,
         margin: 4,
         color: { dark: '#000000', light: '#ffffff' },
       });
@@ -3477,6 +3608,7 @@ app.post('/api/admin/payment-qr/preview', requireAdmin, async (req, res) => {
     res.json({
       method,
       format: built.format,
+      qrMode,
       autoFillsAmount: Boolean(built.autoFillsAmount),
       routeType: routed.routeType,
       destinationMasked: maskMerchantNumber(routed.destinationId, true),
@@ -3499,6 +3631,7 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
     const amount = Math.round(Number(req.body.amount) * 100) / 100;
     const method = String(req.body.method || '').trim();
     const qrRoute = ['auto', 'iban', 'mobile'].includes(req.body.qrRoute) ? req.body.qrRoute : 'auto';
+    const qrMode = req.body.qrMode === 'amount' ? 'amount' : 'universal';
 
     if (!['EasyPaisa', 'JazzCash', 'Bank Account'].includes(method)) {
       return res.status(400).json({ error: 'Select a valid payment gateway.' });
@@ -3519,7 +3652,7 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       .toString('hex')
       .toUpperCase()}`;
 
-    const built = buildQrPayloadOrImageForRoute(routed, amount, qrReference);
+    const built = buildQrPayloadOrImageForRoute(routed, amount, qrReference, qrMode);
     let qrDataUrl = '';
     const hasCustomQr = Boolean(built.customQr);
     if (built.customQr) {
@@ -3527,7 +3660,7 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
     } else {
       qrDataUrl = await QRCode.toDataURL(built.qrPayload, {
         errorCorrectionLevel: 'M',
-        width: 520,
+        width: 560,
         margin: 4,
         color: { dark: '#000000', light: '#ffffff' },
       });
@@ -3537,7 +3670,7 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       method,
       amount,
       qrReference,
-      qrRoute,
+      qrRoute: qrMode,
     });
 
     const acctNum = String(routed.acct.accountNumber || '').trim();
@@ -3546,6 +3679,7 @@ app.post('/api/transactions/deposit/qr', requireAuth, async (req, res) => {
       qrReference,
       qrDataUrl,
       hasCustomQr,
+      qrMode,
       autoFillsAmount: Boolean(built.autoFillsAmount),
       downloadUrl: `/api/transactions/deposit/qr/download?token=${encodeURIComponent(dlToken)}`,
       qrFormat: built.format,
@@ -3579,6 +3713,7 @@ app.get('/api/transactions/deposit/qr/download', async (req, res) => {
     const method = String(tokenData.method || '');
     const amount = Math.round(Number(tokenData.amount) * 100) / 100;
     const qrReference = String(tokenData.qrReference || '');
+    const qrMode = tokenData.qrRoute === 'amount' ? 'amount' : 'universal';
 
     if (!['EasyPaisa', 'JazzCash', 'Bank Account'].includes(method) || !Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ error: 'Invalid QR parameters.' });
@@ -3590,7 +3725,7 @@ app.get('/api/transactions/deposit/qr/download', async (req, res) => {
       return res.status(400).json({ error: routed.error });
     }
 
-    const built = buildQrPayloadOrImageForRoute(routed, amount, qrReference);
+    const built = buildQrPayloadOrImageForRoute(routed, amount, qrReference, qrMode);
     let fileBuffer;
     let fileExt = 'png';
     if (built.customQr) {
@@ -3601,7 +3736,7 @@ app.get('/api/transactions/deposit/qr/download', async (req, res) => {
       fileBuffer = await QRCode.toBuffer(built.qrPayload, {
         type: 'png',
         errorCorrectionLevel: 'M',
-        width: 600,
+        width: 640,
         margin: 4,
         color: { dark: '#000000', light: '#ffffff' },
       });
@@ -3732,10 +3867,12 @@ app.post('/api/transactions/deposit', requireAuth, async (req, res) => {
 
     if (canAutoApprove) {
       await db.adjustBalanceAtomic(String(req.user._id), 'real', amount);
-      const updatedUser = await db.updateUserById(String(req.user._id), {
+      let updatedUser = await db.updateUserById(String(req.user._id), {
         $inc: { totalDeposited: amount },
       });
       await grantFirstDepositReferralRewardIfEligible(req.user._id, amount);
+      const wheelAwarded = await awardLuckyWheelSpinsOnDeposit(req.user._id, amount);
+      if (wheelAwarded?.user) updatedUser = wheelAwarded.user;
       if (updatedUser) emitUserBalances(updatedUser);
       emitToUser(String(req.user._id), 'transaction:updated', cleanTx);
       io.to('admins').emit('admin:transaction_resolved', cleanTx);
@@ -4408,6 +4545,165 @@ app.post('/api/rewards/claim-all', requireAuth, async (req, res) => {
     });
   } catch {
     res.status(500).json({ error: 'Failed to claim available bonuses.' });
+  }
+});
+
+// ============================================================================
+// Server-Authoritative Promo Lucky Wheel (400 / 600 / 2,000 PKR Milestones)
+// ============================================================================
+const PROMO_WHEEL_MILESTONES = [400, 600, 2000];
+const PROMO_WHEEL_PRIZES = [
+  { label: 'Rs 20', value: 20, weight: 28 },
+  { label: 'Rs 50', value: 50, weight: 22 },
+  { label: 'Rs 100', value: 100, weight: 14 },
+  { label: 'Rs 30', value: 30, weight: 20 },
+  { label: 'Rs 200', value: 200, weight: 6 },
+  { label: 'Try Again', value: 0, weight: 4 },
+  { label: 'Rs 500', value: 500, weight: 2 },
+  { label: 'Rs 1,000', value: 1000, weight: 1 },
+  { label: 'Rs 75', value: 75, weight: 3 },
+  { label: 'Rs 10,000', value: 10000, weight: 0 }, // Grand jackpot tier
+];
+
+function buildPromoWheelStatus(user) {
+  const spinsAvailable = Math.max(0, Number(user?.wheelSpinsAvailable || 0));
+  const cycleRecharge = Math.round(Math.max(0, Number(user?.wheelCycleRecharge || 0)) * 100) / 100;
+  const unlockedSet = new Set(
+    (Array.isArray(user?.wheelMilestonesUnlocked) ? user.wheelMilestonesUnlocked : []).map(Number)
+  );
+  const milestones = PROMO_WHEEL_MILESTONES.map((threshold) => ({
+    threshold,
+    rewardSpins: 1,
+    unlocked: unlockedSet.has(threshold) || cycleRecharge >= threshold,
+  }));
+  const nextMilestone = milestones.find((m) => !m.unlocked) || milestones[0];
+  const remainingForNext = Math.max(0, Math.round((nextMilestone.threshold - cycleRecharge) * 100) / 100);
+  return {
+    spinsAvailable,
+    cycleRecharge,
+    cycleCap: 2000,
+    totalSpins: Math.max(0, Number(user?.wheelTotalSpins || 0)),
+    milestones,
+    nextTarget: nextMilestone.threshold,
+    remainingForNext,
+  };
+}
+
+async function awardLuckyWheelSpinsOnDeposit(userId, approvedAmount) {
+  try {
+    const depAmt = Math.round(Number(approvedAmount || 0) * 100) / 100;
+    if (!Number.isFinite(depAmt) || depAmt <= 0) return null;
+    const user = await db.findUserById(String(userId));
+    if (!user || user.bonusRestricted) return null;
+
+    let cycleRecharge = Math.max(0, Number(user.wheelCycleRecharge || 0)) + depAmt;
+    let unlocked = Array.isArray(user.wheelMilestonesUnlocked)
+      ? user.wheelMilestonesUnlocked.map(Number).filter((n) => PROMO_WHEEL_MILESTONES.includes(n))
+      : [];
+    let spinsAdded = 0;
+
+    // Step across 400, 600, 2000 milestones (repeating cycles for large or multi-deposits)
+    let guard = 0;
+    while (guard < 25) {
+      guard += 1;
+      for (const m of PROMO_WHEEL_MILESTONES) {
+        if (cycleRecharge >= m && !unlocked.includes(m)) {
+          unlocked.push(m);
+          spinsAdded += 1;
+        }
+      }
+      if (cycleRecharge >= 2000) {
+        cycleRecharge = Math.round((cycleRecharge - 2000) * 100) / 100;
+        unlocked = [];
+      } else {
+        break;
+      }
+    }
+
+    const updated = await db.updateUserById(String(user._id), {
+      $set: {
+        wheelCycleRecharge: cycleRecharge,
+        wheelMilestonesUnlocked: unlocked,
+      },
+      ...(spinsAdded > 0 ? { $inc: { wheelSpinsAvailable: spinsAdded } } : {}),
+    });
+
+    if (spinsAdded > 0 && updated) {
+      emitToUser(String(user._id), 'wheel:spins_awarded', {
+        spinsAdded,
+        ...buildPromoWheelStatus(updated),
+      });
+    }
+    return { spinsAdded, user: updated };
+  } catch (err) {
+    console.warn('[Lucky Wheel Award Warning]', err.message);
+    return null;
+  }
+}
+
+function pickWeightedPromoWheelPrizeIndex() {
+  const totalWeight = PROMO_WHEEL_PRIZES.reduce((sum, p) => sum + Math.max(0, Number(p.weight || 0)), 0);
+  if (totalWeight <= 0) return 0;
+  let roll = (crypto.randomBytes(4).readUInt32BE(0) / 0x100000000) * totalWeight;
+  for (let i = 0; i < PROMO_WHEEL_PRIZES.length; i += 1) {
+    const w = Math.max(0, Number(PROMO_WHEEL_PRIZES[i].weight || 0));
+    if (roll < w) return i;
+    roll -= w;
+  }
+  return 0;
+}
+
+app.get('/api/promo/wheel/status', requireAuth, async (req, res) => {
+  try {
+    const user = await db.findUserById(String(req.user._id));
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    res.json({
+      ok: true,
+      ...buildPromoWheelStatus(user),
+      user: sanitizeUser(user),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to load Lucky Wheel status.' });
+  }
+});
+
+app.post('/api/promo/wheel/spin', requireAuth, async (req, res) => {
+  try {
+    const existing = await db.findUserById(String(req.user._id));
+    if (!existing) return res.status(404).json({ error: 'User not found.' });
+    if (existing.bonusRestricted) {
+      return res.status(403).json({
+        error: 'Account is restricted from promotional bonuses due to multi-account detection.',
+      });
+    }
+
+    const afterConsume = await db.consumePromoWheelSpinAtomic(String(existing._id));
+    if (!afterConsume) {
+      return res.status(400).json({
+        error: '0 Lucky Spins available. Recharge Rs 400, Rs 600, or Rs 2,000 to unlock a spin!',
+        needsDeposit: true,
+        ...buildPromoWheelStatus(existing),
+      });
+    }
+
+    const winIndex = pickWeightedPromoWheelPrizeIndex();
+    const prize = PROMO_WHEEL_PRIZES[winIndex];
+    let finalUser = afterConsume;
+    if (prize.value > 0) {
+      finalUser = (await db.adjustBalanceAtomic(String(existing._id), 'fun', prize.value)) || afterConsume;
+    }
+
+    if (finalUser) emitUserBalances(finalUser);
+    res.json({
+      ok: true,
+      winIndex,
+      prize: { label: prize.label, value: prize.value },
+      ...buildPromoWheelStatus(finalUser),
+      user: sanitizeUser(finalUser),
+    });
+  } catch (err) {
+    console.error('[Promo Wheel Spin Error]', err);
+    res.status(500).json({ error: 'Lucky Wheel spin failed.' });
   }
 });
 
@@ -7285,8 +7581,10 @@ app.post('/api/telegram/webhook', async (req, res) => {
         if (resolved) {
           if (resolved.type === 'deposit') {
             await db.adjustBalanceAtomic(resolved.userId, 'real', resolved.amount);
-            const u = await db.updateUserById(resolved.userId, { $inc: { totalDeposited: resolved.amount } });
+            let u = await db.updateUserById(resolved.userId, { $inc: { totalDeposited: resolved.amount } });
             await grantFirstDepositReferralRewardIfEligible(resolved.userId, resolved.amount);
+            const wheelAwarded = await awardLuckyWheelSpinsOnDeposit(resolved.userId, resolved.amount);
+            if (wheelAwarded?.user) u = wheelAwarded.user;
             if (u) emitUserBalances(u);
           } else {
             const u = await db.updateUserById(resolved.userId, { $inc: { totalWithdrawn: resolved.amount } });
@@ -7484,7 +7782,7 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
       Number(req.body.welcomeBonusCredits ?? current.welcomeBonusCredits) || 0
     );
 
-    const incomingPay = req.body.paymentAccounts || {};
+    const incomingPay = req.body.paymentAccounts;
     const curPay = current.paymentAccounts || defaultPaymentAccounts();
     const sanitizeCustomQr = (val, fallback, acctChanged) => {
       if (val !== undefined) {
@@ -7493,15 +7791,40 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
         if (s.startsWith('data:image/') && s.length <= 650000) return s;
         return String(fallback || '');
       }
-      // If Admin updated accountNumber/iban WITHOUT sending a new QR, drop stale QR from previous account!
+      // Keep previously uploaded QR unless Admin changed accountNumber/iban without uploading a new QR
       return acctChanged ? '' : String(fallback || '');
     };
-    const resolveGatewaySave = (inc = {}, cur = {}, includeBankName = false) => {
-      const nextNum = String(inc.accountNumber ?? cur.accountNumber ?? '').trim();
+    const resolveGatewaySave = (inc, cur = {}, includeBankName = false) => {
+      // If this gateway was omitted in a partial payload, preserve existing saved account untouched!
+      if (!inc || typeof inc !== 'object') {
+        return { ...cur };
+      }
+      const nextNum =
+        inc.accountNumber !== undefined && String(inc.accountNumber).trim() !== ''
+          ? String(inc.accountNumber).trim()
+          : String(cur.accountNumber ?? '').trim();
+      const nextTitle =
+        inc.accountTitle !== undefined && String(inc.accountTitle).trim() !== ''
+          ? String(inc.accountTitle).trim()
+          : String(cur.accountTitle ?? '').trim();
+      const nextBankName = includeBankName
+        ? (inc.bankName !== undefined && String(inc.bankName).trim() !== ''
+            ? String(inc.bankName).trim()
+            : String(cur.bankName ?? '').trim())
+        : '';
+
       const rawIbanInput = inc.iban !== undefined ? inc.iban : cur.iban ?? '';
       let nextIban = normalizePakIban(
         rawIbanInput || (nextNum.toUpperCase().startsWith('PK') ? nextNum : '')
       );
+      if (isSyntheticMobileWalletIban(nextIban)) {
+        nextIban = '';
+      }
+      if (includeBankName && !nextIban && nextNum) {
+        const derived = derivePakIbanFromBankAndAccount(nextBankName || 'Meezan Bank', nextNum);
+        if (derived) nextIban = derived;
+      }
+
       const acctChanged =
         nextNum !== String(cur.accountNumber ?? '').trim() ||
         nextIban !== normalizePakIban(cur.iban ?? '');
@@ -7512,43 +7835,46 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
       let emvQrPayload = '';
       if (inc.emvQrPayload !== undefined) {
         const sentPayload = sanitizeEmvPayloadInput(inc.emvQrPayload);
-        // If Admin changed IBAN/account manually WITHOUT uploading a new QR and WITHOUT sending a changed payload, drop stale payload
-        if (sentPayload) {
-          emvQrPayload = sentPayload;
-        } else {
-          emvQrPayload = '';
-        }
+        emvQrPayload = sentPayload || '';
       } else {
         emvQrPayload = acctChanged && !hasNewQrImgSent ? '' : sanitizeEmvPayloadInput(cur.emvQrPayload || '');
+      }
+      if (emvQrPayload && emvQrPayload.startsWith('000202')) {
+        const parsedEmv = parseRaastQr(emvQrPayload);
+        if (parsedEmv?.iban && isSyntheticMobileWalletIban(parsedEmv.iban)) {
+          emvQrPayload = '';
+        }
       }
       // Server-side fallback decode: if an image was uploaded without emvQrPayload yet, extract it automatically!
       if (!emvQrPayload && customQrImage) {
         const decoded = decodeQrFromImageDataUrl(customQrImage);
         if (decoded.ok && decoded.rawText) {
           emvQrPayload = decoded.rawText;
-          if (!nextIban && decoded.iban && isValidPakIban(decoded.iban)) {
+          if (!nextIban && decoded.iban && isValidPakIban(decoded.iban) && !isSyntheticMobileWalletIban(decoded.iban)) {
             nextIban = decoded.iban;
           }
         }
       }
       const out = {
         enabled: inc.enabled !== undefined ? Boolean(inc.enabled) : Boolean(cur.enabled),
-        accountTitle: String(inc.accountTitle ?? cur.accountTitle ?? '').trim(),
+        accountTitle: nextTitle,
         accountNumber: nextNum,
         iban: nextIban,
         emvQrPayload,
         customQrImage,
       };
       if (includeBankName) {
-        out.bankName = String(inc.bankName ?? cur.bankName ?? '').trim();
+        out.bankName = nextBankName;
       }
       return out;
     };
-    const paymentAccounts = {
-      easypaisa: resolveGatewaySave(incomingPay.easypaisa, curPay.easypaisa, false),
-      jazzcash: resolveGatewaySave(incomingPay.jazzcash, curPay.jazzcash, false),
-      bank: resolveGatewaySave(incomingPay.bank, curPay.bank, true),
-    };
+    const paymentAccounts = incomingPay
+      ? {
+          easypaisa: resolveGatewaySave(incomingPay.easypaisa, curPay.easypaisa, false),
+          jazzcash: resolveGatewaySave(incomingPay.jazzcash, curPay.jazzcash, false),
+          bank: resolveGatewaySave(incomingPay.bank, curPay.bank, true),
+        }
+      : curPay;
 
     const incomingAudio = req.body.audioConfig || {};
     const curAudio = current.audioConfig || defaultAudioConfig();
@@ -7730,19 +8056,28 @@ app.put('/api/admin/games-config', requireAdmin, async (req, res) => {
     const nextGames = curGames.map((g) => {
       const match = incoming.find((item) => item && item.id === g.id);
       if (!match) return g;
+      let nextEdge = g.houseEdgePct;
+      if (match.houseEdgePct !== undefined && Number.isFinite(Number(match.houseEdgePct))) {
+        nextEdge = Math.min(25, Math.max(0, Math.round(Number(match.houseEdgePct) * 100) / 100));
+      } else if (match.rtpPct !== undefined && Number.isFinite(Number(match.rtpPct))) {
+        nextEdge = Math.min(25, Math.max(0, Math.round((100 - Number(match.rtpPct)) * 100) / 100));
+      }
+      const minBet = Math.max(1, Number(match.minBet ?? g.minBet) || 1);
+      const maxBet = Math.max(minBet, Number(match.maxBet ?? g.maxBet) || 50000);
       return {
         id: g.id,
         name: String(match.name || g.name).trim().slice(0, 40),
         tagline: String(match.tagline || g.tagline).trim().slice(0, 80),
         enabled: match.enabled !== undefined ? Boolean(match.enabled) : g.enabled,
-        houseEdgePct: Math.min(25, Math.max(0, Number(match.houseEdgePct ?? g.houseEdgePct) || 4)),
-        minBet: Math.max(1, Number(match.minBet ?? g.minBet) || 1),
-        maxBet: Math.max(10, Number(match.maxBet ?? g.maxBet) || 50000),
+        houseEdgePct: nextEdge,
+        rtpPct: Math.round((100 - nextEdge) * 100) / 100,
+        minBet,
+        maxBet,
       };
     });
     const updated = await db.updateSettings({ gamesConfig: nextGames });
     io.emit('settings:updated', buildPublicSettingsPayload(updated));
-    res.json({ gamesConfig: updated.gamesConfig });
+    res.json({ gamesConfig: hydrateGamesConfig(updated.gamesConfig) });
   } catch {
     res.status(500).json({ error: 'Failed to update games configuration.' });
   }
@@ -8376,6 +8711,8 @@ app.post('/api/admin/transactions/:id/approve', requireAdmin, async (req, res) =
         $inc: { totalDeposited: resolved.amount },
       });
       await grantFirstDepositReferralRewardIfEligible(resolved.userId, resolved.amount);
+      const wheelAwarded = await awardLuckyWheelSpinsOnDeposit(resolved.userId, resolved.amount);
+      if (wheelAwarded?.user) updatedUser = wheelAwarded.user;
     } else {
       updatedUser = await db.updateUserById(resolved.userId, {
         $inc: { totalWithdrawn: resolved.amount },

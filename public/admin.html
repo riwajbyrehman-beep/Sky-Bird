@@ -621,7 +621,7 @@
             <div>
               <h2 class="panel-title">Multi-Game Management Hub</h2>
               <span style="font-size: 0.78rem; color: var(--text-muted);">
-                Enable or disable games live in the Player Lobby Carousel and tune per-game house edge &amp; bet limits.
+                Inspect each game's layout, lock Fixed RTP (%) / House Edge (%), and configure Min &amp; Max Bet limits shown live inside every player game screen.
               </span>
             </div>
             <button type="button" class="btn btn-emerald" id="saveGamesHubBtn">Save &amp; Sync Games Hub</button>
@@ -1917,6 +1917,27 @@
         document.getElementById('adminLogoutBtn').addEventListener('click', performAdminLogout);
         document.getElementById('refreshDashBtn').addEventListener('click', performAdminRefresh);
 
+        const ADMIN_GAME_LAYOUTS = {
+          'skywing-crash': 'Live Crash Curve',
+          'cyber-plinko': '8-Row Peg Drop',
+          'golden-mines': '5x5 Treasure Grid',
+          'cyber-dice': '0–99 Over/Under Roll',
+          'cyber-limbo': 'Target Multiplier X',
+          'neon-flip': '2-Side Coin Flip',
+          'lucky-wheel': '12-Segment Spin Wheel',
+          'dragon-hilo': 'High/Low Card Deck',
+          'emerald-slots': '3-Reel Classic Slots',
+          'crystal-keno': '40-Tile Pick Board',
+          'tower-climb': 'Multi-Floor Climb',
+          'dragon-tiger': 'Dragon vs Tiger',
+          'neon-baccarat': 'Player vs Banker',
+          'triple-roulette': 'European Wheel',
+          'lucky-scratch': '3x3 Scratch Card',
+          'chicken-road': 'Crossing Lanes',
+          'gtx-turbo': '4-Gear Drag Strip',
+          'vot-game': 'Vault Reactor Core',
+        };
+
         function renderGamesHubCards(games, force = false) {
           cachedGamesConfig = games || [];
           const grid = document.getElementById('gamesHubGrid');
@@ -1925,11 +1946,19 @@
             return;
           }
           grid.innerHTML = cachedGamesConfig
-            .map(
-              (g) => `
+            .map((g) => {
+              const edgeVal = Math.max(0, Math.min(25, Number(g.houseEdgePct ?? 4)));
+              const rtpVal = Math.round((100 - edgeVal) * 100) / 100;
+              const minBetVal = Math.max(1, Number(g.minBet ?? 10));
+              const maxBetVal = Math.max(minBetVal, Number(g.maxBet ?? 50000));
+              const layoutLabel = g.layout || ADMIN_GAME_LAYOUTS[g.id] || 'Casino Stage';
+              return `
             <div class="pay-config-box" data-game-cfg="${escapeHtml(g.id)}">
-              <div class="modal-header">
-                <strong style="color: var(--accent-gold-bright);">${escapeHtml(g.name)}</strong>
+              <div class="modal-header" style="margin-bottom:6px;">
+                <div>
+                  <strong style="color: var(--accent-gold-bright); display:block;">${escapeHtml(g.name)}</strong>
+                  <span style="font-size:0.7rem; color:#94a3b8;">Layout: ${escapeHtml(layoutLabel)}</span>
+                </div>
                 <div style="display:flex; align-items:center; gap:8px;">
                   <label class="toggle-label">
                     <input type="checkbox" class="game-cfg-enabled" ${g.enabled !== false ? 'checked' : ''} /> Enabled
@@ -1937,36 +1966,76 @@
                   <button type="button" class="btn btn-emerald btn-xs" data-save-game="${escapeHtml(g.id)}">Save</button>
                 </div>
               </div>
-              <div class="form-group">
-                <label class="form-label">House Edge (%)</label>
-                <input type="number" class="form-input game-cfg-edge" min="0" max="25" step="0.5" value="${Number(g.houseEdgePct ?? 4)}" />
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="form-group">
+                  <label class="form-label">Fixed RTP (%)</label>
+                  <input type="number" class="form-input game-cfg-rtp" min="75" max="100" step="0.5" value="${rtpVal}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">House Edge (%)</label>
+                  <input type="number" class="form-input game-cfg-edge" min="0" max="25" step="0.5" value="${edgeVal}" />
+                </div>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                 <div class="form-group">
                   <label class="form-label">Min Bet</label>
-                  <input type="number" class="form-input game-cfg-min" min="1" value="${Number(g.minBet ?? 10)}" />
+                  <input type="number" class="form-input game-cfg-min" min="1" value="${minBetVal}" />
                 </div>
                 <div class="form-group">
                   <label class="form-label">Max Bet</label>
-                  <input type="number" class="form-input game-cfg-max" min="10" value="${Number(g.maxBet ?? 50000)}" />
+                  <input type="number" class="form-input game-cfg-max" min="10" value="${maxBetVal}" />
                 </div>
               </div>
+              <div class="form-hint game-cfg-summary" style="color:#34d399; font-weight:600; margin-top:4px;">
+                Fixed RTP: ${rtpVal}% · Min: ${minBetVal.toLocaleString()} · Max: ${maxBetVal.toLocaleString()}
+              </div>
             </div>
-          `
-            )
+          `;
+            })
             .join('');
+
+          grid.querySelectorAll('[data-game-cfg]').forEach((card) => {
+            const rtpInput = card.querySelector('.game-cfg-rtp');
+            const edgeInput = card.querySelector('.game-cfg-edge');
+            const minInput = card.querySelector('.game-cfg-min');
+            const maxInput = card.querySelector('.game-cfg-max');
+            const summaryEl = card.querySelector('.game-cfg-summary');
+            const refreshSummary = () => {
+              const rVal = Math.round(Math.max(75, Math.min(100, Number(rtpInput.value || 96))) * 100) / 100;
+              const minV = Math.max(1, Number(minInput.value || 10));
+              const maxV = Math.max(minV, Number(maxInput.value || 50000));
+              if (summaryEl) {
+                summaryEl.textContent = `Fixed RTP: ${rVal}% · Min: ${minV.toLocaleString()} · Max: ${maxV.toLocaleString()}`;
+              }
+            };
+            rtpInput?.addEventListener('input', () => {
+              const r = Math.max(75, Math.min(100, Number(rtpInput.value || 96)));
+              edgeInput.value = String(Math.round((100 - r) * 100) / 100);
+              refreshSummary();
+            });
+            edgeInput?.addEventListener('input', () => {
+              const e = Math.max(0, Math.min(25, Number(edgeInput.value || 0)));
+              rtpInput.value = String(Math.round((100 - e) * 100) / 100);
+              refreshSummary();
+            });
+            minInput?.addEventListener('input', refreshSummary);
+            maxInput?.addEventListener('input', refreshSummary);
+          });
 
           grid.querySelectorAll('[data-save-game]').forEach((btn) => {
             btn.addEventListener('click', async () => {
               const id = btn.dataset.saveGame;
               const card = grid.querySelector(`[data-game-cfg="${id}"]`);
               const prev = cachedGamesConfig.find((x) => x.id === id) || {};
+              const edgeNum = Math.max(0, Math.min(25, Number(card.querySelector('.game-cfg-edge').value)));
+              const rtpNum = Math.max(75, Math.min(100, Number(card.querySelector('.game-cfg-rtp').value)));
               const game = {
                 id,
                 name: prev.name || id,
                 tagline: prev.tagline || '',
                 enabled: card.querySelector('.game-cfg-enabled').checked,
-                houseEdgePct: Number(card.querySelector('.game-cfg-edge').value),
+                houseEdgePct: Number.isFinite(edgeNum) ? edgeNum : Math.round((100 - rtpNum) * 100) / 100,
+                rtpPct: Number.isFinite(rtpNum) ? rtpNum : Math.round((100 - edgeNum) * 100) / 100,
                 minBet: Number(card.querySelector('.game-cfg-min').value),
                 maxBet: Number(card.querySelector('.game-cfg-max').value),
               };
@@ -1980,7 +2049,7 @@
                   showToast(err.error || `Failed to save ${game.name}.`, true);
                   return;
                 }
-                showToast(`${game.name} settings saved!`);
+                showToast(`${game.name} saved (Fixed RTP ${game.rtpPct}% · Bet ${game.minBet}–${game.maxBet})!`);
                 loadDashboard({ kpisOnly: true });
               } catch {
                 showToast(`Error saving ${game.name}.`, true);
@@ -2639,6 +2708,11 @@
           return { empty: false, valid: rem === 1, clean: s };
         }
 
+        function isSyntheticMobileWalletIbanAdmin(val) {
+          const s = String(val || '').replace(/[\s\-_]+/g, '').toUpperCase();
+          return /^PK[0-9]{2}(JCMA|TMFB)0{5,}3[0-9]{9,11}$/.test(s);
+        }
+
         function isRecognizedQrPayload(val) {
           const s = String(val || '').trim();
           return s.length >= 8;
@@ -2647,13 +2721,19 @@
         function updateAdminIbanValidationHint(key) {
           const ibanEl = document.getElementById(`${key}Iban`);
           const numEl = document.getElementById(`${key}Number`);
+          const nameEl = document.getElementById(`${key}Name`);
           const payloadEl = document.getElementById(`${key}QrPayload`);
           const hintEl = document.getElementById(`${key}IbanHint`);
           if (!hintEl) return;
           const rawIban = (ibanEl?.value || '').trim() || (/^PK/i.test(numEl?.value || '') ? numEl.value.trim() : '');
+          const cleanIban = rawIban.replace(/[\s\-_]+/g, '').toUpperCase();
           const chk = adminCheckPakIbanMod97(rawIban);
           const payloadVal = (payloadEl?.value || '').trim();
-          if (isRecognizedQrPayload(payloadVal)) {
+          const numDigits = String(numEl?.value || '').replace(/\D+/g, '');
+          if (cleanIban && isSyntheticMobileWalletIbanAdmin(cleanIban)) {
+            hintEl.textContent = '⚠ Do not invent PKxxJCMA/TMFB IBAN from 03XX phone — clear IBAN to use Verified Raast Bridge or copy real IBAN from your wallet app.';
+            hintEl.style.color = '#fbbf24';
+          } else if (isRecognizedQrPayload(payloadVal)) {
             const kindLabel = payloadVal.startsWith('000202')
               ? 'Official SBP Raast P2P QR (000202)'
               : payloadVal.startsWith('000201')
@@ -2662,15 +2742,21 @@
             hintEl.textContent = `✓ ${kindLabel} loaded — Scannable across Pakistani banking apps!`;
             hintEl.style.color = '#34d399';
           } else if (chk.valid) {
-            hintEl.textContent = `✓ Valid 24-char PK IBAN (${chk.clean.slice(0, 8)}•••${chk.clean.slice(-4)}) — SBP Raast P2P QR ready!`;
+            hintEl.textContent = `✓ Valid 24-char PK IBAN (${chk.clean.slice(0, 8)}•••${chk.clean.slice(-4)}) — Universal Raast QR ready!`;
             hintEl.style.color = '#34d399';
           } else if (!chk.empty) {
             hintEl.textContent = '⚠ Check IBAN: must be 24 characters starting with PK and valid bank check digits.';
             hintEl.style.color = '#fbbf24';
+          } else if ((key === 'ep' || key === 'jc') && /^03[0-9]{9}$/.test(numDigits)) {
+            hintEl.textContent = '✓ Mobile number saved — Universal Raast QR routes cleanly via verified Bank Raast IBAN (or paste/upload wallet QR).';
+            hintEl.style.color = '#34d399';
+          } else if (key === 'bk' && numDigits.length >= 10 && (nameEl?.value || '').trim()) {
+            hintEl.textContent = '✓ Account ready — 24-char SBP Raast IBAN auto-generates on Save.';
+            hintEl.style.color = '#34d399';
           } else {
             hintEl.textContent = key === 'bk'
-              ? 'Enter your 24-char PK... bank IBAN or upload your Bank Raast QR below.'
-              : 'Enter 24-char PK... IBAN OR upload your official App QR image below (required for scanner compatibility).';
+              ? 'Enter your 24-char PK... bank IBAN or account number & Bank Name.'
+              : 'Enter 03XX number (auto-routes via verified Bank Raast) OR paste real 24-char PK IBAN / upload official QR.';
             hintEl.style.color = '#94a3b8';
           }
         }
@@ -2686,14 +2772,14 @@
             if (!Number.isFinite(len) || i + 4 + len > s.length) break;
             const val = s.slice(i + 4, i + 4 + len);
             if (s.startsWith('000202')) {
-              if (tag === '04' && /^PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}$/i.test(val)) {
+              if (tag === '04' && /^PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}$/i.test(val) && !isSyntheticMobileWalletIbanAdmin(val)) {
                 out.iban = val.toUpperCase();
               }
             } else {
               if (tag === '59' && !out.title) out.title = val;
               if ((tag === '26' || tag === '28') && !out.iban) {
                 const m = val.match(/PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}/i);
-                if (m) out.iban = m[0].toUpperCase();
+                if (m && !isSyntheticMobileWalletIbanAdmin(m[0])) out.iban = m[0].toUpperCase();
               }
             }
             i += 4 + len;
@@ -3347,12 +3433,15 @@
           const payload = cards.map((card) => {
             const id = card.dataset.gameCfg;
             const prev = cachedGamesConfig.find((g) => g.id === id) || {};
+            const edgeNum = Math.max(0, Math.min(25, Number(card.querySelector('.game-cfg-edge').value)));
+            const rtpNum = Math.max(75, Math.min(100, Number(card.querySelector('.game-cfg-rtp').value)));
             return {
               id,
               name: prev.name || id,
               tagline: prev.tagline || '',
               enabled: card.querySelector('.game-cfg-enabled').checked,
-              houseEdgePct: Number(card.querySelector('.game-cfg-edge').value),
+              houseEdgePct: Number.isFinite(edgeNum) ? edgeNum : Math.round((100 - rtpNum) * 100) / 100,
+              rtpPct: Number.isFinite(rtpNum) ? rtpNum : Math.round((100 - edgeNum) * 100) / 100,
               minBet: Number(card.querySelector('.game-cfg-min').value),
               maxBet: Number(card.querySelector('.game-cfg-max').value),
             };
@@ -3367,8 +3456,8 @@
               showToast(err.error || 'Failed to save games hub.', true);
               return;
             }
-            showToast('Multi-Game Hub updated & synced to all players!');
-            loadDashboard();
+            showToast('All 18 games Fixed RTP & Bet Limits synced to players!');
+            loadDashboard({ force: true });
           } catch {
             showToast('Error updating games hub.', true);
           }

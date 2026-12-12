@@ -10956,5 +10956,172 @@ body.theme-new-skin .bottom-nav-affiliate-orb {
   color: #FDE047;
 }
 
+/* ============================================================================
+   Per-Game Fixed RTP (%) + Min/Max Bet Spec Banner (Unified Across All 18 Games)
+   ============================================================================ */
+.game-spec-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #191D1B 0%, #121513 100%);
+  border: 1px solid #2A312D;
+  font-size: 0.72rem;
+}
+
+.game-spec-layout-lbl {
+  color: #cbd5e1;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.game-spec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-spec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #0F1210;
+  border: 1px solid #2C322E;
+  color: #e2e8f0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-spec-pill.is-rtp {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+}
+
+.game-spec-pill.is-bounds {
+  border-color: rgba(245, 183, 49, 0.38);
+  color: #fcd34d;
+}
+
+/* QR Compatibility Mode Toggle in Deposit Modal */
+.chk-qr-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  margin: 4px 0 6px;
+}
+
+.chk-qr-mode-btn {
+  appearance: none;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.chk-qr-mode-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+/* Lucky Wheel Recharge Milestone Tracker */
+.lw-spins-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(245, 183, 49, 0.16);
+  border: 1px solid rgba(245, 183, 49, 0.55);
+  color: #fde047;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lw-spins-pill.has-spins {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: #22c55e;
+  color: #4ade80;
+}
+
+.promo-wheel-center-spin:disabled {
+  background: #334155;
+  color: #cbd5e1;
+  border-color: #475569;
+  cursor: not-allowed;
+  opacity: 0.88;
+}
+
+.lw-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.lw-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.lw-progress-head strong {
+  color: #fde047;
+}
+
+.lw-milestones-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.lw-milestone-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: #141816;
+  border: 1px solid #2C322E;
+  color: #94a3b8;
+  font-size: 0.68rem;
+}
+
+.lw-milestone-chip strong {
+  font-size: 0.78rem;
+  color: #f8fafc;
+}
+
+.lw-milestone-chip.unlocked {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+.lw-milestone-chip.unlocked strong {
+  color: #4ade80;
+}
+
+
 
 

@@ -170,6 +170,25 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    wheelSpinsAvailable: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    wheelCycleRecharge: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    wheelMilestonesUnlocked: {
+      type: [Number],
+      default: [],
+    },
+    wheelTotalSpins: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     rakebackClaimedTotal: {
       type: Number,
       default: 0,
